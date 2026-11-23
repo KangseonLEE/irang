@@ -17,6 +17,7 @@
 import fs from "fs";
 import path from "path";
 import { execSync } from "child_process";
+import { staticContentFrames } from "./policy-source-frames";
 
 /* ── 데이터 직접 임포트 대신 파일 파싱 (tsx 호환) ── */
 const DATA_PATH = path.resolve(__dirname, "../src/lib/data/gov-roadmap.ts");
@@ -94,6 +95,9 @@ function extractProgramMeta(): SourceInfo[] {
   return results;
 }
 
+const BROWSER_UA =
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
+
 /* ── URL 접근성 확인 (timeout 25s + retry 1회) ── */
 async function checkUrl(
   url: string,
@@ -120,8 +124,7 @@ async function checkUrl(
       headers: {
         // 한국 정부 사이트(rda/mafra/korea.kr 등)는 봇 UA 차단 강함 — 일반 브라우저 UA 사용.
         // (2026-05-25 issue #53 학습 — PolicyChecker/1.0 UA로 3건 TIMEOUT 후 Mozilla로 통일)
-        "User-Agent":
-          "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        "User-Agent": BROWSER_UA,
         Accept: "text/html,application/xhtml+xml",
       },
       redirect: "follow",
@@ -129,7 +132,21 @@ async function checkUrl(
 
     clearTimeout(timeout);
 
-    const text = await res.text();
+    let text = await res.text();
+
+    // 생활법령(easylaw) 은 2026-11 개편 뒤 본문을 같은 사이트 iframe(law_static_content_frame)으로 싣는다.
+    // 껍데기 페이지만 보면 '3억원' 같은 본문 키워드가 0건이라 실패로 보인다(#209) — 본문 iframe 을 이어 붙인다.
+    if (res.ok) {
+      for (const src of staticContentFrames(text)) {
+        const frameUrl = new URL(src, res.url);
+        if (frameUrl.origin !== new URL(res.url).origin) continue;
+        const fr = await fetch(frameUrl, {
+          signal: AbortSignal.timeout(TIMEOUT_MS),
+          headers: { "User-Agent": BROWSER_UA, Accept: "text/html" },
+        }).catch(() => null);
+        if (fr?.ok) text += "\n" + (await fr.text());
+      }
+    }
 
     return {
       ok: res.ok,
