@@ -2,7 +2,7 @@
  * 작물별 시·도 재배면적 — 국가데이터처 KOSIS 농작물생산조사 (scripts/collect-crop-areas.ts 가 생성, 손으로 고치지 않는다)
  *
  * 작물마다 표 하나·면적 항목 하나(crop-area-tables.ts), 수집 때 항목 이름·단위(ha)·시·도 코드↔이름·시·도 합 = 전국을 확인했다.
- * 수집일: 2026-11-05
+ * 수집일: 2026-11-23
  */
 
 export interface CropAreaStat {
@@ -22,79 +22,79 @@ export interface CropAreaStat {
 
 export const CROP_AREAS: Record<string, CropAreaStat> = {
   "rice": {
-    "year": 2025,
+    "year": 2026,
     "tblId": "DT_1ET0034",
     "tableName": "시군별 논벼 생산량(정곡92.9%)",
     "itemName": "논벼:재배면적",
-    "totalHa": 677421.7,
+    "totalHa": 669961.3,
     "provinces": [
       {
         "provinceId": "jeonnam",
-        "areaHa": 142402.2
+        "areaHa": 143617.7
       },
       {
         "provinceId": "chungnam",
-        "areaHa": 125266.2
+        "areaHa": 124602.1
       },
       {
         "provinceId": "jeonbuk",
-        "areaHa": 100712.4
+        "areaHa": 98892
       },
       {
         "provinceId": "gyeongbuk",
-        "areaHa": 86599.2
+        "areaHa": 86295.8
       },
       {
         "provinceId": "gyeonggi",
-        "areaHa": 72288.6
+        "areaHa": 71899.5
       },
       {
         "provinceId": "gyeongnam",
-        "areaHa": 60224.6
+        "areaHa": 60856.2
       },
       {
         "provinceId": "chungbuk",
-        "areaHa": 32123.5
+        "areaHa": 29970.6
       },
       {
         "provinceId": "gangwon",
-        "areaHa": 27113.3
+        "areaHa": 25130
       },
       {
         "provinceId": "incheon",
-        "areaHa": 11145.9
+        "areaHa": 10075.7
       },
       {
         "provinceId": "daegu",
-        "areaHa": 5171.1
+        "areaHa": 4816.5
       },
       {
         "provinceId": "gwangju",
-        "areaHa": 4772.2
+        "areaHa": 4651
       },
       {
         "provinceId": "ulsan",
-        "areaHa": 3348.6
+        "areaHa": 3165.7
       },
       {
         "provinceId": "sejong",
-        "areaHa": 3140.3
+        "areaHa": 3001.3
       },
       {
         "provinceId": "busan",
-        "areaHa": 1874.9
+        "areaHa": 1990.2
       },
       {
         "provinceId": "daejeon",
-        "areaHa": 1058.7
+        "areaHa": 840.1
       },
       {
         "provinceId": "seoul",
-        "areaHa": 175.6
+        "areaHa": 151.9
       },
       {
         "provinceId": "jeju",
-        "areaHa": 4.4
+        "areaHa": 5.1
       }
     ]
   },
@@ -484,79 +484,79 @@ export const CROP_AREAS: Record<string, CropAreaStat> = {
     ]
   },
   "sesame": {
-    "year": 2025,
+    "year": 2026,
     "tblId": "DT_1ET0293",
     "tableName": "특용작물생산량",
     "itemName": "참깨:면적",
-    "totalHa": 19298,
+    "totalHa": 21421.8,
     "provinces": [
       {
-        "provinceId": "jeonnam",
-        "areaHa": 4760.1
-      },
-      {
         "provinceId": "gyeongbuk",
-        "areaHa": 4348.9
+        "areaHa": 5464.2
       },
       {
-        "provinceId": "gyeongnam",
-        "areaHa": 1936
-      },
-      {
-        "provinceId": "jeonbuk",
-        "areaHa": 1808.3
-      },
-      {
-        "provinceId": "chungnam",
-        "areaHa": 1795.8
+        "provinceId": "jeonnam",
+        "areaHa": 5154.4
       },
       {
         "provinceId": "chungbuk",
-        "areaHa": 1590.7
+        "areaHa": 2059.3
+      },
+      {
+        "provinceId": "jeonbuk",
+        "areaHa": 1940.5
+      },
+      {
+        "provinceId": "chungnam",
+        "areaHa": 1908.7
+      },
+      {
+        "provinceId": "gyeongnam",
+        "areaHa": 1619.2
       },
       {
         "provinceId": "gyeonggi",
-        "areaHa": 1144.3
+        "areaHa": 1227.4
       },
       {
         "provinceId": "gangwon",
-        "areaHa": 563.7
-      },
-      {
-        "provinceId": "daegu",
-        "areaHa": 484.8
+        "areaHa": 566
       },
       {
         "provinceId": "jeju",
-        "areaHa": 411.5
+        "areaHa": 529.8
+      },
+      {
+        "provinceId": "daegu",
+        "areaHa": 525.1
       },
       {
         "provinceId": "gwangju",
-        "areaHa": 126
-      },
-      {
-        "provinceId": "incheon",
-        "areaHa": 97.7
-      },
-      {
-        "provinceId": "ulsan",
-        "areaHa": 79
+        "areaHa": 96.3
       },
       {
         "provinceId": "sejong",
-        "areaHa": 71.2
+        "areaHa": 95.8
+      },
+      {
+        "provinceId": "incheon",
+        "areaHa": 91.4
+      },
+      {
+        "provinceId": "ulsan",
+        "areaHa": 64.9
       },
       {
         "provinceId": "daejeon",
-        "areaHa": 53.8
+        "areaHa": 48
       },
       {
         "provinceId": "busan",
-        "areaHa": 22.7
+        "areaHa": 25.9
       },
       {
         "provinceId": "seoul",
-        "areaHa": 3.5
+        "areaHa": 5
       }
     ]
   },
@@ -792,79 +792,79 @@ export const CROP_AREAS: Record<string, CropAreaStat> = {
     ]
   },
   "onion": {
-    "year": 2026,
+    "year": 2025,
     "tblId": "DT_1ET0291",
     "tableName": "채소생산량(조미채소)",
     "itemName": "양파:면적",
-    "totalHa": 17555.8,
+    "totalHa": 17677.2,
     "provinces": [
       {
         "provinceId": "jeonnam",
-        "areaHa": 6070
+        "areaHa": 5979.3
       },
       {
         "provinceId": "gyeongnam",
-        "areaHa": 3839.3
+        "areaHa": 3806
       },
       {
         "provinceId": "gyeongbuk",
-        "areaHa": 2224.5
+        "areaHa": 2212.8
       },
       {
         "provinceId": "jeonbuk",
-        "areaHa": 1975.1
+        "areaHa": 2169
       },
       {
         "provinceId": "chungnam",
-        "areaHa": 1301.2
+        "areaHa": 1072.5
       },
       {
         "provinceId": "jeju",
-        "areaHa": 954.5
+        "areaHa": 956.7
       },
       {
         "provinceId": "daegu",
-        "areaHa": 506.4
+        "areaHa": 711.5
       },
       {
         "provinceId": "gyeonggi",
-        "areaHa": 387.3
-      },
-      {
-        "provinceId": "chungbuk",
-        "areaHa": 106
+        "areaHa": 401.7
       },
       {
         "provinceId": "gangwon",
-        "areaHa": 94.1
+        "areaHa": 134.5
       },
       {
-        "provinceId": "ulsan",
-        "areaHa": 30.1
-      },
-      {
-        "provinceId": "incheon",
-        "areaHa": 18.7
-      },
-      {
-        "provinceId": "sejong",
-        "areaHa": 15.4
+        "provinceId": "chungbuk",
+        "areaHa": 83.9
       },
       {
         "provinceId": "gwangju",
-        "areaHa": 12.5
+        "areaHa": 42.4
+      },
+      {
+        "provinceId": "ulsan",
+        "areaHa": 33.9
       },
       {
         "provinceId": "busan",
-        "areaHa": 11.3
+        "areaHa": 22
+      },
+      {
+        "provinceId": "incheon",
+        "areaHa": 21
       },
       {
         "provinceId": "daejeon",
-        "areaHa": 8.7
+        "areaHa": 17.2
+      },
+      {
+        "provinceId": "sejong",
+        "areaHa": 12.2
       },
       {
         "provinceId": "seoul",
-        "areaHa": 0.7
+        "areaHa": 0.6
       }
     ]
   },
@@ -946,79 +946,79 @@ export const CROP_AREAS: Record<string, CropAreaStat> = {
     ]
   },
   "garlic": {
-    "year": 2026,
+    "year": 2025,
     "tblId": "DT_1ET0291",
     "tableName": "채소생산량(조미채소)",
     "itemName": "마늘:면적",
-    "totalHa": 24231.9,
+    "totalHa": 22947,
     "provinces": [
       {
         "provinceId": "gyeongnam",
-        "areaHa": 7921
+        "areaHa": 7325.5
       },
       {
         "provinceId": "gyeongbuk",
-        "areaHa": 5273.3
+        "areaHa": 4639.3
       },
       {
         "provinceId": "chungnam",
-        "areaHa": 3768.2
+        "areaHa": 3603.9
       },
       {
         "provinceId": "jeonnam",
-        "areaHa": 3021.1
+        "areaHa": 2893.7
       },
       {
         "provinceId": "daegu",
-        "areaHa": 874.2
+        "areaHa": 944.5
       },
       {
         "provinceId": "jeju",
-        "areaHa": 827.8
-      },
-      {
-        "provinceId": "jeonbuk",
-        "areaHa": 754
+        "areaHa": 859.6
       },
       {
         "provinceId": "gyeonggi",
-        "areaHa": 693.3
+        "areaHa": 753.9
       },
       {
         "provinceId": "chungbuk",
-        "areaHa": 614.6
+        "areaHa": 735.7
+      },
+      {
+        "provinceId": "jeonbuk",
+        "areaHa": 680.5
       },
       {
         "provinceId": "gangwon",
-        "areaHa": 235.8
-      },
-      {
-        "provinceId": "incheon",
-        "areaHa": 53.7
-      },
-      {
-        "provinceId": "sejong",
-        "areaHa": 49.5
+        "areaHa": 262
       },
       {
         "provinceId": "ulsan",
-        "areaHa": 49.4
+        "areaHa": 74.6
+      },
+      {
+        "provinceId": "incheon",
+        "areaHa": 45.1
       },
       {
         "provinceId": "daejeon",
-        "areaHa": 41.9
+        "areaHa": 39.4
       },
       {
         "provinceId": "busan",
-        "areaHa": 26.6
+        "areaHa": 32.6
       },
       {
         "provinceId": "gwangju",
-        "areaHa": 23.7
+        "areaHa": 29.3
+      },
+      {
+        "provinceId": "sejong",
+        "areaHa": 25.7
       },
       {
         "provinceId": "seoul",
-        "areaHa": 3.7
+        "areaHa": 1.9
       }
     ]
   },
