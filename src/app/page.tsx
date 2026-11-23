@@ -210,7 +210,7 @@ export default async function HomePage() {
           <span className={s.mapScrim} aria-hidden="true" />
           <div className={s.mapInner}>
             <div className={s.mapText} data-reveal-x="left">
-              <span className={s.mapEyebrow}>#지역 탐색</span>
+              <span className={s.mapEyebrow}>지역 탐색</span>
               <h2 id="landing-map-title" className={s.mapTitle}>
                 <em>내 지역</em> 찾기
               </h2>
@@ -270,7 +270,7 @@ export default async function HomePage() {
             <section className={s.newsSection} aria-label="농촌 소식">
               <div className={s.sectionHeader} data-reveal-x="left">
                 <div>
-                  <span className={s.eyebrow}>#농촌 소식</span>
+                  <span className={s.eyebrow}>농촌 소식</span>
                   <h2 className={s.sectionTitle}>놓치면 아까운 <em>소식</em></h2>
                 </div>
               </div>

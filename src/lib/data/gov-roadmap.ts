@@ -255,7 +255,7 @@ export const GOV_PROGRAMS: GovProgramRoadmap[] = [
     sources: [
       {
         label: "찾기쉬운 생활법령 — 농업창업자금",
-        url: "https://easylaw.go.kr/CSP/CnpClsMain.laf?popMenu=ov&csmSeq=1765&ccfNo=3&cciNo=2&cnpClsNo=1",
+        url: "https://www.easylaw.go.kr/CSP/csp1/lifeLawDetail/getLifeLawDetail.do?csmfldSeq=1765&csmfldClsfSeq=6&itrfldNo=3&itritmNo=2&itrrlNo=1",
         covers: ["eligibility", "supportAmount", "requiredDocuments"],
         mustContain: ["농업창업자금", "3억원", "8시간", "만 6년"],
       },
@@ -438,7 +438,7 @@ export const GOV_PROGRAMS: GovProgramRoadmap[] = [
     sources: [
       {
         label: "찾기쉬운 생활법령 — 청년후계농 지원",
-        url: "https://easylaw.go.kr/CSP/CnpClsMain.laf?popMenu=ov&csmSeq=1765&ccfNo=3&cciNo=4&cnpClsNo=2",
+        url: "https://www.easylaw.go.kr/CSP/csp1/lifeLawDetail/getLifeLawDetail.do?csmfldSeq=1765&csmfldClsfSeq=6&itrfldNo=3&itritmNo=4&itrrlNo=2",
         covers: ["eligibility", "obligations", "supportAmount"],
         mustContain: ["청년후계농", "영농정착", "110만원"],
       },
@@ -456,7 +456,7 @@ export const GOV_PROGRAMS: GovProgramRoadmap[] = [
       },
       {
         label: "찾기쉬운 생활법령 — 청년후계농 선발",
-        url: "https://easylaw.go.kr/CSP/CnpClsMain.laf?popMenu=ov&csmSeq=1765&ccfNo=3&cciNo=4&cnpClsNo=1",
+        url: "https://www.easylaw.go.kr/CSP/csp1/lifeLawDetail/getLifeLawDetail.do?csmfldSeq=1765&csmfldClsfSeq=6&itrfldNo=3&itritmNo=4&itrrlNo=1",
         covers: ["eligibility"],
         mustContain: ["청년후계농", "선발"],
       },

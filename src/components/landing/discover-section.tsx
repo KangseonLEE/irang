@@ -366,7 +366,7 @@ export function OpportunitySection({ activePrograms, ongoingPrograms, courses }:
         tabs={tabs}
         variant="text"
         heading={{
-          eyebrow: "#모집 중",
+          eyebrow: "모집 중",
           titleLead: "지금 열린",
           titleEm: "기회",
           sub: "지원금과 교육, 탭으로 골라 보세요",
@@ -413,7 +413,7 @@ export function ExperienceSection({ events }: { events: FarmEvent[] }) {
         tabs={tabs}
         variant="photo"
         heading={{
-          eyebrow: "#가서 겪어 보기",
+          eyebrow: "가서 겪어 보기",
           titleLead: "직접 가 보는",
           titleEm: "농촌",
           sub: "살아보기·체험부터 박람회까지",
