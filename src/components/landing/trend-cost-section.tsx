@@ -149,7 +149,7 @@ export function TrendCostSection({ interviewBands }: TrendCostSectionProps = {})
   /* ── 모바일 하단 sticky 가시성 ── */
   const sectionRef = useRef<HTMLElement>(null);
   const inlineSelectorRef = useRef<HTMLDivElement>(null);
-  /** 탭 변경 시 스크롤 앵커 (트렌드 블록의 #정착 트렌드 eyebrow 시작점) */
+  /** 탭 변경 시 스크롤 앵커 (트렌드 블록의 정착 트렌드 eyebrow 시작점) */
   const trendBlockRef = useRef<HTMLDivElement>(null);
   const [showSticky, setShowSticky] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -311,7 +311,7 @@ export function TrendCostSection({ interviewBands }: TrendCostSectionProps = {})
     <section ref={sectionRef} className={s.section} aria-label="정착 유형별 트렌드와 비용">
       {/* ── 통합 타이틀 ── */}
       <div className={s.sectionIntro} data-reveal-x="left">
-        <span className={s.sectionEyebrow}>#유형별 트렌드·비용</span>
+        <span className={s.sectionEyebrow}>유형별 트렌드·비용</span>
         <h2 className={s.sectionTitle}>
           귀농, <em>농사</em>가 다는 아니에요
         </h2>
@@ -342,7 +342,7 @@ export function TrendCostSection({ interviewBands }: TrendCostSectionProps = {})
       <div ref={trendBlockRef} className={s.block}>
         <div className={s.blockHeader}>
           <div className={s.blockHeaderLeft}>
-            <span className={s.eyebrow}>#정착 트렌드</span>
+            <span className={s.eyebrow}>정착 트렌드</span>
             <h2 className={s.title}>
               {renderTitleWithEm(trend.title, trend.titleEm)}
             </h2>
@@ -429,7 +429,7 @@ export function TrendCostSection({ interviewBands }: TrendCostSectionProps = {})
         <div className={s.costLayout}>
           {/* 좌측 텍스트 */}
           <div className={s.costText}>
-            <span className={s.eyebrow}>#비용 가이드</span>
+            <span className={s.eyebrow}>비용 가이드</span>
             <h3 className={s.costHeadline}>
               {cost.headline} <em>{cost.em}</em>
             </h3>

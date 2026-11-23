@@ -58,7 +58,7 @@ export function TypeInterviewBand({ type }: { type: TrendTypeId }) {
 
       <div className={s.inner}>
         <div className={s.text}>
-          <span className={s.eyebrow}>#먼저 떠난 사람</span>
+          <span className={s.eyebrow}>먼저 떠난 사람</span>
           <h3 id={headingId} className={s.title}>
             <em>{label}</em>
             {josa} 정착한 사람
