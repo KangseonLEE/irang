@@ -300,11 +300,6 @@ export const GOV_PROGRAMS: GovProgramRoadmap[] = [
         required: false,
       },
       {
-        label: "농업경영체 등록",
-        detail: "신청 시점 필수 아님 — 독립경영 예정자는 1차 선정 시 다음 해 3월 31일, 2차 선정 시 다음 해 12월 31일까지 경영주 등록",
-        required: false,
-      },
-      {
         label: "경영 계획서",
         detail: "5개년 영농(창농) 계획서 제출",
         required: true,
@@ -691,11 +686,6 @@ export const GOV_PROGRAMS: GovProgramRoadmap[] = [
         label: "귀산촌 교육 이수",
         detail: `귀산촌·귀농귀촌 등 인정 교육 5년 이내 ${FOREST_VILLAGE_LOAN.educationHours.value}시간 이상 이수 (주택구입·목조주택 신축 자금은 교육 불필요)`,
         required: true,
-      },
-      {
-        label: "창업 계획서",
-        detail: "사업계획서 제출 (신청 서류 — 자격 요건은 아님)",
-        required: false,
       },
     ],
     applicationPeriod: {
