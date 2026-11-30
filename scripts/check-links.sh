@@ -116,6 +116,9 @@ https://jung.daegu.kr/ 센터 대구 중구청(봇 방어: JS 쿠키 확인 후 
 http://www.sbdream.kr/home/bbs/board.php?bo_table=basic&wr_id=125 ED-008(10/10·10/11 #170·#171 미국 403 · 한국 200 ‘2026년 영주시 체류형농업창업지원센터(소백산귀농드림타운) 교육생 모집 안내’)
 https://www.chungju.go.kr/www/selectBbsNttView.do?key=494&bbsNo=6&nttNo=322328 SP-078(10/30 #191 미국 502 3회 · 한국 200 6.8초 ‘오늘의 뉴스 상세보기 - 충주시청’ · 본문 2027년 과수 시설현대화 및 명품과원조성사업)
 https://www.ep.go.kr/www/index.do 센터 은평구청(11/14 #204·11/21 #208 미국 417 · 11/23 한국 200 ‘은평구청’)
+https://www.jinan.go.kr/ 센터 진안군청(11/18 #206·11/25 #211 미국 416 · 11/27 한국 200 → /index.jinan ‘모두가 행복한 기본사회 진안’)
+https://www.jangseong.go.kr/ 센터 장성군청(11/27 #213·11/29 #214 미국 400 · 11/27·11/30 한국 200 ‘장성군청’)
+https://www.namwon.go.kr/ 센터 남원시청(11/22 미국 타임아웃·11/29 #214 미국 400 · 11/30 한국 200 ‘남원시 대표 누리집 > 메인’)
 GEO
 
 is_geo_url() {
