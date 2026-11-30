@@ -155,14 +155,14 @@ const GUIDES: ProgramGuide[] = [
       `${LOAN.repayment.value} — 초기 상환 부담 없음`,
       "전국 모든 시·군에서 신청 가능",
       `영농교육 ${LOAN.minEducationHours.value}시간 이상 이수가 자격, ${LOAN.lowestGradeBelowHours.value}시간 미만은 심사 최저 등급`,
-      "정착 후 5년 이상 영농 종사 의무",
+      "대출 후 상환기간(15년) 동안 사업장에 거주하며 영농 종사 의무",
     ],
     steps: [
       {
         icon: GraduationCap,
         title: `정착 교육 이수 (${LOAN.lowestGradeBelowHours.value}시간 이상 권장)`,
         description:
-          `농림수산식품교육문화정보원, 농업기술원, 귀농귀촌종합센터 등에서 온·오프라인 교육을 이수하세요. 자격은 ${LOAN.minEducationHours.value}시간 이상이지만 ${LOAN.lowestGradeBelowHours.value}시간 미만이면 심사에서 최저 등급(D)을 받아 사실상 ${LOAN.lowestGradeBelowHours.value}시간 이상이 필요해요. 온라인은 최대 50시간까지 인정돼요.`,
+          `농림수산식품교육문화정보원, 농업기술원, 귀농귀촌종합센터 등에서 온·오프라인 교육을 이수하세요. 자격은 ${LOAN.minEducationHours.value}시간 이상이지만 ${LOAN.lowestGradeBelowHours.value}시간 미만이면 심사에서 최저 등급(D)을 받아 사실상 ${LOAN.lowestGradeBelowHours.value}시간 이상이 필요해요. 사이버교육·농촌봉사 등은 최대 40시간까지 인정되고, 녹화 영상 시청은 인정되지 않아요.`,
       },
       {
         icon: MapPin,
@@ -172,9 +172,9 @@ const GUIDES: ProgramGuide[] = [
       },
       {
         icon: FileText,
-        title: "농업경영체 등록",
+        title: "농업경영체 등록 (자금 받은 뒤 1년 안)",
         description:
-          "국립농산물품질관리원(농관원)에 농업경영체를 등록하세요. 농지 임대차 계약이나 소유 증빙이 필요해요.",
+          "국립농산물품질관리원(농관원) 농업경영체 등록은 자금을 받은 뒤 1년 안에 하면 돼요(이미 등록했으면 의무 없음).",
       },
       {
         icon: ClipboardList,
@@ -186,7 +186,7 @@ const GUIDES: ProgramGuide[] = [
         icon: CheckCircle2,
         title: "심사 및 융자 실행",
         description:
-          "서류 심사 → 현장 확인 → 심사위원회 평가를 거쳐 선정돼요. 선정 후 약 1~2개월 내 융자금이 지급돼요.",
+          "서류 심사 → 현장 확인 → 심사위원회 평가를 거쳐 선정돼요. 선정되면 농협·농신보의 신용·담보 대출심사를 거쳐 융자가 실행돼요.",
       },
     ],
     faq: [
@@ -208,7 +208,7 @@ const GUIDES: ProgramGuide[] = [
       {
         question: "융자금 용도에 제한이 있나요?",
         answer:
-          "농업창업자금은 농지·농기계·시설 구입, 종묘비 등 영농 관련 비용에만 사용해야 해요. 목적 외 사용 시 전액 환수돼요.",
+          "농업창업자금은 농지·농기계·시설 구입, 종묘비 등 영농 관련 비용에만 사용해야 해요. 목적 외로 쓰면 대출금 회수와 제재부가금 부과 대상이에요.",
       },
     ],
     tips: [
@@ -228,7 +228,7 @@ const GUIDES: ProgramGuide[] = [
       `${POLICY_TEXT.youthMonthlyMax}, 3년간 정착지원금 지급 (보조금, 상환 불필요)`,
       `신청은 ${YOUTH.applyChannel.value}`,
       "청년농업희망카드(바우처)로 지급",
-      "멘토 매칭으로 영농 기술 + 경영 역량 강화",
+      "선도농가 실습·청년농 경영 컨설팅 연계 신청 가능",
       `만 ${YOUTH_AGE_MIN}~${YOUTH_AGE_MAX}세 대상, 독립 경영 ${YOUTH.maxFarmingYears.value}년 이하`,
     ],
     steps: [
@@ -242,13 +242,13 @@ const GUIDES: ProgramGuide[] = [
         icon: GraduationCap,
         title: "농업교육 이수 (배점 반영)",
         description:
-          `농고·농대 미졸업자는 농업교육 이수 시간이 서류평가 배점에 반영돼요(${YOUTH.educationFullScoreHours.value}시간 이상이면 만점). 3년 이상의 영농 경영 계획서를 함께 작성해요.`,
+          `농고·농대 미졸업자는 농업교육 이수 시간이 서류평가 배점에 반영돼요(${YOUTH.educationFullScoreHours.value}시간 이상이면 만점). 5개년 영농(창농) 계획서를 함께 작성해요.`,
       },
       {
         icon: FileText,
-        title: "농업경영체 등록 + 신청서 접수",
+        title: "신청서 접수",
         description:
-          `농업경영체를 독립 등록하고, ${YOUTH.applyChannel.value}으로 신청해요(방문 접수는 받지 않아요). 다음 해 대상자를 전년도 11~12월에 1차 선발해요(2026년 대상자는 ${YOUTH.firstRound2026.value}에 당시 시스템 Agrix로 접수했고, 2026년 6~7월 2차부터 농업e지로 바뀌었어요).`,
+          `${YOUTH.applyChannel.value}으로 신청해요(방문 접수는 받지 않아요). 독립경영 예정자는 선정 뒤 경영주로 등록하면 돼요(1차 선정자 다음 해 3월 31일·2차 선정자 다음 해 12월 31일까지). 다음 해 대상자를 전년도 11~12월에 1차 선발해요(2026년 대상자는 ${YOUTH.firstRound2026.value}에 당시 시스템 Agrix로 접수했고, 2026년 6~7월 2차부터 농업e지로 바뀌었어요).`,
       },
       {
         icon: Users,
