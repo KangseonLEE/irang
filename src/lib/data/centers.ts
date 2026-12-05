@@ -883,9 +883,10 @@ export const CENTERS: Center[] = [
     sigunguSlug: "hwasun",
     category: "sigungu",
     name: "화순군청",
-    url: "https://www.hwasun.go.kr/",
-    // 검증 2026-04-15: HTTP 200, title="화순군청 홈페이지"
-    verifiedAt: "2026-10-06",
+    // 12/5 #222: 2026 개편 뒤 www 루트가 http 인트로로 302 → 400(한국에서도). 대표 누리집 주소로 교체
+    url: "https://www.hwasun.go.kr/index.do?S=S01",
+    // 검증 2026-12-05: HTTP 200, title="화순군청 공식 대표 홈페이지"
+    verifiedAt: "2026-12-05",
   },
   {
     id: "jeonnam-jangheung-sigungu",
