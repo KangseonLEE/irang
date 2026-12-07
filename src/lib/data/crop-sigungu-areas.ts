@@ -3,7 +3,7 @@
  *
  * 항목: crop-sigungu-tables.ts. 수집 때 항목 이름·단위·시·군·구 짝·원천 시·도 = 시·군·구 합을 확인했다.
  * 작물 상세 '주요 산지 (시·군·구)' 칩이 이 순서를 쓴다. 시·도 행(provinces)은 CROP_AREAS(농작물생산조사)가 없는 작물의
- * 주산지(majorRegions) 근거다 — 원천 시·도 행 값, 큰 순. 수집일: 2026-10-10
+ * 주산지(majorRegions) 근거다 — 원천 시·도 행 값, 큰 순. 수집일: 2026-12-05
  * 상위 목록(top)은 주소지 쏠림 단위를 뺐다 — 실제 경지면적(DT_1EB002 2025) 대비 벼 > 1.6배면 벼, 37개 작물 합 > 1.3배면
  * 모든 작물(CROP_SIGUNGU_RESIDENCE_SKEW, scripts/lib/residence-skew.ts).
  */
@@ -29,7 +29,7 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       "DT_1AG25401 재배 면적"
     ],
     "unit": "ha",
-    "totalArea": 532523,
+    "totalArea": 532520.7,
     "provinces": [
       {
         "provinceId": "jeonnam",
@@ -37,31 +37,31 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "chungnam",
-        "area": 95472
+        "area": 95471.5
       },
       {
         "provinceId": "jeonbuk",
-        "area": 83300
+        "area": 83300.2
       },
       {
         "provinceId": "gyeongbuk",
-        "area": 68925
+        "area": 68924.6
       },
       {
         "provinceId": "gyeonggi",
-        "area": 56287
+        "area": 56287.6
       },
       {
         "provinceId": "gyeongnam",
-        "area": 49295
+        "area": 49295.3
       },
       {
         "provinceId": "chungbuk",
-        "area": 25964
+        "area": 25964.5
       },
       {
         "provinceId": "gangwon",
-        "area": 22770
+        "area": 22769.3
       },
       {
         "provinceId": "incheon",
@@ -69,7 +69,7 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "daegu",
-        "area": 3746
+        "area": 3745.3
       },
       {
         "provinceId": "sejong",
@@ -77,7 +77,7 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "gwangju",
-        "area": 2597
+        "area": 2596.1
       },
       {
         "provinceId": "busan",
@@ -85,11 +85,11 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "ulsan",
-        "area": 2057
+        "area": 2056.7
       },
       {
         "provinceId": "jeju",
-        "area": 7
+        "area": 6.6
       },
       {
         "provinceId": "daejeon",
@@ -103,19 +103,19 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
     "top": [
       {
         "sigunguId": "haenam",
-        "area": 13838
+        "area": 13837.6
       },
       {
         "sigunguId": "dangjin",
-        "area": 13448
+        "area": 13447.6
       },
       {
         "sigunguId": "iksan",
-        "area": 12754
+        "area": 12753.8
       },
       {
         "sigunguId": "seosan",
-        "area": 11446
+        "area": 11445.6
       },
       {
         "sigunguId": "gimje",
@@ -123,19 +123,19 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "sigunguId": "gunsan",
-        "area": 9630
+        "area": 9629.5
       },
       {
         "sigunguId": "yeongam",
-        "area": 9618
+        "area": 9618.5
       },
       {
         "sigunguId": "jeongeup",
-        "area": 9439
+        "area": 9439.2
       },
       {
         "sigunguId": "buan",
-        "area": 9112
+        "area": 9112.1
       },
       {
         "sigunguId": "gochang",
@@ -148,67 +148,67 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       "DT_1AG25402 옥수수_면적"
     ],
     "unit": "ha",
-    "totalArea": 12758,
+    "totalArea": 12756.1,
     "provinces": [
       {
         "provinceId": "gangwon",
-        "area": 5328
+        "area": 5328.3
       },
       {
         "provinceId": "chungbuk",
-        "area": 2080
+        "area": 2080.1
       },
       {
         "provinceId": "gyeonggi",
-        "area": 1617
+        "area": 1615.8
       },
       {
         "provinceId": "jeonnam",
-        "area": 891
+        "area": 891.4
       },
       {
         "provinceId": "chungnam",
-        "area": 666
+        "area": 665.6
       },
       {
         "provinceId": "gyeongbuk",
-        "area": 664
+        "area": 663.6
       },
       {
         "provinceId": "jeonbuk",
-        "area": 641
+        "area": 641.3
       },
       {
         "provinceId": "gyeongnam",
-        "area": 466
+        "area": 466.2
       },
       {
         "provinceId": "sejong",
-        "area": 84
+        "area": 83.5
       },
       {
         "provinceId": "incheon",
-        "area": 79
+        "area": 79.4
       },
       {
         "provinceId": "ulsan",
-        "area": 71
+        "area": 71.2
       },
       {
         "provinceId": "busan",
-        "area": 68
+        "area": 68.1
       },
       {
         "provinceId": "jeju",
-        "area": 67
+        "area": 66.6
       },
       {
         "provinceId": "daegu",
-        "area": 25
+        "area": 24.9
       },
       {
         "provinceId": "gwangju",
-        "area": 11
+        "area": 10.1
       },
       {
         "provinceId": "seoul",
@@ -222,7 +222,7 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
     "top": [
       {
         "sigunguId": "hongcheon",
-        "area": 878
+        "area": 878.3
       },
       {
         "sigunguId": "goesan",
@@ -230,23 +230,23 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "sigunguId": "hoengseong",
-        "area": 684
+        "area": 683.6
       },
       {
         "sigunguId": "wonju",
-        "area": 604
+        "area": 603.9
       },
       {
         "sigunguId": "yeongwol",
-        "area": 555
+        "area": 555.4
       },
       {
         "sigunguId": "jeongseon",
-        "area": 384
+        "area": 383.8
       },
       {
         "sigunguId": "chuncheon",
-        "area": 375
+        "area": 375.1
       },
       {
         "sigunguId": "pyeongchang",
@@ -254,11 +254,11 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "sigunguId": "cheongju",
-        "area": 322
+        "area": 321.5
       },
       {
         "sigunguId": "chungju",
-        "area": 299
+        "area": 298.8
       }
     ]
   },
@@ -267,31 +267,31 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       "DT_1AG25402 콩_면적"
     ],
     "unit": "ha",
-    "totalArea": 48198,
+    "totalArea": 48196.4,
     "provinces": [
       {
         "provinceId": "jeonbuk",
-        "area": 11008
+        "area": 11007.8
       },
       {
         "provinceId": "gyeongbuk",
-        "area": 6465
+        "area": 6465.2
       },
       {
         "provinceId": "chungnam",
-        "area": 6239
+        "area": 6239.4
       },
       {
         "provinceId": "chungbuk",
-        "area": 5306
+        "area": 5305.6
       },
       {
         "provinceId": "gyeonggi",
-        "area": 5303
+        "area": 5302.2
       },
       {
         "provinceId": "jeonnam",
-        "area": 5029
+        "area": 5029.6
       },
       {
         "provinceId": "gangwon",
@@ -299,39 +299,39 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "jeju",
-        "area": 2530
+        "area": 2529.7
       },
       {
         "provinceId": "gyeongnam",
-        "area": 1724
+        "area": 1724.4
       },
       {
         "provinceId": "incheon",
-        "area": 413
+        "area": 413.3
       },
       {
         "provinceId": "sejong",
-        "area": 180
+        "area": 180.2
       },
       {
         "provinceId": "daegu",
-        "area": 164
+        "area": 164.3
       },
       {
         "provinceId": "gwangju",
-        "area": 143
+        "area": 142.1
       },
       {
         "provinceId": "busan",
-        "area": 63
+        "area": 62.6
       },
       {
         "provinceId": "ulsan",
-        "area": 47
+        "area": 46.9
       },
       {
         "provinceId": "seoul",
-        "area": 1
+        "area": 0.1
       },
       {
         "provinceId": "daejeon",
@@ -341,43 +341,43 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
     "top": [
       {
         "sigunguId": "gimje",
-        "area": 4007
+        "area": 4007.4
       },
       {
         "sigunguId": "buan",
-        "area": 2102
+        "area": 2102.1
       },
       {
         "sigunguId": "jeju-si",
-        "area": 1945
+        "area": 1944.7
       },
       {
         "sigunguId": "goesan",
-        "area": 1305
+        "area": 1304.6
       },
       {
         "sigunguId": "jeongeup",
-        "area": 1134
+        "area": 1133.9
       },
       {
         "sigunguId": "dangjin",
-        "area": 1115
+        "area": 1114.5
       },
       {
         "sigunguId": "chungju",
-        "area": 1040
+        "area": 1040.4
       },
       {
         "sigunguId": "andong",
-        "area": 1030
+        "area": 1029.5
       },
       {
         "sigunguId": "paju",
-        "area": 1005
+        "area": 1005.1
       },
       {
         "sigunguId": "yeoncheon",
-        "area": 939
+        "area": 939.5
       }
     ]
   },
@@ -386,35 +386,35 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       "DT_1AG25402 감자_면적"
     ],
     "unit": "ha",
-    "totalArea": 13689,
+    "totalArea": 13692.3,
     "provinces": [
       {
         "provinceId": "gangwon",
-        "area": 4795
+        "area": 4794.6
       },
       {
         "provinceId": "chungnam",
-        "area": 1508
+        "area": 1508.2
       },
       {
         "provinceId": "gyeonggi",
-        "area": 1391
+        "area": 1392.1
       },
       {
         "provinceId": "gyeongbuk",
-        "area": 1217
+        "area": 1216.8
       },
       {
         "provinceId": "jeonnam",
-        "area": 1041
+        "area": 1041.7
       },
       {
         "provinceId": "gyeongnam",
-        "area": 959
+        "area": 958.8
       },
       {
         "provinceId": "jeonbuk",
-        "area": 862
+        "area": 862.5
       },
       {
         "provinceId": "chungbuk",
@@ -422,31 +422,31 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "jeju",
-        "area": 711
+        "area": 710.9
       },
       {
         "provinceId": "incheon",
-        "area": 228
+        "area": 228.4
       },
       {
         "provinceId": "busan",
-        "area": 82
+        "area": 82.2
       },
       {
         "provinceId": "sejong",
-        "area": 64
+        "area": 63.7
       },
       {
         "provinceId": "ulsan",
-        "area": 45
+        "area": 45.2
       },
       {
         "provinceId": "daegu",
-        "area": 41
+        "area": 41.6
       },
       {
         "provinceId": "gwangju",
-        "area": 23
+        "area": 23.6
       },
       {
         "provinceId": "seoul",
@@ -460,23 +460,23 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
     "top": [
       {
         "sigunguId": "pyeongchang",
-        "area": 1249
+        "area": 1249.4
       },
       {
         "sigunguId": "hongcheon",
-        "area": 799
+        "area": 799.2
       },
       {
         "sigunguId": "gangneung",
-        "area": 732
+        "area": 732.5
       },
       {
         "sigunguId": "boseong",
-        "area": 608
+        "area": 607.7
       },
       {
         "sigunguId": "dangjin",
-        "area": 509
+        "area": 509.1
       },
       {
         "sigunguId": "gimje",
@@ -484,11 +484,11 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "sigunguId": "miryang",
-        "area": 430
+        "area": 430.3
       },
       {
         "sigunguId": "jeju-si",
-        "area": 390
+        "area": 389.7
       },
       {
         "sigunguId": "seosan",
@@ -496,7 +496,7 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "sigunguId": "jeongseon",
-        "area": 357
+        "area": 356.8
       }
     ]
   },
@@ -505,67 +505,67 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       "DT_1AG25402 고구마_면적"
     ],
     "unit": "ha",
-    "totalArea": 16663,
+    "totalArea": 16662.6,
     "provinces": [
       {
         "provinceId": "jeonnam",
-        "area": 3626
+        "area": 3626.1
       },
       {
         "provinceId": "gyeonggi",
-        "area": 3156
+        "area": 3155.7
       },
       {
         "provinceId": "jeonbuk",
-        "area": 2615
+        "area": 2614.9
       },
       {
         "provinceId": "chungnam",
-        "area": 2555
+        "area": 2555.4
       },
       {
         "provinceId": "gyeongbuk",
-        "area": 1082
+        "area": 1081.9
       },
       {
         "provinceId": "chungbuk",
-        "area": 990
+        "area": 990.4
       },
       {
         "provinceId": "gyeongnam",
-        "area": 913
+        "area": 913.2
       },
       {
         "provinceId": "incheon",
-        "area": 674
+        "area": 674.2
       },
       {
         "provinceId": "gangwon",
-        "area": 656
+        "area": 655.9
       },
       {
         "provinceId": "busan",
-        "area": 108
+        "area": 107.9
       },
       {
         "provinceId": "sejong",
-        "area": 97
-      },
-      {
-        "provinceId": "gwangju",
-        "area": 55
+        "area": 97.3
       },
       {
         "provinceId": "ulsan",
-        "area": 55
+        "area": 55.2
+      },
+      {
+        "provinceId": "gwangju",
+        "area": 54.9
       },
       {
         "provinceId": "daegu",
-        "area": 50
+        "area": 48.8
       },
       {
         "provinceId": "jeju",
-        "area": 31
+        "area": 30.8
       },
       {
         "provinceId": "seoul",
@@ -579,43 +579,43 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
     "top": [
       {
         "sigunguId": "yeoju",
-        "area": 1172
+        "area": 1172.2
       },
       {
         "sigunguId": "haenam",
-        "area": 1149
+        "area": 1149.4
       },
       {
         "sigunguId": "iksan",
-        "area": 897
+        "area": 897.4
       },
       {
         "sigunguId": "yeongam",
-        "area": 849
+        "area": 848.9
       },
       {
         "sigunguId": "dangjin",
-        "area": 728
+        "area": 728.2
       },
       {
         "sigunguId": "muan",
-        "area": 696
+        "area": 696.1
       },
       {
         "sigunguId": "gimje",
-        "area": 569
+        "area": 568.7
       },
       {
         "sigunguId": "icheon",
-        "area": 445
+        "area": 444.7
       },
       {
         "sigunguId": "gochang",
-        "area": 366
+        "area": 366.5
       },
       {
         "sigunguId": "ganghwa",
-        "area": 364
+        "area": 363.9
       }
     ]
   },
@@ -625,11 +625,11 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       "DT_1AG25407 배추_면적"
     ],
     "unit": "ha",
-    "totalArea": 21621,
+    "totalArea": 21611.3,
     "provinces": [
       {
         "provinceId": "jeonnam",
-        "area": 7166
+        "area": 7166.2
       },
       {
         "provinceId": "gangwon",
@@ -637,15 +637,15 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "gyeongbuk",
-        "area": 2327
+        "area": 2326.9
       },
       {
         "provinceId": "gyeonggi",
-        "area": 1736
+        "area": 1735.8
       },
       {
         "provinceId": "chungbuk",
-        "area": 1452
+        "area": 1451.7
       },
       {
         "provinceId": "chungnam",
@@ -653,89 +653,89 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "jeonbuk",
-        "area": 1328
+        "area": 1327.6
       },
       {
         "provinceId": "gyeongnam",
-        "area": 961
+        "area": 960.8
       },
       {
         "provinceId": "busan",
-        "area": 228
+        "area": 227.2
       },
       {
         "provinceId": "incheon",
-        "area": 147
+        "area": 146.8
       },
       {
         "provinceId": "daegu",
-        "area": 132
+        "area": 130.4
       },
       {
         "provinceId": "jeju",
-        "area": 121
+        "area": 120.6
       },
       {
         "provinceId": "ulsan",
-        "area": 90
+        "area": 91.1
       },
       {
         "provinceId": "gwangju",
-        "area": 78
+        "area": 77.6
       },
       {
         "provinceId": "sejong",
-        "area": 54
+        "area": 53.4
       },
       {
         "provinceId": "seoul",
-        "area": 4
+        "area": 0.2
       },
       {
         "provinceId": "daejeon",
-        "area": 2
+        "area": 0
       }
     ],
     "top": [
       {
         "sigunguId": "haenam",
-        "area": 4445
+        "area": 4444.6
       },
       {
         "sigunguId": "pyeongchang",
-        "area": 1154
+        "area": 1154.2
       },
       {
         "sigunguId": "jindo",
-        "area": 1055
+        "area": 1054.9
       },
       {
         "sigunguId": "gangneung",
-        "area": 555
+        "area": 555.4
       },
       {
         "sigunguId": "goesan",
-        "area": 541
+        "area": 541.6
       },
       {
         "sigunguId": "yeongyang",
-        "area": 485
+        "area": 485.2
       },
       {
         "sigunguId": "jeongseon",
-        "area": 456
+        "area": 455.8
       },
       {
         "sigunguId": "taebaek",
-        "area": 436
+        "area": 435.2
       },
       {
         "sigunguId": "muan",
-        "area": 367
+        "area": 367.1
       },
       {
         "sigunguId": "mungyeong",
-        "area": 354
+        "area": 354.6
       }
     ]
   },
@@ -745,11 +745,11 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       "DT_1AG25407 무_면적"
     ],
     "unit": "ha",
-    "totalArea": 10808,
+    "totalArea": 10804.6,
     "provinces": [
       {
         "provinceId": "jeju",
-        "area": 3799
+        "area": 3799.4
       },
       {
         "provinceId": "gangwon",
@@ -761,7 +761,7 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "jeonnam",
-        "area": 811
+        "area": 811.1
       },
       {
         "provinceId": "jeonbuk",
@@ -769,27 +769,27 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "chungnam",
-        "area": 773
+        "area": 773.3
       },
       {
         "provinceId": "gyeongbuk",
-        "area": 493
+        "area": 492.6
       },
       {
         "provinceId": "gyeongnam",
-        "area": 396
+        "area": 396.2
       },
       {
         "provinceId": "chungbuk",
-        "area": 269
+        "area": 269.3
       },
       {
         "provinceId": "busan",
-        "area": 112
+        "area": 111.7
       },
       {
         "provinceId": "incheon",
-        "area": 86
+        "area": 85.7
       },
       {
         "provinceId": "gwangju",
@@ -797,57 +797,57 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "ulsan",
-        "area": 47
+        "area": 46.1
       },
       {
         "provinceId": "daegu",
-        "area": 43
+        "area": 41.6
       },
       {
         "provinceId": "sejong",
-        "area": 28
+        "area": 28.2
       },
       {
         "provinceId": "seoul",
-        "area": 2
+        "area": 0.3
       },
       {
         "provinceId": "daejeon",
-        "area": 0
+        "area": 0.1
       }
     ],
     "top": [
       {
         "sigunguId": "seogwipo",
-        "area": 2481
+        "area": 2480.2
       },
       {
         "sigunguId": "jeju-si",
-        "area": 1320
+        "area": 1319.2
       },
       {
         "sigunguId": "pyeongchang",
-        "area": 660
+        "area": 660.3
       },
       {
         "sigunguId": "hongcheon",
-        "area": 458
+        "area": 457.1
       },
       {
         "sigunguId": "gochang",
-        "area": 430
+        "area": 429.7
       },
       {
         "sigunguId": "gangneung",
-        "area": 268
+        "area": 268.1
       },
       {
         "sigunguId": "jeongseon",
-        "area": 266
+        "area": 265.8
       },
       {
         "sigunguId": "yeongam",
-        "area": 240
+        "area": 240.5
       },
       {
         "sigunguId": "dangjin",
@@ -855,7 +855,7 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "sigunguId": "hwaseong",
-        "area": 173
+        "area": 172.7
       }
     ]
   },
@@ -865,51 +865,51 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       "DT_1AG25407 고추_면적"
     ],
     "unit": "ha",
-    "totalArea": 32009,
+    "totalArea": 32007,
     "provinces": [
       {
         "provinceId": "gyeongbuk",
-        "area": 7060
+        "area": 7060.2
       },
       {
         "provinceId": "gangwon",
-        "area": 3854
+        "area": 3854.4
       },
       {
         "provinceId": "jeonnam",
-        "area": 3746
+        "area": 3746.2
       },
       {
         "provinceId": "chungnam",
-        "area": 3571
+        "area": 3570.8
       },
       {
         "provinceId": "jeonbuk",
-        "area": 3565
+        "area": 3564.8
       },
       {
         "provinceId": "gyeongnam",
-        "area": 3156
+        "area": 3155.3
       },
       {
         "provinceId": "gyeonggi",
-        "area": 3060
+        "area": 3059.4
       },
       {
         "provinceId": "chungbuk",
-        "area": 2685
+        "area": 2685.1
       },
       {
         "provinceId": "incheon",
-        "area": 499
+        "area": 498.8
       },
       {
         "provinceId": "busan",
-        "area": 210
+        "area": 210.3
       },
       {
         "provinceId": "daegu",
-        "area": 188
+        "area": 188.1
       },
       {
         "provinceId": "sejong",
@@ -917,19 +917,19 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "gwangju",
-        "area": 117
+        "area": 116.9
       },
       {
         "provinceId": "ulsan",
-        "area": 109
+        "area": 109.5
       },
       {
         "provinceId": "jeju",
-        "area": 62
+        "area": 61.2
       },
       {
         "provinceId": "daejeon",
-        "area": 1
+        "area": 0
       },
       {
         "provinceId": "seoul",
@@ -939,43 +939,43 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
     "top": [
       {
         "sigunguId": "andong",
-        "area": 1285
+        "area": 1284.3
       },
       {
         "sigunguId": "yeongyang",
-        "area": 1262
+        "area": 1261.7
       },
       {
         "sigunguId": "bonghwa",
-        "area": 1126
+        "area": 1126.1
       },
       {
         "sigunguId": "gochang",
-        "area": 724
+        "area": 724.1
       },
       {
         "sigunguId": "jinju",
-        "area": 662
+        "area": 662.7
       },
       {
         "sigunguId": "hongcheon",
-        "area": 551
+        "area": 551.1
       },
       {
         "sigunguId": "yeongju",
-        "area": 528
+        "area": 527.9
       },
       {
         "sigunguId": "cheongyang",
-        "area": 525
+        "area": 524.6
       },
       {
         "sigunguId": "jeongeup",
-        "area": 522
+        "area": 521.6
       },
       {
         "sigunguId": "miryang",
-        "area": 519
+        "area": 519.1
       }
     ]
   },
@@ -984,63 +984,63 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       "DT_1AG25403 양파_면적"
     ],
     "unit": "ha",
-    "totalArea": 10200,
+    "totalArea": 10201.9,
     "provinces": [
       {
         "provinceId": "jeonnam",
-        "area": 4222
+        "area": 4222.3
       },
       {
         "provinceId": "gyeongnam",
-        "area": 1642
+        "area": 1642.3
       },
       {
         "provinceId": "gyeongbuk",
-        "area": 1198
+        "area": 1198.5
       },
       {
         "provinceId": "jeonbuk",
-        "area": 995
+        "area": 995.4
       },
       {
         "provinceId": "chungnam",
-        "area": 806
+        "area": 805.9
       },
       {
         "provinceId": "jeju",
-        "area": 577
+        "area": 577.4
       },
       {
         "provinceId": "gyeonggi",
-        "area": 270
+        "area": 270.1
       },
       {
         "provinceId": "daegu",
-        "area": 144
+        "area": 143.5
       },
       {
         "provinceId": "chungbuk",
-        "area": 105
+        "area": 104.6
       },
       {
         "provinceId": "gangwon",
-        "area": 85
+        "area": 85.5
       },
       {
         "provinceId": "busan",
-        "area": 57
+        "area": 56.9
       },
       {
         "provinceId": "gwangju",
-        "area": 29
+        "area": 29.1
       },
       {
         "provinceId": "incheon",
-        "area": 27
+        "area": 27.1
       },
       {
         "provinceId": "ulsan",
-        "area": 24
+        "area": 25.3
       },
       {
         "provinceId": "sejong",
@@ -1048,7 +1048,7 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "daejeon",
-        "area": 1
+        "area": 0
       },
       {
         "provinceId": "seoul",
@@ -1058,11 +1058,11 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
     "top": [
       {
         "sigunguId": "muan",
-        "area": 2138
+        "area": 2137.6
       },
       {
         "sigunguId": "sinan",
-        "area": 646
+        "area": 646.5
       },
       {
         "sigunguId": "goheung",
@@ -1070,31 +1070,31 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "sigunguId": "hamyang",
-        "area": 382
+        "area": 382.2
       },
       {
         "sigunguId": "seosan",
-        "area": 369
+        "area": 369.3
       },
       {
         "sigunguId": "changnyeong",
-        "area": 363
+        "area": 362.8
       },
       {
         "sigunguId": "goryeong",
-        "area": 337
+        "area": 336.9
       },
       {
         "sigunguId": "hampyeong",
-        "area": 323
+        "area": 322.8
       },
       {
         "sigunguId": "jeju-si",
-        "area": 307
+        "area": 306.9
       },
       {
         "sigunguId": "seogwipo",
-        "area": 270
+        "area": 270.5
       }
     ]
   },
@@ -1103,23 +1103,23 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       "DT_1AG25403 대파_면적"
     ],
     "unit": "ha",
-    "totalArea": 7529,
+    "totalArea": 7528.2,
     "provinces": [
       {
         "provinceId": "jeonnam",
-        "area": 2931
+        "area": 2931.2
       },
       {
         "provinceId": "gangwon",
-        "area": 1263
+        "area": 1263.1
       },
       {
         "provinceId": "gyeonggi",
-        "area": 781
+        "area": 782.1
       },
       {
         "provinceId": "jeonbuk",
-        "area": 614
+        "area": 613.8
       },
       {
         "provinceId": "chungbuk",
@@ -1127,11 +1127,11 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "gyeongbuk",
-        "area": 425
+        "area": 425.4
       },
       {
         "provinceId": "chungnam",
-        "area": 298
+        "area": 297.6
       },
       {
         "provinceId": "busan",
@@ -1139,53 +1139,53 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "gyeongnam",
-        "area": 231
+        "area": 231.2
       },
       {
         "provinceId": "jeju",
-        "area": 174
+        "area": 173.5
       },
       {
         "provinceId": "incheon",
-        "area": 35
+        "area": 34.9
       },
       {
         "provinceId": "sejong",
-        "area": 20
+        "area": 20.2
       },
       {
         "provinceId": "ulsan",
-        "area": 16
+        "area": 17.3
       },
       {
         "provinceId": "gwangju",
-        "area": 14
+        "area": 13.3
       },
       {
         "provinceId": "daegu",
-        "area": 12
+        "area": 12.3
       },
       {
         "provinceId": "seoul",
-        "area": 2
+        "area": 0.3
       },
       {
         "provinceId": "daejeon",
-        "area": 1
+        "area": 0
       }
     ],
     "top": [
       {
         "sigunguId": "sinan",
-        "area": 1308
+        "area": 1308.4
       },
       {
         "sigunguId": "jindo",
-        "area": 1052
+        "area": 1052.4
       },
       {
         "sigunguId": "pyeongchang",
-        "area": 651
+        "area": 651.4
       },
       {
         "sigunguId": "yeonggwang",
@@ -1193,27 +1193,27 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "sigunguId": "wanju",
-        "area": 273
+        "area": 272.5
       },
       {
         "sigunguId": "gangseo-busan",
-        "area": 181
+        "area": 180.6
       },
       {
         "sigunguId": "cheorwon",
-        "area": 174
+        "area": 174.2
       },
       {
         "sigunguId": "cheongju",
-        "area": 171
+        "area": 170.6
       },
       {
         "sigunguId": "jeju-si",
-        "area": 163
+        "area": 162.7
       },
       {
         "sigunguId": "icheon",
-        "area": 162
+        "area": 162.3
       }
     ]
   },
@@ -1222,31 +1222,31 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       "DT_1AG25403 마늘_면적"
     ],
     "unit": "ha",
-    "totalArea": 17691,
+    "totalArea": 17692.8,
     "provinces": [
       {
         "provinceId": "gyeongnam",
-        "area": 5297
+        "area": 5296.6
       },
       {
         "provinceId": "chungnam",
-        "area": 3311
+        "area": 3311.5
       },
       {
         "provinceId": "gyeongbuk",
-        "area": 2935
+        "area": 2934.6
       },
       {
         "provinceId": "jeonnam",
-        "area": 2471
+        "area": 2471.5
       },
       {
         "provinceId": "jeju",
-        "area": 937
+        "area": 936.8
       },
       {
         "provinceId": "jeonbuk",
-        "area": 705
+        "area": 705.4
       },
       {
         "provinceId": "gyeonggi",
@@ -1254,35 +1254,35 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "chungbuk",
-        "area": 516
+        "area": 515.9
       },
       {
         "provinceId": "daegu",
-        "area": 480
+        "area": 480.4
       },
       {
         "provinceId": "gangwon",
-        "area": 170
+        "area": 170.1
       },
       {
         "provinceId": "busan",
-        "area": 94
+        "area": 94.2
       },
       {
         "provinceId": "incheon",
-        "area": 73
+        "area": 73.1
       },
       {
         "provinceId": "ulsan",
-        "area": 41
+        "area": 41.1
       },
       {
         "provinceId": "sejong",
-        "area": 34
+        "area": 34.2
       },
       {
         "provinceId": "gwangju",
-        "area": 27
+        "area": 27.4
       },
       {
         "provinceId": "daejeon",
@@ -1296,15 +1296,15 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
     "top": [
       {
         "sigunguId": "changnyeong",
-        "area": 3068
+        "area": 3068.1
       },
       {
         "sigunguId": "seosan",
-        "area": 1270
+        "area": 1270.3
       },
       {
         "sigunguId": "yeongcheon",
-        "area": 981
+        "area": 981.3
       },
       {
         "sigunguId": "taean",
@@ -1316,23 +1316,23 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "sigunguId": "uiseong",
-        "area": 677
+        "area": 677.4
       },
       {
         "sigunguId": "goryeong",
-        "area": 615
+        "area": 615.4
       },
       {
         "sigunguId": "goheung",
-        "area": 607
+        "area": 606.9
       },
       {
         "sigunguId": "seogwipo",
-        "area": 545
+        "area": 545.3
       },
       {
         "sigunguId": "sinan",
-        "area": 431
+        "area": 431.4
       }
     ]
   },
@@ -1342,15 +1342,15 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       "DT_1AG25407 시금치_면적"
     ],
     "unit": "ha",
-    "totalArea": 4043,
+    "totalArea": 4039.5,
     "provinces": [
       {
         "provinceId": "gyeongnam",
-        "area": 1528
+        "area": 1528.2
       },
       {
         "provinceId": "gyeonggi",
-        "area": 1026
+        "area": 1024.4
       },
       {
         "provinceId": "jeonnam",
@@ -1358,27 +1358,27 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "gyeongbuk",
-        "area": 311
+        "area": 310.8
       },
       {
         "provinceId": "chungnam",
-        "area": 126
+        "area": 126.4
       },
       {
         "provinceId": "chungbuk",
-        "area": 68
+        "area": 67.9
       },
       {
         "provinceId": "busan",
-        "area": 55
+        "area": 54.7
       },
       {
         "provinceId": "jeonbuk",
-        "area": 43
+        "area": 43.4
       },
       {
         "provinceId": "gangwon",
-        "area": 31
+        "area": 31.1
       },
       {
         "provinceId": "incheon",
@@ -1386,11 +1386,11 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "jeju",
-        "area": 20
+        "area": 19.7
       },
       {
         "provinceId": "daegu",
-        "area": 12
+        "area": 12.1
       },
       {
         "provinceId": "sejong",
@@ -1398,15 +1398,15 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "ulsan",
-        "area": 6
+        "area": 6.8
       },
       {
         "provinceId": "gwangju",
-        "area": 4
+        "area": 3.8
       },
       {
         "provinceId": "seoul",
-        "area": 3
+        "area": 0.2
       },
       {
         "provinceId": "daejeon",
@@ -1416,43 +1416,43 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
     "top": [
       {
         "sigunguId": "namhae",
-        "area": 1061
+        "area": 1060.8
       },
       {
         "sigunguId": "pocheon",
-        "area": 544
+        "area": 544.4
       },
       {
         "sigunguId": "sinan",
-        "area": 412
+        "area": 412.1
       },
       {
         "sigunguId": "goseong-gn",
-        "area": 259
+        "area": 258.7
       },
       {
         "sigunguId": "muan",
-        "area": 173
+        "area": 172.7
       },
       {
         "sigunguId": "pohang",
-        "area": 155
+        "area": 154.8
       },
       {
         "sigunguId": "goyang",
-        "area": 141
+        "area": 141.5
       },
       {
         "sigunguId": "yeongdeok",
-        "area": 103
+        "area": 102.6
       },
       {
         "sigunguId": "namyangju",
-        "area": 97
+        "area": 96.9
       },
       {
         "sigunguId": "icheon",
-        "area": 91
+        "area": 91.4
       }
     ]
   },
@@ -1462,19 +1462,19 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       "DT_1AG25407 상추_면적"
     ],
     "unit": "ha",
-    "totalArea": 2889,
+    "totalArea": 2885.7,
     "provinces": [
       {
         "provinceId": "gyeonggi",
-        "area": 584
+        "area": 584.6
       },
       {
         "provinceId": "chungnam",
-        "area": 577
+        "area": 577.5
       },
       {
         "provinceId": "jeonbuk",
-        "area": 559
+        "area": 558.9
       },
       {
         "provinceId": "gangwon",
@@ -1482,15 +1482,15 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "chungbuk",
-        "area": 232
+        "area": 231.9
       },
       {
         "provinceId": "gyeongbuk",
-        "area": 208
+        "area": 207.9
       },
       {
         "provinceId": "gyeongnam",
-        "area": 171
+        "area": 170.7
       },
       {
         "provinceId": "jeonnam",
@@ -1502,41 +1502,41 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "jeju",
-        "area": 32
+        "area": 32.2
       },
       {
         "provinceId": "incheon",
-        "area": 25
+        "area": 24.5
       },
       {
         "provinceId": "daegu",
-        "area": 15
-      },
-      {
-        "provinceId": "ulsan",
-        "area": 10
+        "area": 14.9
       },
       {
         "provinceId": "sejong",
-        "area": 10
+        "area": 9.9
+      },
+      {
+        "provinceId": "ulsan",
+        "area": 8.9
       },
       {
         "provinceId": "gwangju",
-        "area": 7
+        "area": 6.7
       },
       {
         "provinceId": "seoul",
-        "area": 1
+        "area": 0.1
       },
       {
         "provinceId": "daejeon",
-        "area": 1
+        "area": 0
       }
     ],
     "top": [
       {
         "sigunguId": "nonsan",
-        "area": 414
+        "area": 413.3
       },
       {
         "sigunguId": "icheon",
@@ -1544,15 +1544,15 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "sigunguId": "namwon",
-        "area": 168
+        "area": 167.5
       },
       {
         "sigunguId": "iksan",
-        "area": 163
+        "area": 163.5
       },
       {
         "sigunguId": "chungju",
-        "area": 152
+        "area": 151.9
       },
       {
         "sigunguId": "wanju",
@@ -1568,11 +1568,11 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "sigunguId": "pyeongchang",
-        "area": 63
+        "area": 62.8
       },
       {
         "sigunguId": "yangpyeong",
-        "area": 48
+        "area": 47.6
       }
     ]
   },
@@ -1582,23 +1582,23 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       "DT_1AG25407 호박_면적"
     ],
     "unit": "ha",
-    "totalArea": 4290,
+    "totalArea": 4284.8,
     "provinces": [
       {
         "provinceId": "gangwon",
-        "area": 791
+        "area": 790.8
       },
       {
         "provinceId": "gyeongnam",
-        "area": 763
+        "area": 763.5
       },
       {
         "provinceId": "jeonnam",
-        "area": 580
+        "area": 580.4
       },
       {
         "provinceId": "gyeongbuk",
-        "area": 480
+        "area": 480.1
       },
       {
         "provinceId": "gyeonggi",
@@ -1606,7 +1606,7 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "chungbuk",
-        "area": 372
+        "area": 372.7
       },
       {
         "provinceId": "chungnam",
@@ -1614,53 +1614,53 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "jeju",
-        "area": 236
+        "area": 236.1
       },
       {
         "provinceId": "jeonbuk",
-        "area": 228
+        "area": 227.5
       },
       {
         "provinceId": "busan",
-        "area": 37
+        "area": 36.5
       },
       {
         "provinceId": "incheon",
-        "area": 34
+        "area": 34.4
       },
       {
         "provinceId": "sejong",
-        "area": 24
+        "area": 23.7
       },
       {
         "provinceId": "gwangju",
-        "area": 22
+        "area": 21.7
       },
       {
         "provinceId": "daegu",
-        "area": 11
+        "area": 11.5
       },
       {
         "provinceId": "ulsan",
-        "area": 9
+        "area": 8.6
       },
       {
         "provinceId": "seoul",
-        "area": 4
+        "area": 0.2
       },
       {
         "provinceId": "daejeon",
-        "area": 2
+        "area": 0.1
       }
     ],
     "top": [
       {
         "sigunguId": "jinju",
-        "area": 359
+        "area": 359.2
       },
       {
         "sigunguId": "hongcheon",
-        "area": 356
+        "area": 355.8
       },
       {
         "sigunguId": "jeju-si",
@@ -1668,27 +1668,27 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "sigunguId": "cheongju",
-        "area": 187
+        "area": 187.2
       },
       {
         "sigunguId": "andong",
-        "area": 143
+        "area": 143.2
       },
       {
         "sigunguId": "namhae",
-        "area": 137
+        "area": 137.7
       },
       {
         "sigunguId": "hampyeong",
-        "area": 136
+        "area": 136.1
       },
       {
         "sigunguId": "hwacheon",
-        "area": 133
+        "area": 133.5
       },
       {
         "sigunguId": "haenam",
-        "area": 98
+        "area": 98.8
       },
       {
         "sigunguId": "gochang",
@@ -1702,71 +1702,190 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       "DT_1AG25407 오이_면적"
     ],
     "unit": "ha",
-    "totalArea": 3056,
+    "totalArea": 3053.6,
     "provinces": [
       {
         "provinceId": "gangwon",
-        "area": 765
+        "area": 764.8
       },
       {
         "provinceId": "chungnam",
-        "area": 521
+        "area": 521.5
       },
       {
         "provinceId": "gyeonggi",
-        "area": 448
+        "area": 449
       },
       {
         "provinceId": "gyeongbuk",
-        "area": 353
+        "area": 353.2
       },
       {
         "provinceId": "chungbuk",
-        "area": 326
+        "area": 326.4
       },
       {
         "provinceId": "jeonnam",
-        "area": 176
+        "area": 175.9
       },
       {
         "provinceId": "jeonbuk",
-        "area": 140
+        "area": 140.3
       },
       {
         "provinceId": "gyeongnam",
-        "area": 130
+        "area": 130.2
       },
       {
         "provinceId": "daegu",
-        "area": 58
+        "area": 57.7
       },
       {
         "provinceId": "sejong",
-        "area": 37
+        "area": 36.9
       },
       {
         "provinceId": "jeju",
-        "area": 32
+        "area": 32.3
       },
       {
         "provinceId": "incheon",
-        "area": 31
+        "area": 31.8
       },
       {
         "provinceId": "gwangju",
-        "area": 14
+        "area": 15.6
       },
       {
         "provinceId": "busan",
-        "area": 14
-      },
-      {
-        "provinceId": "seoul",
-        "area": 6
+        "area": 14.1
       },
       {
         "provinceId": "ulsan",
-        "area": 5
+        "area": 3.8
+      },
+      {
+        "provinceId": "daejeon",
+        "area": 0.1
+      },
+      {
+        "provinceId": "seoul",
+        "area": 0
+      }
+    ],
+    "top": [
+      {
+        "sigunguId": "hongcheon",
+        "area": 321.1
+      },
+      {
+        "sigunguId": "cheonan",
+        "area": 258.4
+      },
+      {
+        "sigunguId": "sangju",
+        "area": 205.2
+      },
+      {
+        "sigunguId": "chuncheon",
+        "area": 148.4
+      },
+      {
+        "sigunguId": "yanggu",
+        "area": 130.5
+      },
+      {
+        "sigunguId": "jincheon",
+        "area": 110.7
+      },
+      {
+        "sigunguId": "gongju",
+        "area": 105.7
+      },
+      {
+        "sigunguId": "jecheon",
+        "area": 78.9
+      },
+      {
+        "sigunguId": "suncheon",
+        "area": 76
+      },
+      {
+        "sigunguId": "changnyeong",
+        "area": 72.9
+      }
+    ]
+  },
+  "eggplant": {
+    "items": [
+      "DT_1AG25403 가지_면적"
+    ],
+    "unit": "ha",
+    "totalArea": 459.3,
+    "provinces": [
+      {
+        "provinceId": "gyeonggi",
+        "area": 134
+      },
+      {
+        "provinceId": "gangwon",
+        "area": 107
+      },
+      {
+        "provinceId": "gyeongnam",
+        "area": 58.6
+      },
+      {
+        "provinceId": "gyeongbuk",
+        "area": 52.9
+      },
+      {
+        "provinceId": "chungnam",
+        "area": 24.5
+      },
+      {
+        "provinceId": "chungbuk",
+        "area": 17
+      },
+      {
+        "provinceId": "jeonbuk",
+        "area": 16.8
+      },
+      {
+        "provinceId": "jeonnam",
+        "area": 11.7
+      },
+      {
+        "provinceId": "busan",
+        "area": 10.7
+      },
+      {
+        "provinceId": "daegu",
+        "area": 8.5
+      },
+      {
+        "provinceId": "incheon",
+        "area": 5.9
+      },
+      {
+        "provinceId": "gwangju",
+        "area": 4
+      },
+      {
+        "provinceId": "jeju",
+        "area": 3.3
+      },
+      {
+        "provinceId": "ulsan",
+        "area": 2.2
+      },
+      {
+        "provinceId": "sejong",
+        "area": 2.2
+      },
+      {
+        "provinceId": "seoul",
+        "area": 0
       },
       {
         "provinceId": "daejeon",
@@ -1776,126 +1895,7 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
     "top": [
       {
         "sigunguId": "hongcheon",
-        "area": 321
-      },
-      {
-        "sigunguId": "cheonan",
-        "area": 259
-      },
-      {
-        "sigunguId": "sangju",
-        "area": 205
-      },
-      {
-        "sigunguId": "chuncheon",
-        "area": 148
-      },
-      {
-        "sigunguId": "yanggu",
-        "area": 130
-      },
-      {
-        "sigunguId": "jincheon",
-        "area": 111
-      },
-      {
-        "sigunguId": "gongju",
-        "area": 106
-      },
-      {
-        "sigunguId": "jecheon",
-        "area": 79
-      },
-      {
-        "sigunguId": "suncheon",
-        "area": 76
-      },
-      {
-        "sigunguId": "changnyeong",
-        "area": 73
-      }
-    ]
-  },
-  "eggplant": {
-    "items": [
-      "DT_1AG25403 가지_면적"
-    ],
-    "unit": "ha",
-    "totalArea": 461,
-    "provinces": [
-      {
-        "provinceId": "gyeonggi",
-        "area": 133
-      },
-      {
-        "provinceId": "gangwon",
-        "area": 107
-      },
-      {
-        "provinceId": "gyeongnam",
-        "area": 59
-      },
-      {
-        "provinceId": "gyeongbuk",
-        "area": 53
-      },
-      {
-        "provinceId": "chungnam",
-        "area": 25
-      },
-      {
-        "provinceId": "chungbuk",
-        "area": 17
-      },
-      {
-        "provinceId": "jeonbuk",
-        "area": 17
-      },
-      {
-        "provinceId": "jeonnam",
-        "area": 12
-      },
-      {
-        "provinceId": "busan",
-        "area": 11
-      },
-      {
-        "provinceId": "daegu",
-        "area": 8
-      },
-      {
-        "provinceId": "incheon",
-        "area": 6
-      },
-      {
-        "provinceId": "gwangju",
-        "area": 3
-      },
-      {
-        "provinceId": "jeju",
-        "area": 3
-      },
-      {
-        "provinceId": "seoul",
-        "area": 2
-      },
-      {
-        "provinceId": "ulsan",
-        "area": 2
-      },
-      {
-        "provinceId": "sejong",
-        "area": 2
-      },
-      {
-        "provinceId": "daejeon",
-        "area": 1
-      }
-    ],
-    "top": [
-      {
-        "sigunguId": "hongcheon",
-        "area": 70
+        "area": 69.9
       },
       {
         "sigunguId": "yeoju",
@@ -1903,23 +1903,23 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "sigunguId": "chuncheon",
-        "area": 26
+        "area": 26.2
       },
       {
         "sigunguId": "uiseong",
-        "area": 21
+        "area": 20.7
       },
       {
         "sigunguId": "miryang",
-        "area": 15
+        "area": 15.1
       },
       {
         "sigunguId": "gwangju-gg",
-        "area": 13
+        "area": 12.6
       },
       {
         "sigunguId": "changnyeong",
-        "area": 12
+        "area": 11.8
       }
     ]
   },
@@ -1929,31 +1929,31 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       "DT_1AG25407 수박_면적"
     ],
     "unit": "ha",
-    "totalArea": 7053,
+    "totalArea": 7041.4,
     "provinces": [
       {
         "provinceId": "chungnam",
-        "area": 1661
+        "area": 1660.8
       },
       {
         "provinceId": "chungbuk",
-        "area": 1464
+        "area": 1464.3
       },
       {
         "provinceId": "jeonbuk",
-        "area": 1460
+        "area": 1460.2
       },
       {
         "provinceId": "gyeongbuk",
-        "area": 888
+        "area": 887.7
       },
       {
         "provinceId": "gyeongnam",
-        "area": 671
+        "area": 670.9
       },
       {
         "provinceId": "gangwon",
-        "area": 235
+        "area": 235.1
       },
       {
         "provinceId": "jeonnam",
@@ -1961,11 +1961,11 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "daegu",
-        "area": 168
+        "area": 166.6
       },
       {
         "provinceId": "gyeonggi",
-        "area": 150
+        "area": 149.5
       },
       {
         "provinceId": "jeju",
@@ -1973,73 +1973,73 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "sejong",
-        "area": 30
+        "area": 29.8
       },
       {
         "provinceId": "incheon",
-        "area": 9
+        "area": 8.7
       },
       {
         "provinceId": "gwangju",
-        "area": 8
-      },
-      {
-        "provinceId": "seoul",
-        "area": 5
+        "area": 6.1
       },
       {
         "provinceId": "busan",
         "area": 4
       },
       {
-        "provinceId": "daejeon",
-        "area": 2
+        "provinceId": "ulsan",
+        "area": 1.7
       },
       {
-        "provinceId": "ulsan",
-        "area": 2
+        "provinceId": "daejeon",
+        "area": 0
+      },
+      {
+        "provinceId": "seoul",
+        "area": 0
       }
     ],
     "top": [
       {
         "sigunguId": "buyeo",
-        "area": 919
+        "area": 919.9
       },
       {
         "sigunguId": "gochang",
-        "area": 820
+        "area": 820.3
       },
       {
         "sigunguId": "eumseong",
-        "area": 774
+        "area": 773.8
       },
       {
         "sigunguId": "bonghwa",
-        "area": 392
+        "area": 392.3
       },
       {
         "sigunguId": "nonsan",
-        "area": 382
+        "area": 382.2
       },
       {
         "sigunguId": "haman",
-        "area": 310
+        "area": 310.8
       },
       {
         "sigunguId": "jincheon",
-        "area": 308
+        "area": 307.7
       },
       {
         "sigunguId": "jinan",
-        "area": 207
+        "area": 206.5
       },
       {
         "sigunguId": "yanggu",
-        "area": 205
+        "area": 204.7
       },
       {
         "sigunguId": "dalseong",
-        "area": 167
+        "area": 166.7
       }
     ]
   },
@@ -2048,7 +2048,7 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       "DT_1AG25403 당근_면적"
     ],
     "unit": "ha",
-    "totalArea": 2229,
+    "totalArea": 2225.7,
     "provinces": [
       {
         "provinceId": "jeju",
@@ -2056,62 +2056,62 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "gangwon",
-        "area": 304
+        "area": 303.6
       },
       {
         "provinceId": "gyeongnam",
-        "area": 174
+        "area": 174.1
       },
       {
         "provinceId": "busan",
-        "area": 50
+        "area": 50.1
       },
       {
         "provinceId": "gyeonggi",
-        "area": 47
+        "area": 46.2
       },
       {
         "provinceId": "gyeongbuk",
-        "area": 43
+        "area": 42.8
       },
       {
         "provinceId": "jeonnam",
-        "area": 29
+        "area": 28.7
       },
       {
         "provinceId": "chungbuk",
-        "area": 13
+        "area": 12.9
       },
       {
         "provinceId": "jeonbuk",
-        "area": 12
+        "area": 11.8
       },
       {
         "provinceId": "chungnam",
-        "area": 10
-      },
-      {
-        "provinceId": "ulsan",
-        "area": 2
+        "area": 10.3
       },
       {
         "provinceId": "incheon",
-        "area": 2
+        "area": 2.3
       },
       {
         "provinceId": "sejong",
         "area": 2
       },
       {
-        "provinceId": "gwangju",
-        "area": 2
-      },
-      {
-        "provinceId": "seoul",
-        "area": 1
+        "provinceId": "ulsan",
+        "area": 1.9
       },
       {
         "provinceId": "daegu",
+        "area": 0.5
+      },
+      {
+        "provinceId": "gwangju",
+        "area": 0.5
+      },
+      {
+        "provinceId": "seoul",
         "area": 0
       },
       {
@@ -2122,19 +2122,19 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
     "top": [
       {
         "sigunguId": "jeju-si",
-        "area": 1355
+        "area": 1354.9
       },
       {
         "sigunguId": "seogwipo",
-        "area": 183
+        "area": 183.1
       },
       {
         "sigunguId": "pyeongchang",
-        "area": 149
+        "area": 149.2
       },
       {
         "sigunguId": "hongcheon",
-        "area": 108
+        "area": 108.1
       }
     ]
   },
@@ -2143,101 +2143,101 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       "DT_1AG25403 인삼_면적"
     ],
     "unit": "ha",
-    "totalArea": 5977,
+    "totalArea": 5979,
     "provinces": [
       {
         "provinceId": "gangwon",
-        "area": 1266
+        "area": 1266.1
       },
       {
         "provinceId": "chungnam",
-        "area": 1125
+        "area": 1124.9
       },
       {
         "provinceId": "chungbuk",
-        "area": 1026
+        "area": 1026.3
       },
       {
         "provinceId": "gyeonggi",
-        "area": 995
+        "area": 996.9
       },
       {
         "provinceId": "jeonbuk",
-        "area": 804
+        "area": 804.3
       },
       {
         "provinceId": "gyeongbuk",
-        "area": 485
+        "area": 485.1
       },
       {
         "provinceId": "jeonnam",
-        "area": 123
+        "area": 123.3
       },
       {
         "provinceId": "sejong",
-        "area": 83
+        "area": 82.6
       },
       {
         "provinceId": "incheon",
-        "area": 41
+        "area": 40.6
       },
       {
         "provinceId": "gyeongnam",
-        "area": 26
-      },
-      {
-        "provinceId": "daegu",
-        "area": 1
+        "area": 26.3
       },
       {
         "provinceId": "busan",
-        "area": 1
-      },
-      {
-        "provinceId": "ulsan",
-        "area": 1
-      },
-      {
-        "provinceId": "daejeon",
-        "area": 0
-      },
-      {
-        "provinceId": "seoul",
-        "area": 0
+        "area": 1.1
       },
       {
         "provinceId": "gwangju",
-        "area": 0
+        "area": 0.5
       },
       {
         "provinceId": "jeju",
+        "area": 0.4
+      },
+      {
+        "provinceId": "daegu",
+        "area": 0.3
+      },
+      {
+        "provinceId": "ulsan",
+        "area": 0.2
+      },
+      {
+        "provinceId": "seoul",
+        "area": 0.1
+      },
+      {
+        "provinceId": "daejeon",
         "area": 0
       }
     ],
     "top": [
       {
         "sigunguId": "geumsan",
-        "area": 614
+        "area": 613.9
       },
       {
         "sigunguId": "hongcheon",
-        "area": 450
+        "area": 450.5
       },
       {
         "sigunguId": "yeongju",
-        "area": 358
+        "area": 357.8
       },
       {
         "sigunguId": "gochang",
-        "area": 331
+        "area": 330.7
       },
       {
         "sigunguId": "icheon",
-        "area": 293
+        "area": 292.7
       },
       {
         "sigunguId": "goesan",
-        "area": 241
+        "area": 241.1
       },
       {
         "sigunguId": "cheongju",
@@ -2245,15 +2245,15 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "sigunguId": "eumseong",
-        "area": 186
+        "area": 185.6
       },
       {
         "sigunguId": "hoengseong",
-        "area": 157
+        "area": 157.4
       },
       {
         "sigunguId": "yeoju",
-        "area": 149
+        "area": 149.5
       }
     ]
   },
@@ -2262,39 +2262,39 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       "DT_1AG25403 참깨_면적"
     ],
     "unit": "ha",
-    "totalArea": 7376,
+    "totalArea": 7375.7,
     "provinces": [
       {
         "provinceId": "gyeongbuk",
-        "area": 1880
+        "area": 1880.4
       },
       {
         "provinceId": "jeonnam",
-        "area": 1336
+        "area": 1335.8
       },
       {
         "provinceId": "chungbuk",
-        "area": 850
+        "area": 850.5
       },
       {
         "provinceId": "jeonbuk",
-        "area": 839
+        "area": 839.3
       },
       {
         "provinceId": "chungnam",
-        "area": 729
+        "area": 729.2
       },
       {
         "provinceId": "gyeongnam",
-        "area": 587
+        "area": 586.9
       },
       {
         "provinceId": "gyeonggi",
-        "area": 571
+        "area": 569.7
       },
       {
         "provinceId": "gangwon",
-        "area": 257
+        "area": 257.4
       },
       {
         "provinceId": "daegu",
@@ -2302,27 +2302,27 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "jeju",
-        "area": 54
+        "area": 54.5
       },
       {
         "provinceId": "sejong",
-        "area": 45
+        "area": 44.8
       },
       {
         "provinceId": "gwangju",
-        "area": 33
+        "area": 33.6
       },
       {
         "provinceId": "incheon",
-        "area": 32
+        "area": 31.6
       },
       {
         "provinceId": "busan",
-        "area": 21
+        "area": 20.7
       },
       {
         "provinceId": "ulsan",
-        "area": 15
+        "area": 14.3
       },
       {
         "provinceId": "daejeon",
@@ -2336,15 +2336,15 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
     "top": [
       {
         "sigunguId": "andong",
-        "area": 406
+        "area": 406.4
       },
       {
         "sigunguId": "yecheon",
-        "area": 375
+        "area": 374.7
       },
       {
         "sigunguId": "sinan",
-        "area": 209
+        "area": 209.1
       },
       {
         "sigunguId": "uiseong",
@@ -2356,23 +2356,23 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "sigunguId": "jeongeup",
-        "area": 175
+        "area": 174.8
       },
       {
         "sigunguId": "cheongju",
-        "area": 146
+        "area": 146.1
       },
       {
         "sigunguId": "yeongju",
-        "area": 143
+        "area": 142.6
       },
       {
         "sigunguId": "muan",
-        "area": 129
+        "area": 129.5
       },
       {
         "sigunguId": "gumi",
-        "area": 129
+        "area": 129.2
       }
     ]
   },
@@ -2381,31 +2381,31 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       "DT_1AG25403 들깨_면적"
     ],
     "unit": "ha",
-    "totalArea": 21841,
+    "totalArea": 21842.9,
     "provinces": [
       {
         "provinceId": "gyeonggi",
-        "area": 4282
+        "area": 4282.1
       },
       {
         "provinceId": "chungnam",
-        "area": 3888
+        "area": 3888.2
       },
       {
         "provinceId": "gangwon",
-        "area": 3882
+        "area": 3882.1
       },
       {
         "provinceId": "chungbuk",
-        "area": 3098
+        "area": 3098.2
       },
       {
         "provinceId": "gyeongbuk",
-        "area": 2144
+        "area": 2144.2
       },
       {
         "provinceId": "jeonbuk",
-        "area": 1582
+        "area": 1582.2
       },
       {
         "provinceId": "gyeongnam",
@@ -2413,35 +2413,35 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "jeonnam",
-        "area": 939
+        "area": 938.4
       },
       {
         "provinceId": "incheon",
-        "area": 217
+        "area": 217.1
       },
       {
         "provinceId": "sejong",
-        "area": 217
+        "area": 216.7
       },
       {
         "provinceId": "daegu",
-        "area": 111
+        "area": 111.1
       },
       {
         "provinceId": "busan",
-        "area": 43
+        "area": 43.2
       },
       {
         "provinceId": "ulsan",
-        "area": 28
+        "area": 29.4
       },
       {
         "provinceId": "gwangju",
-        "area": 25
+        "area": 25.3
       },
       {
         "provinceId": "jeju",
-        "area": 12
+        "area": 11.7
       },
       {
         "provinceId": "daejeon",
@@ -2455,15 +2455,15 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
     "top": [
       {
         "sigunguId": "cheongju",
-        "area": 614
+        "area": 614.1
       },
       {
         "sigunguId": "hongcheon",
-        "area": 502
+        "area": 501.7
       },
       {
         "sigunguId": "pocheon",
-        "area": 497
+        "area": 496.8
       },
       {
         "sigunguId": "wonju",
@@ -2471,19 +2471,19 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "sigunguId": "jecheon",
-        "area": 469
+        "area": 469.3
       },
       {
         "sigunguId": "geumsan",
-        "area": 431
+        "area": 431.2
       },
       {
         "sigunguId": "hongseong",
-        "area": 425
+        "area": 424.8
       },
       {
         "sigunguId": "chuncheon",
-        "area": 422
+        "area": 422.3
       },
       {
         "sigunguId": "chungju",
@@ -2491,7 +2491,7 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "sigunguId": "paju",
-        "area": 395
+        "area": 395.2
       }
     ]
   },
@@ -2500,85 +2500,85 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       "DT_1AG25407 참외_면적"
     ],
     "unit": "ha",
-    "totalArea": 2837,
+    "totalArea": 2835.7,
     "provinces": [
       {
         "provinceId": "gyeongbuk",
-        "area": 2623
+        "area": 2622.7
       },
       {
         "provinceId": "daegu",
-        "area": 160
+        "area": 159.1
       },
       {
         "provinceId": "gyeonggi",
-        "area": 24
+        "area": 23.5
       },
       {
         "provinceId": "gyeongnam",
-        "area": 22
+        "area": 21.7
       },
       {
         "provinceId": "jeonbuk",
-        "area": 2
+        "area": 1.9
       },
       {
         "provinceId": "jeonnam",
-        "area": 2
-      },
-      {
-        "provinceId": "incheon",
-        "area": 1
+        "area": 1.6
       },
       {
         "provinceId": "gangwon",
-        "area": 1
-      },
-      {
-        "provinceId": "chungbuk",
-        "area": 1
+        "area": 1.3
       },
       {
         "provinceId": "chungnam",
-        "area": 1
+        "area": 1.2
       },
       {
-        "provinceId": "seoul",
-        "area": 0
+        "provinceId": "chungbuk",
+        "area": 0.9
+      },
+      {
+        "provinceId": "incheon",
+        "area": 0.8
       },
       {
         "provinceId": "sejong",
-        "area": 0
-      },
-      {
-        "provinceId": "daejeon",
-        "area": 0
-      },
-      {
-        "provinceId": "gwangju",
-        "area": 0
+        "area": 0.4
       },
       {
         "provinceId": "busan",
-        "area": 0
+        "area": 0.2
       },
       {
-        "provinceId": "ulsan",
-        "area": 0
+        "provinceId": "seoul",
+        "area": 0.1
+      },
+      {
+        "provinceId": "daejeon",
+        "area": 0.1
+      },
+      {
+        "provinceId": "gwangju",
+        "area": 0.1
       },
       {
         "provinceId": "jeju",
+        "area": 0.1
+      },
+      {
+        "provinceId": "ulsan",
         "area": 0
       }
     ],
     "top": [
       {
         "sigunguId": "seongju",
-        "area": 2196
+        "area": 2196.4
       },
       {
         "sigunguId": "chilgok",
-        "area": 214
+        "area": 213.9
       },
       {
         "sigunguId": "dalseong",
@@ -2591,23 +2591,23 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       "DT_1AG25407 토마토(일반)_면적"
     ],
     "unit": "ha",
-    "totalArea": 1475,
+    "totalArea": 1477,
     "provinces": [
       {
         "provinceId": "gangwon",
-        "area": 404
+        "area": 403.8
       },
       {
         "provinceId": "busan",
-        "area": 259
+        "area": 258.8
       },
       {
         "provinceId": "gyeongnam",
-        "area": 185
+        "area": 185.4
       },
       {
         "provinceId": "gyeongbuk",
-        "area": 149
+        "area": 148.7
       },
       {
         "provinceId": "jeonnam",
@@ -2615,93 +2615,93 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "jeonbuk",
-        "area": 102
+        "area": 101.6
       },
       {
         "provinceId": "gyeonggi",
-        "area": 85
+        "area": 86.2
       },
       {
         "provinceId": "chungnam",
-        "area": 81
+        "area": 80.8
       },
       {
         "provinceId": "chungbuk",
-        "area": 38
+        "area": 37.6
       },
       {
         "provinceId": "daegu",
-        "area": 27
+        "area": 26.8
       },
       {
         "provinceId": "incheon",
-        "area": 14
+        "area": 14.5
       },
       {
         "provinceId": "gwangju",
-        "area": 12
+        "area": 11.8
       },
       {
         "provinceId": "sejong",
-        "area": 8
+        "area": 8.4
       },
       {
         "provinceId": "jeju",
-        "area": 4
+        "area": 4.2
       },
       {
         "provinceId": "ulsan",
-        "area": 3
+        "area": 4
       },
       {
         "provinceId": "seoul",
-        "area": 0
+        "area": 0.3
       },
       {
         "provinceId": "daejeon",
-        "area": 0
+        "area": 0.1
       }
     ],
     "top": [
       {
         "sigunguId": "gangseo-busan",
-        "area": 228
+        "area": 228.1
       },
       {
         "sigunguId": "cheorwon",
-        "area": 94
+        "area": 94.5
       },
       {
         "sigunguId": "hoengseong",
-        "area": 89
+        "area": 88.6
       },
       {
         "sigunguId": "chuncheon",
-        "area": 73
+        "area": 73.1
       },
       {
         "sigunguId": "gyeongju",
-        "area": 53
+        "area": 52.5
       },
       {
         "sigunguId": "gimhae",
-        "area": 52
+        "area": 51.9
       },
       {
         "sigunguId": "gwangju-gg",
-        "area": 37
+        "area": 37.2
+      },
+      {
+        "sigunguId": "jangsu",
+        "area": 35.1
       },
       {
         "sigunguId": "yeongwol",
         "area": 35
       },
       {
-        "sigunguId": "jangsu",
-        "area": 35
-      },
-      {
         "sigunguId": "inje",
-        "area": 34
+        "area": 34.2
       }
     ]
   },
@@ -2714,15 +2714,15 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
     "provinces": [
       {
         "provinceId": "chungnam",
-        "area": 392
+        "area": 391.9
       },
       {
         "provinceId": "gangwon",
-        "area": 344
+        "area": 344.1
       },
       {
         "provinceId": "jeonnam",
-        "area": 204
+        "area": 204.7
       },
       {
         "provinceId": "chungbuk",
@@ -2730,7 +2730,7 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "jeonbuk",
-        "area": 134
+        "area": 133.5
       },
       {
         "provinceId": "gyeongnam",
@@ -2738,39 +2738,39 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "gyeonggi",
-        "area": 68
+        "area": 68.9
       },
       {
         "provinceId": "gyeongbuk",
-        "area": 45
+        "area": 45.3
       },
       {
         "provinceId": "gwangju",
-        "area": 28
+        "area": 27.6
       },
       {
         "provinceId": "incheon",
-        "area": 12
+        "area": 11.8
       },
       {
         "provinceId": "jeju",
-        "area": 11
+        "area": 11.3
       },
       {
         "provinceId": "busan",
-        "area": 8
-      },
-      {
-        "provinceId": "daegu",
-        "area": 4
+        "area": 8.1
       },
       {
         "provinceId": "sejong",
-        "area": 4
+        "area": 3.7
+      },
+      {
+        "provinceId": "daegu",
+        "area": 3.6
       },
       {
         "provinceId": "ulsan",
-        "area": 1
+        "area": 0.5
       },
       {
         "provinceId": "daejeon",
@@ -2784,7 +2784,7 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
     "top": [
       {
         "sigunguId": "nonsan",
-        "area": 164
+        "area": 164.5
       },
       {
         "sigunguId": "hoengseong",
@@ -2792,31 +2792,31 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "sigunguId": "buyeo",
-        "area": 135
+        "area": 134.9
       },
       {
         "sigunguId": "chuncheon",
-        "area": 109
+        "area": 108.8
       },
       {
         "sigunguId": "damyang",
-        "area": 57
+        "area": 56.8
       },
       {
         "sigunguId": "iksan",
-        "area": 56
-      },
-      {
-        "sigunguId": "cheongju",
-        "area": 36
+        "area": 56.4
       },
       {
         "sigunguId": "eumseong",
-        "area": 36
+        "area": 36.2
+      },
+      {
+        "sigunguId": "cheongju",
+        "area": 36.1
       },
       {
         "sigunguId": "chungju",
-        "area": 34
+        "area": 34.4
       },
       {
         "sigunguId": "yesan",
@@ -2829,55 +2829,55 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       "DT_1AG25407 딸기_면적"
     ],
     "unit": "ha",
-    "totalArea": 4006,
+    "totalArea": 4002.3,
     "provinces": [
       {
         "provinceId": "gyeongnam",
-        "area": 1855
+        "area": 1854.5
       },
       {
         "provinceId": "chungnam",
-        "area": 879
+        "area": 878.8
       },
       {
         "provinceId": "jeonnam",
-        "area": 406
+        "area": 405.5
       },
       {
         "provinceId": "jeonbuk",
-        "area": 329
+        "area": 328.7
       },
       {
         "provinceId": "gyeongbuk",
-        "area": 266
+        "area": 265.7
       },
       {
         "provinceId": "gyeonggi",
-        "area": 76
+        "area": 75.8
       },
       {
         "provinceId": "chungbuk",
-        "area": 72
+        "area": 72.1
       },
       {
         "provinceId": "gangwon",
-        "area": 38
+        "area": 38.4
       },
       {
         "provinceId": "sejong",
-        "area": 34
+        "area": 33.6
       },
       {
         "provinceId": "jeju",
-        "area": 17
+        "area": 16.9
       },
       {
         "provinceId": "busan",
-        "area": 11
+        "area": 10.7
       },
       {
         "provinceId": "gwangju",
-        "area": 9
+        "area": 8.7
       },
       {
         "provinceId": "incheon",
@@ -2885,11 +2885,11 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "daegu",
-        "area": 6
+        "area": 5.3
       },
       {
         "provinceId": "ulsan",
-        "area": 1
+        "area": 0.6
       },
       {
         "provinceId": "daejeon",
@@ -2903,43 +2903,43 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
     "top": [
       {
         "sigunguId": "nonsan",
-        "area": 598
+        "area": 598.5
       },
       {
         "sigunguId": "jinju",
-        "area": 392
+        "area": 391.9
       },
       {
         "sigunguId": "miryang",
-        "area": 337
+        "area": 336.5
       },
       {
         "sigunguId": "sancheong",
-        "area": 323
+        "area": 322.9
       },
       {
         "sigunguId": "hadong",
-        "area": 273
+        "area": 272.8
       },
       {
         "sigunguId": "damyang",
-        "area": 211
+        "area": 211.3
       },
       {
         "sigunguId": "geochang",
-        "area": 176
+        "area": 176.5
       },
       {
         "sigunguId": "goryeong",
-        "area": 115
+        "area": 114.8
       },
       {
         "sigunguId": "iksan",
-        "area": 100
+        "area": 99.7
       },
       {
         "sigunguId": "sacheon",
-        "area": 99
+        "area": 98.9
       }
     ]
   },
@@ -2948,62 +2948,66 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       "DT_1AG25407 파프리카_면적"
     ],
     "unit": "ha",
-    "totalArea": 403,
+    "totalArea": 404.3,
     "provinces": [
       {
         "provinceId": "gangwon",
-        "area": 223
+        "area": 223.4
       },
       {
         "provinceId": "gyeongnam",
-        "area": 128
+        "area": 128.3
       },
       {
         "provinceId": "jeonnam",
-        "area": 26
+        "area": 25.8
       },
       {
         "provinceId": "jeonbuk",
-        "area": 13
+        "area": 13.2
       },
       {
         "provinceId": "gyeonggi",
-        "area": 6
+        "area": 5.8
       },
       {
         "provinceId": "gyeongbuk",
-        "area": 4
-      },
-      {
-        "provinceId": "chungbuk",
-        "area": 1
+        "area": 4.2
       },
       {
         "provinceId": "chungnam",
-        "area": 1
+        "area": 1.1
+      },
+      {
+        "provinceId": "chungbuk",
+        "area": 0.8
       },
       {
         "provinceId": "busan",
-        "area": 1
+        "area": 0.8
       },
       {
         "provinceId": "gwangju",
-        "area": 0
-      },
-      {
-        "provinceId": "seoul",
-        "area": 0
+        "area": 0.3
       },
       {
         "provinceId": "incheon",
-        "area": 0
+        "area": 0.2
+      },
+      {
+        "provinceId": "jeju",
+        "area": 0.2
       },
       {
         "provinceId": "sejong",
-        "area": 0
+        "area": 0.1
       },
       {
         "provinceId": "daejeon",
+        "area": 0.1
+      },
+      {
+        "provinceId": "seoul",
         "area": 0
       },
       {
@@ -3013,20 +3017,16 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       {
         "provinceId": "ulsan",
         "area": 0
-      },
-      {
-        "provinceId": "jeju",
-        "area": 0
       }
     ],
     "top": [
       {
         "sigunguId": "cheorwon",
-        "area": 183
+        "area": 182.9
       },
       {
         "sigunguId": "jinju",
-        "area": 40
+        "area": 40.2
       },
       {
         "sigunguId": "haman",
@@ -3034,23 +3034,23 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "sigunguId": "changwon",
-        "area": 19
+        "area": 19.2
       },
       {
         "sigunguId": "pyeongchang",
-        "area": 16
+        "area": 16.2
       },
       {
         "sigunguId": "gwangyang",
-        "area": 13
+        "area": 13.3
       },
       {
         "sigunguId": "inje",
-        "area": 12
+        "area": 11.7
       },
       {
         "sigunguId": "goseong-gn",
-        "area": 11
+        "area": 10.5
       }
     ]
   },
@@ -3059,11 +3059,11 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       "DT_1AG25411 사과_면적"
     ],
     "unit": "ha",
-    "totalArea": 26369,
+    "totalArea": 26368.9,
     "provinces": [
       {
         "provinceId": "gyeongbuk",
-        "area": 15479
+        "area": 15479.4
       },
       {
         "provinceId": "gyeongnam",
@@ -3071,15 +3071,15 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "chungbuk",
-        "area": 2690
+        "area": 2690.3
       },
       {
         "provinceId": "jeonbuk",
-        "area": 1565
+        "area": 1564.6
       },
       {
         "provinceId": "chungnam",
-        "area": 1261
+        "area": 1260.6
       },
       {
         "provinceId": "gangwon",
@@ -3087,15 +3087,15 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "gyeonggi",
-        "area": 561
+        "area": 560.5
       },
       {
         "provinceId": "daegu",
-        "area": 310
+        "area": 311.5
       },
       {
         "provinceId": "jeonnam",
-        "area": 286
+        "area": 285.6
       },
       {
         "provinceId": "incheon",
@@ -3107,19 +3107,19 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "sejong",
-        "area": 34
+        "area": 34.3
       },
       {
         "provinceId": "ulsan",
-        "area": 33
+        "area": 33.5
       },
       {
         "provinceId": "gwangju",
-        "area": 18
+        "area": 17
       },
       {
         "provinceId": "jeju",
-        "area": 3
+        "area": 2.6
       },
       {
         "provinceId": "seoul",
@@ -3133,15 +3133,15 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
     "top": [
       {
         "sigunguId": "cheongsong",
-        "area": 3006
+        "area": 3005.6
       },
       {
         "sigunguId": "yeongju",
-        "area": 2213
+        "area": 2212.7
       },
       {
         "sigunguId": "andong",
-        "area": 2055
+        "area": 2055.5
       },
       {
         "sigunguId": "mungyeong",
@@ -3149,27 +3149,27 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "sigunguId": "uiseong",
-        "area": 1426
+        "area": 1426.3
       },
       {
         "sigunguId": "geochang",
-        "area": 1375
+        "area": 1374.6
       },
       {
         "sigunguId": "bonghwa",
-        "area": 1226
+        "area": 1226.3
       },
       {
         "sigunguId": "pohang",
-        "area": 857
+        "area": 856.9
       },
       {
         "sigunguId": "chungju",
-        "area": 837
+        "area": 837.3
       },
       {
         "sigunguId": "yesan",
-        "area": 702
+        "area": 702.1
       }
     ]
   },
@@ -3178,7 +3178,7 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       "DT_1AG25411 배_면적"
     ],
     "unit": "ha",
-    "totalArea": 6974,
+    "totalArea": 6971,
     "provinces": [
       {
         "provinceId": "jeonnam",
@@ -3186,15 +3186,15 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "chungnam",
-        "area": 1677
+        "area": 1676.7
       },
       {
         "provinceId": "gyeonggi",
-        "area": 1189
+        "area": 1187.8
       },
       {
         "provinceId": "gyeongbuk",
-        "area": 726
+        "area": 726.2
       },
       {
         "provinceId": "gyeongnam",
@@ -3202,11 +3202,11 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "jeonbuk",
-        "area": 380
+        "area": 379.6
       },
       {
         "provinceId": "ulsan",
-        "area": 264
+        "area": 263.3
       },
       {
         "provinceId": "chungbuk",
@@ -3214,7 +3214,7 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "gangwon",
-        "area": 181
+        "area": 180.9
       },
       {
         "provinceId": "sejong",
@@ -3222,11 +3222,11 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "incheon",
-        "area": 59
+        "area": 58.9
       },
       {
         "provinceId": "busan",
-        "area": 49
+        "area": 49.1
       },
       {
         "provinceId": "gwangju",
@@ -3234,11 +3234,11 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "daegu",
-        "area": 8
+        "area": 7.8
       },
       {
         "provinceId": "jeju",
-        "area": 1
+        "area": 0.7
       },
       {
         "provinceId": "seoul",
@@ -3256,39 +3256,39 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "sigunguId": "cheonan",
-        "area": 809
+        "area": 808.9
       },
       {
         "sigunguId": "asan",
-        "area": 475
+        "area": 475.5
       },
       {
         "sigunguId": "anseong",
-        "area": 408
+        "area": 407.8
       },
       {
         "sigunguId": "sangju",
-        "area": 400
+        "area": 399.7
       },
       {
         "sigunguId": "ulju",
-        "area": 263
+        "area": 263.3
       },
       {
         "sigunguId": "pyeongtaek",
-        "area": 252
+        "area": 251.9
       },
       {
         "sigunguId": "jinju",
-        "area": 162
+        "area": 161.8
       },
       {
         "sigunguId": "sejong-si",
         "area": 136
       },
       {
-        "sigunguId": "namyangju",
-        "area": 134
+        "sigunguId": "yeongam",
+        "area": 134.1
       }
     ]
   },
@@ -3297,67 +3297,67 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       "DT_1AG25411 복숭아_면적"
     ],
     "unit": "ha",
-    "totalArea": 15017,
+    "totalArea": 15016,
     "provinces": [
       {
         "provinceId": "gyeongbuk",
-        "area": 7299
+        "area": 7299.2
       },
       {
         "provinceId": "chungbuk",
-        "area": 3487
+        "area": 3486.5
       },
       {
         "provinceId": "jeonbuk",
-        "area": 896
+        "area": 895.8
       },
       {
         "provinceId": "gyeonggi",
-        "area": 781
+        "area": 780.7
       },
       {
         "provinceId": "jeonnam",
-        "area": 624
+        "area": 624.5
       },
       {
         "provinceId": "gyeongnam",
-        "area": 579
+        "area": 579.4
       },
       {
         "provinceId": "gangwon",
-        "area": 494
+        "area": 494.1
       },
       {
         "provinceId": "sejong",
-        "area": 310
+        "area": 310.5
       },
       {
         "provinceId": "chungnam",
-        "area": 256
+        "area": 255.7
       },
       {
         "provinceId": "daegu",
-        "area": 157
+        "area": 157.1
       },
       {
         "provinceId": "busan",
-        "area": 57
+        "area": 56.7
       },
       {
         "provinceId": "gwangju",
-        "area": 34
+        "area": 33.4
       },
       {
         "provinceId": "incheon",
-        "area": 20
+        "area": 20.5
       },
       {
         "provinceId": "ulsan",
-        "area": 17
+        "area": 16
       },
       {
         "provinceId": "jeju",
-        "area": 6
+        "area": 5.9
       },
       {
         "provinceId": "daejeon",
@@ -3371,31 +3371,31 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
     "top": [
       {
         "sigunguId": "gyeongsan",
-        "area": 1686
+        "area": 1685.6
       },
       {
         "sigunguId": "yeongcheon",
-        "area": 1539
+        "area": 1538.8
       },
       {
         "sigunguId": "eumseong",
-        "area": 1000
+        "area": 999.8
       },
       {
         "sigunguId": "chungju",
-        "area": 950
+        "area": 949.5
       },
       {
         "sigunguId": "cheongdo",
-        "area": 944
+        "area": 943.9
       },
       {
         "sigunguId": "gimcheon",
-        "area": 750
+        "area": 749.8
       },
       {
         "sigunguId": "yeongdong",
-        "area": 746
+        "area": 746.2
       },
       {
         "sigunguId": "uiseong",
@@ -3403,7 +3403,7 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "sigunguId": "sangju",
-        "area": 577
+        "area": 577.1
       },
       {
         "sigunguId": "icheon",
@@ -3417,31 +3417,31 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       "DT_1AG25411 떫은감_면적"
     ],
     "unit": "ha",
-    "totalArea": 18832,
+    "totalArea": 18829.1,
     "provinces": [
       {
         "provinceId": "gyeongnam",
-        "area": 7305
+        "area": 7304.5
       },
       {
         "provinceId": "gyeongbuk",
-        "area": 4071
+        "area": 4071.5
       },
       {
         "provinceId": "jeonnam",
-        "area": 3972
+        "area": 3971.6
       },
       {
         "provinceId": "jeonbuk",
-        "area": 1069
+        "area": 1068.4
       },
       {
         "provinceId": "chungbuk",
-        "area": 504
+        "area": 504.2
       },
       {
         "provinceId": "chungnam",
-        "area": 494
+        "area": 493.6
       },
       {
         "provinceId": "busan",
@@ -3449,23 +3449,23 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "gwangju",
-        "area": 244
+        "area": 242.5
       },
       {
         "provinceId": "gyeonggi",
-        "area": 174
+        "area": 175
       },
       {
         "provinceId": "gangwon",
-        "area": 173
+        "area": 172.6
       },
       {
         "provinceId": "ulsan",
-        "area": 124
+        "area": 125.3
       },
       {
         "provinceId": "daegu",
-        "area": 96
+        "area": 94.9
       },
       {
         "provinceId": "jeju",
@@ -3473,61 +3473,61 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "incheon",
-        "area": 63
+        "area": 63.6
       },
       {
         "provinceId": "sejong",
-        "area": 41
-      },
-      {
-        "provinceId": "seoul",
-        "area": 1
+        "area": 40.4
       },
       {
         "provinceId": "daejeon",
+        "area": 0
+      },
+      {
+        "provinceId": "seoul",
         "area": 0
       }
     ],
     "top": [
       {
         "sigunguId": "changwon",
-        "area": 1949
+        "area": 1948.7
       },
       {
         "sigunguId": "sangju",
-        "area": 1310
+        "area": 1309.7
       },
       {
         "sigunguId": "cheongdo",
-        "area": 1269
+        "area": 1269.5
       },
       {
         "sigunguId": "jinju",
-        "area": 918
+        "area": 917.7
       },
       {
         "sigunguId": "gimhae",
-        "area": 772
+        "area": 772.7
       },
       {
         "sigunguId": "sancheong",
-        "area": 706
+        "area": 705.5
       },
       {
         "sigunguId": "hadong",
-        "area": 636
+        "area": 636.7
       },
       {
         "sigunguId": "miryang",
-        "area": 617
+        "area": 617.2
       },
       {
         "sigunguId": "suncheon",
-        "area": 604
+        "area": 604.1
       },
       {
         "sigunguId": "gwangyang",
-        "area": 597
+        "area": 596.1
       }
     ]
   },
@@ -3537,101 +3537,101 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       "DT_1AG25411 시설 포도_면적"
     ],
     "unit": "ha",
-    "totalArea": 10926,
+    "totalArea": 10919,
     "provinces": [
       {
         "provinceId": "gyeongbuk",
-        "area": 6286
+        "area": 6286.3
       },
       {
         "provinceId": "chungbuk",
-        "area": 1312
+        "area": 1312.2
       },
       {
         "provinceId": "gyeonggi",
-        "area": 1173
+        "area": 1174
       },
       {
         "provinceId": "chungnam",
-        "area": 613
+        "area": 612.7
       },
       {
         "provinceId": "jeonbuk",
-        "area": 599
+        "area": 599.4
       },
       {
         "provinceId": "gyeongnam",
-        "area": 339
+        "area": 339.1
       },
       {
         "provinceId": "jeonnam",
-        "area": 210
+        "area": 209.4
       },
       {
         "provinceId": "gangwon",
-        "area": 147
+        "area": 146.5
       },
       {
         "provinceId": "incheon",
-        "area": 126
+        "area": 125.6
       },
       {
         "provinceId": "sejong",
-        "area": 31
+        "area": 31.2
       },
       {
         "provinceId": "daegu",
-        "area": 30
+        "area": 28.8
       },
       {
         "provinceId": "busan",
-        "area": 20
+        "area": 20.4
       },
       {
         "provinceId": "jeju",
-        "area": 18
+        "area": 18.2
       },
       {
         "provinceId": "gwangju",
-        "area": 10
-      },
-      {
-        "provinceId": "seoul",
-        "area": 5
+        "area": 10.1
       },
       {
         "provinceId": "ulsan",
-        "area": 5
+        "area": 5.1
       },
       {
         "provinceId": "daejeon",
-        "area": 2
+        "area": 0
+      },
+      {
+        "provinceId": "seoul",
+        "area": 0
       }
     ],
     "top": [
       {
         "sigunguId": "gimcheon",
-        "area": 2174
+        "area": 2174.1
       },
       {
         "sigunguId": "sangju",
-        "area": 1733
+        "area": 1732.9
       },
       {
         "sigunguId": "yeongcheon",
-        "area": 1088
+        "area": 1087.6
       },
       {
         "sigunguId": "yeongdong",
-        "area": 1013
+        "area": 1013.6
       },
       {
         "sigunguId": "gyeongsan",
-        "area": 744
+        "area": 743.8
       },
       {
         "sigunguId": "hwaseong",
-        "area": 460
+        "area": 460.7
       },
       {
         "sigunguId": "cheonan",
@@ -3643,11 +3643,11 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "sigunguId": "okcheon",
-        "area": 174
+        "area": 173.1
       },
       {
         "sigunguId": "gumi",
-        "area": 167
+        "area": 166.9
       }
     ]
   },
@@ -3657,74 +3657,74 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       "DT_1AG25411 시설 감귤_면적"
     ],
     "unit": "ha",
-    "totalArea": 15966,
+    "totalArea": 15962.1,
     "provinces": [
       {
         "provinceId": "jeju",
-        "area": 15677
+        "area": 15676.5
       },
       {
         "provinceId": "jeonnam",
-        "area": 112
+        "area": 112.8
       },
       {
         "provinceId": "gyeongnam",
-        "area": 37
+        "area": 37.1
       },
       {
         "provinceId": "gyeonggi",
-        "area": 35
+        "area": 34.3
       },
       {
         "provinceId": "jeonbuk",
-        "area": 26
+        "area": 26.3
       },
       {
         "provinceId": "gyeongbuk",
-        "area": 25
+        "area": 24.7
       },
       {
         "provinceId": "chungnam",
-        "area": 20
+        "area": 19.5
       },
       {
         "provinceId": "busan",
-        "area": 12
+        "area": 11.2
       },
       {
         "provinceId": "chungbuk",
-        "area": 8
-      },
-      {
-        "provinceId": "gwangju",
-        "area": 3
+        "area": 8.3
       },
       {
         "provinceId": "incheon",
-        "area": 3
+        "area": 3.6
       },
       {
         "provinceId": "sejong",
-        "area": 3
+        "area": 3.3
       },
       {
-        "provinceId": "daejeon",
-        "area": 2
-      },
-      {
-        "provinceId": "seoul",
-        "area": 1
-      },
-      {
-        "provinceId": "ulsan",
-        "area": 1
+        "provinceId": "gwangju",
+        "area": 2.2
       },
       {
         "provinceId": "gangwon",
-        "area": 1
+        "area": 1.4
+      },
+      {
+        "provinceId": "ulsan",
+        "area": 0.5
       },
       {
         "provinceId": "daegu",
+        "area": 0.3
+      },
+      {
+        "provinceId": "daejeon",
+        "area": 0.1
+      },
+      {
+        "provinceId": "seoul",
         "area": 0
       }
     ],
@@ -3735,7 +3735,7 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "sigunguId": "jeju-si",
-        "area": 6766
+        "area": 6765.5
       }
     ]
   },
@@ -3744,7 +3744,7 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       "DT_1AG25411 자두_면적"
     ],
     "unit": "ha",
-    "totalArea": 4155,
+    "totalArea": 4151.7,
     "provinces": [
       {
         "provinceId": "gyeongbuk",
@@ -3752,63 +3752,63 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "daegu",
-        "area": 299
+        "area": 299.8
       },
       {
         "provinceId": "chungbuk",
-        "area": 257
+        "area": 257.4
       },
       {
         "provinceId": "gyeongnam",
-        "area": 204
+        "area": 204.3
       },
       {
         "provinceId": "gangwon",
-        "area": 88
+        "area": 88.1
       },
       {
         "provinceId": "gyeonggi",
-        "area": 77
+        "area": 76.5
       },
       {
         "provinceId": "jeonnam",
-        "area": 74
+        "area": 74.3
       },
       {
         "provinceId": "jeonbuk",
-        "area": 46
+        "area": 45.7
       },
       {
         "provinceId": "chungnam",
-        "area": 43
+        "area": 42.6
       },
       {
         "provinceId": "busan",
-        "area": 26
+        "area": 26.2
       },
       {
         "provinceId": "sejong",
-        "area": 13
+        "area": 13.1
       },
       {
         "provinceId": "incheon",
-        "area": 8
-      },
-      {
-        "provinceId": "ulsan",
-        "area": 5
+        "area": 7.5
       },
       {
         "provinceId": "gwangju",
-        "area": 5
+        "area": 4.6
       },
       {
-        "provinceId": "seoul",
-        "area": 3
+        "provinceId": "ulsan",
+        "area": 4.2
       },
       {
         "provinceId": "jeju",
-        "area": 2
+        "area": 2.2
+      },
+      {
+        "provinceId": "seoul",
+        "area": 0.2
       },
       {
         "provinceId": "daejeon",
@@ -3818,43 +3818,43 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
     "top": [
       {
         "sigunguId": "uiseong",
-        "area": 927
+        "area": 926.5
       },
       {
         "sigunguId": "gimcheon",
-        "area": 832
+        "area": 832.4
       },
       {
         "sigunguId": "yeongcheon",
-        "area": 299
+        "area": 299.1
       },
       {
         "sigunguId": "gunwi",
-        "area": 269
+        "area": 269.5
       },
       {
         "sigunguId": "gyeongsan",
-        "area": 256
+        "area": 256.4
       },
       {
         "sigunguId": "yeongdong",
-        "area": 120
+        "area": 120.1
       },
       {
         "sigunguId": "gumi",
-        "area": 102
+        "area": 101.8
       },
       {
         "sigunguId": "andong",
-        "area": 93
+        "area": 92.8
       },
       {
         "sigunguId": "cheongsong",
-        "area": 79
+        "area": 79.4
       },
       {
         "sigunguId": "chungju",
-        "area": 56
+        "area": 55.8
       }
     ]
   },
@@ -3863,7 +3863,7 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       "DT_1AG25411 매실_면적"
     ],
     "unit": "ha",
-    "totalArea": 4007,
+    "totalArea": 4006.5,
     "provinces": [
       {
         "provinceId": "jeonnam",
@@ -3871,59 +3871,59 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "gyeongnam",
-        "area": 973
+        "area": 973.1
       },
       {
         "provinceId": "gyeonggi",
-        "area": 263
+        "area": 262.6
       },
       {
         "provinceId": "gyeongbuk",
-        "area": 201
+        "area": 201.4
       },
       {
         "provinceId": "jeonbuk",
-        "area": 178
+        "area": 177.9
       },
       {
         "provinceId": "chungnam",
-        "area": 159
+        "area": 159.3
       },
       {
         "provinceId": "busan",
-        "area": 147
+        "area": 147.4
       },
       {
         "provinceId": "chungbuk",
-        "area": 113
+        "area": 113.1
       },
       {
         "provinceId": "gangwon",
-        "area": 68
+        "area": 67.7
       },
       {
         "provinceId": "jeju",
-        "area": 52
+        "area": 51.8
       },
       {
         "provinceId": "incheon",
-        "area": 45
+        "area": 45.1
       },
       {
         "provinceId": "gwangju",
-        "area": 28
+        "area": 27.7
       },
       {
         "provinceId": "sejong",
-        "area": 27
+        "area": 26.5
       },
       {
         "provinceId": "daegu",
-        "area": 15
+        "area": 14.5
       },
       {
         "provinceId": "ulsan",
-        "area": 14
+        "area": 14.4
       },
       {
         "provinceId": "seoul",
@@ -3937,7 +3937,7 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
     "top": [
       {
         "sigunguId": "gwangyang",
-        "area": 677
+        "area": 676.9
       },
       {
         "sigunguId": "suncheon",
@@ -3945,23 +3945,23 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "sigunguId": "hadong",
-        "area": 314
+        "area": 313.9
       },
       {
         "sigunguId": "jinju",
-        "area": 181
+        "area": 180.9
       },
       {
         "sigunguId": "changwon",
-        "area": 113
+        "area": 113.3
       },
       {
         "sigunguId": "gurye",
-        "area": 103
+        "area": 103.2
       },
       {
         "sigunguId": "gokseong",
-        "area": 75
+        "area": 75.1
       },
       {
         "sigunguId": "geoje",
@@ -3969,11 +3969,11 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "sigunguId": "yeosu",
-        "area": 61
+        "area": 61.3
       },
       {
         "sigunguId": "yangsan",
-        "area": 56
+        "area": 56.1
       }
     ]
   },
@@ -3982,15 +3982,15 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       "DT_1AG25411 블루베리_면적"
     ],
     "unit": "ha",
-    "totalArea": 2485,
+    "totalArea": 2481.8,
     "provinces": [
       {
         "provinceId": "gyeongnam",
-        "area": 407
+        "area": 406.6
       },
       {
         "provinceId": "jeonbuk",
-        "area": 374
+        "area": 374.2
       },
       {
         "provinceId": "chungnam",
@@ -3998,31 +3998,31 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "gyeonggi",
-        "area": 280
+        "area": 278.8
       },
       {
         "provinceId": "gyeongbuk",
-        "area": 275
+        "area": 275.5
       },
       {
         "provinceId": "chungbuk",
-        "area": 262
+        "area": 262.1
       },
       {
         "provinceId": "jeonnam",
-        "area": 261
+        "area": 261.4
       },
       {
         "provinceId": "gangwon",
-        "area": 134
+        "area": 133.9
       },
       {
         "provinceId": "jeju",
-        "area": 77
+        "area": 76.5
       },
       {
         "provinceId": "busan",
-        "area": 52
+        "area": 51.9
       },
       {
         "provinceId": "incheon",
@@ -4030,33 +4030,33 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "gwangju",
-        "area": 18
+        "area": 18.8
       },
       {
         "provinceId": "ulsan",
-        "area": 17
+        "area": 16.8
       },
       {
         "provinceId": "sejong",
-        "area": 12
+        "area": 12.3
       },
       {
         "provinceId": "daegu",
-        "area": 11
-      },
-      {
-        "provinceId": "seoul",
-        "area": 3
+        "area": 12
       },
       {
         "provinceId": "daejeon",
-        "area": 1
+        "area": 0
+      },
+      {
+        "provinceId": "seoul",
+        "area": 0
       }
     ],
     "top": [
       {
         "sigunguId": "yeongdong",
-        "area": 89
+        "area": 88.5
       },
       {
         "sigunguId": "sunchang",
@@ -4068,27 +4068,27 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "sigunguId": "gimhae",
-        "area": 69
+        "area": 68.8
       },
       {
         "sigunguId": "gochang",
-        "area": 62
+        "area": 61.8
       },
       {
         "sigunguId": "jeju-si",
-        "area": 54
+        "area": 54.2
       },
       {
         "sigunguId": "cheongju",
-        "area": 49
+        "area": 48.7
       },
       {
         "sigunguId": "jinju",
-        "area": 49
+        "area": 48.6
       },
       {
         "sigunguId": "pyeongtaek",
-        "area": 41
+        "area": 40.8
       },
       {
         "sigunguId": "cheonan",
@@ -4101,47 +4101,47 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       "DT_1AG25411 밤_면적"
     ],
     "unit": "ha",
-    "totalArea": 13392,
+    "totalArea": 13390.1,
     "provinces": [
       {
         "provinceId": "chungnam",
-        "area": 7892
+        "area": 7891.8
       },
       {
         "provinceId": "gyeongnam",
-        "area": 2042
+        "area": 2041.8
       },
       {
         "provinceId": "jeonnam",
-        "area": 1229
+        "area": 1228.9
       },
       {
         "provinceId": "chungbuk",
-        "area": 974
+        "area": 974.4
       },
       {
         "provinceId": "jeonbuk",
-        "area": 304
+        "area": 303.7
       },
       {
         "provinceId": "sejong",
-        "area": 285
+        "area": 285.1
       },
       {
         "provinceId": "gyeonggi",
-        "area": 235
+        "area": 235.9
       },
       {
         "provinceId": "gangwon",
-        "area": 189
+        "area": 188.8
       },
       {
         "provinceId": "gyeongbuk",
-        "area": 137
+        "area": 137.1
       },
       {
         "provinceId": "busan",
-        "area": 47
+        "area": 46.7
       },
       {
         "provinceId": "incheon",
@@ -4149,53 +4149,53 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "provinceId": "daegu",
-        "area": 12
+        "area": 11.6
       },
       {
         "provinceId": "ulsan",
-        "area": 8
+        "area": 7.1
       },
       {
         "provinceId": "gwangju",
-        "area": 4
+        "area": 3.1
       },
       {
         "provinceId": "jeju",
-        "area": 1
-      },
-      {
-        "provinceId": "daejeon",
-        "area": 0
+        "area": 0.9
       },
       {
         "provinceId": "seoul",
+        "area": 0.2
+      },
+      {
+        "provinceId": "daejeon",
         "area": 0
       }
     ],
     "top": [
       {
         "sigunguId": "gongju",
-        "area": 3297
+        "area": 3297.3
       },
       {
         "sigunguId": "buyeo",
-        "area": 2902
+        "area": 2902.4
       },
       {
         "sigunguId": "cheongyang",
-        "area": 1302
+        "area": 1301.8
       },
       {
         "sigunguId": "chungju",
-        "area": 767
+        "area": 767.1
       },
       {
         "sigunguId": "hadong",
-        "area": 667
+        "area": 666.6
       },
       {
         "sigunguId": "gwangyang",
-        "area": 509
+        "area": 509.1
       },
       {
         "sigunguId": "hamyang",
@@ -4203,15 +4203,15 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "sigunguId": "gurye",
-        "area": 295
+        "area": 294.7
       },
       {
         "sigunguId": "suncheon",
-        "area": 291
+        "area": 290.8
       },
       {
         "sigunguId": "sejong-si",
-        "area": 285
+        "area": 285.1
       }
     ]
   },
@@ -4220,74 +4220,74 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       "DT_1AG25411 호두_면적"
     ],
     "unit": "ha",
-    "totalArea": 2369,
+    "totalArea": 2368.7,
     "provinces": [
       {
         "provinceId": "gyeongbuk",
-        "area": 840
+        "area": 840.3
       },
       {
         "provinceId": "chungbuk",
-        "area": 561
+        "area": 560.6
       },
       {
         "provinceId": "chungnam",
-        "area": 220
+        "area": 220.2
       },
       {
         "provinceId": "jeonbuk",
-        "area": 151
-      },
-      {
-        "provinceId": "gangwon",
-        "area": 125
+        "area": 150.9
       },
       {
         "provinceId": "gyeongnam",
-        "area": 125
+        "area": 125.2
+      },
+      {
+        "provinceId": "gangwon",
+        "area": 124.8
       },
       {
         "provinceId": "jeonnam",
-        "area": 124
+        "area": 124.7
       },
       {
         "provinceId": "gyeonggi",
-        "area": 120
+        "area": 120.8
       },
       {
         "provinceId": "sejong",
-        "area": 28
+        "area": 28.2
       },
       {
         "provinceId": "daegu",
-        "area": 25
+        "area": 24.7
       },
       {
         "provinceId": "busan",
-        "area": 21
+        "area": 20.5
       },
       {
         "provinceId": "incheon",
-        "area": 14
-      },
-      {
-        "provinceId": "ulsan",
-        "area": 5
+        "area": 13.9
       },
       {
         "provinceId": "jeju",
-        "area": 5
+        "area": 5.3
       },
       {
         "provinceId": "gwangju",
-        "area": 4
+        "area": 4.4
       },
       {
-        "provinceId": "daejeon",
-        "area": 1
+        "provinceId": "ulsan",
+        "area": 4.1
       },
       {
         "provinceId": "seoul",
+        "area": 0.1
+      },
+      {
+        "provinceId": "daejeon",
         "area": 0
       }
     ],
@@ -4298,11 +4298,11 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "sigunguId": "gimcheon",
-        "area": 243
+        "area": 242.9
       },
       {
         "sigunguId": "yecheon",
-        "area": 137
+        "area": 137.4
       },
       {
         "sigunguId": "cheonan",
@@ -4310,27 +4310,27 @@ export const CROP_SIGUNGU_AREAS: Record<string, CropSigunguArea> = {
       },
       {
         "sigunguId": "yeongju",
-        "area": 62
+        "area": 61.9
       },
       {
         "sigunguId": "okcheon",
-        "area": 61
+        "area": 60.9
       },
       {
         "sigunguId": "andong",
-        "area": 60
+        "area": 60.3
       },
       {
         "sigunguId": "chungju",
-        "area": 56
+        "area": 55.8
       },
       {
         "sigunguId": "cheongju",
-        "area": 55
+        "area": 54.8
       },
       {
         "sigunguId": "gumi",
-        "area": 54
+        "area": 54.3
       }
     ]
   }
@@ -4577,6 +4577,10 @@ export const CROP_SIGUNGU_RESIDENCE_SKEW: Record<string, { rice: boolean; all: b
   "buk-gu-ulsan": {
     "rice": true,
     "all": true
+  },
+  "ulleung": {
+    "rice": true,
+    "all": false
   },
   "jeju-si": {
     "rice": true,
