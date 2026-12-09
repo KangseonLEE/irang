@@ -17,6 +17,8 @@ afterEach(() => {
 const APP = "a".repeat(64);
 const CI = "c".repeat(64);
 const kv = { get: async () => null, put: async () => {} };
+/** 원천 정상 본문(resultCode 00) — n 으로 값 구분 */
+const ok = (n: number) => `{"response":{"header":{"resultCode":"00"},"body":{"totalCount":${n}}}}`;
 const env = (extra: Record<string, unknown> = {}) => ({
   DATA_GO_KR_API_KEY: "k",
   PROXY_SECRET: APP,
@@ -70,7 +72,7 @@ describe("data.go.kr 프록시 Worker 저장분 건너뛰기", () => {
       get: vi.fn(async (k: string) => store.get(k) ?? null),
       put: vi.fn(async (k: string, v: string) => void store.set(k, v)),
     };
-    let upstreamBody = '{"v":1}';
+    let upstreamBody = ok(1);
     const upstream = vi.fn(async () => new Response(upstreamBody, { status: 200 }));
     vi.stubGlobal("fetch", upstream);
     const req = (fresh: boolean) =>
@@ -81,18 +83,18 @@ describe("data.go.kr 프록시 Worker 저장분 건너뛰기", () => {
         env({ PROXY_SECRET_CI: CI, DATAGOKR_CACHE: kv }) as never,
       );
 
-    expect(await (await req(false)).text()).toBe('{"v":1}'); // 처음 — 원천에서 받아 저장
-    upstreamBody = '{"v":2}'; // 원천이 바뀜
+    expect(await (await req(false)).text()).toBe(ok(1)); // 처음 — 원천에서 받아 저장
+    upstreamBody = ok(2); // 원천이 바뀜
     const cached = await req(false);
     expect(cached.headers.get("x-irang-proxy")).toBe("kv-hit");
-    expect(await cached.text()).toBe('{"v":1}'); // 앱 요청은 저장분
+    expect(await cached.text()).toBe(ok(1)); // 앱 요청은 저장분
     expect(upstream).toHaveBeenCalledTimes(1);
 
     const fresh = await req(true);
     expect(fresh.headers.get("x-irang-proxy")).toBe("upstream");
-    expect(await fresh.text()).toBe('{"v":2}'); // 대조는 원천의 새 값
+    expect(await fresh.text()).toBe(ok(2)); // 대조는 원천의 새 값
     expect(upstream).toHaveBeenCalledTimes(2);
-    expect(await (await req(false)).text()).toBe('{"v":2}'); // 저장분도 새 값으로
+    expect(await (await req(false)).text()).toBe(ok(2)); // 저장분도 새 값으로
   });
 });
 
@@ -112,7 +114,7 @@ describe("data.go.kr 프록시 Worker — KV 쓰기 실패·한도", () => {
     );
 
   it("put 이 한도 초과로 실패해도 원천 응답을 200 으로 돌려준다", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response('{"n":7}', { status: 200 })));
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(ok(7), { status: 200 })));
     const kv = {
       get: async () => null,
       put: vi.fn(async () => {
@@ -121,12 +123,12 @@ describe("data.go.kr 프록시 Worker — KV 쓰기 실패·한도", () => {
     };
     const r = await req(env({ DATAGOKR_CACHE: kv }));
     expect(r.status).toBe(200);
-    expect(await r.text()).toBe('{"n":7}');
+    expect(await r.text()).toBe(ok(7));
     expect(kv.put).toHaveBeenCalledTimes(1);
   });
 
   it("get 이 실패하면 저장분 없음으로 보고 원천에서 받는다", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response('{"n":8}', { status: 200 })));
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(ok(8), { status: 200 })));
     const kv = {
       get: async () => {
         throw new Error("KV get failed");
@@ -135,7 +137,7 @@ describe("data.go.kr 프록시 Worker — KV 쓰기 실패·한도", () => {
     };
     const r = await req(env({ DATAGOKR_CACHE: kv }));
     expect(r.status).toBe(200);
-    expect(await r.text()).toBe('{"n":8}');
+    expect(await r.text()).toBe(ok(8));
   });
 
   it("대조(fresh)는 저장분과 같으면 쓰지 않고, 다르면 쓴다", async () => {
@@ -144,20 +146,20 @@ describe("data.go.kr 프록시 Worker — KV 쓰기 실패·한도", () => {
       get: vi.fn(async (k: string) => store.get(k) ?? null),
       put: vi.fn(async (k: string, v: string) => void store.set(k, v)),
     };
-    let body = '{"n":1}';
+    let body = ok(1);
     vi.stubGlobal("fetch", vi.fn(async () => new Response(body, { status: 200 })));
     await req(env({ DATAGOKR_CACHE: kv })); // 앱 요청 — 저장
     expect(kv.put).toHaveBeenCalledTimes(1);
     await req(env({ DATAGOKR_CACHE: kv }), true); // 대조 — 같은 값
     expect(kv.put).toHaveBeenCalledTimes(1);
-    body = '{"n":2}';
+    body = ok(2);
     await req(env({ DATAGOKR_CACHE: kv }), true); // 대조 — 바뀐 값
     expect(kv.put).toHaveBeenCalledTimes(2);
-    expect([...store.values()]).toEqual(['{"n":2}']);
+    expect([...store.values()]).toEqual([ok(2)]);
   });
 
   it("cron 예열은 커서 저장이 실패해도 예외를 던지지 않는다", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 200 })));
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(ok(0), { status: 200 })));
     const kv = {
       get: async () => null,
       put: async () => {
@@ -165,5 +167,65 @@ describe("data.go.kr 프록시 Worker — KV 쓰기 실패·한도", () => {
       },
     };
     await expect(worker.scheduled({ scheduledTime: Date.now() } as never, env({ DATAGOKR_CACHE: kv }) as never)).resolves.toBeUndefined();
+  });
+});
+
+/**
+ * 원천 오류 본문은 저장·재사용하지 않는다 (12/9)
+ * 12/7~12/9 심평원이 HTTP 200 + resultCode 99(ResourceLimitException)를 줬고, 상태 코드만 보던 Worker 가 그 본문을
+ * KV 에 7일 저장해 서울·경기·오산 의료기관 카드가 원천 회복 뒤에도 비어 있었다(운영 KV 실측: kv-hit + resultCode 99).
+ */
+describe("data.go.kr 프록시 Worker — 원천 오류 본문(HTTP 200 + resultCode ≠ 00)", () => {
+  const HIRA = "/proxy/B551182/hospInfoServicev2/getHospBasisList?sidoCd=110000&pageNo=1&numOfRows=1&_type=json";
+  const POOL =
+    '{"response":{"header":{"resultCode":99,"resultMsg":"weblogic.common.resourcepool.ResourceLimitException: No resources currently available in pool dsOpenapi"}}}';
+  const mkKv = (store: Map<string, string>) => ({
+    get: vi.fn(async (k: string) => store.get(k) ?? null),
+    put: vi.fn(async (k: string, v: string) => void store.set(k, v)),
+  });
+  const req = (kvStore: ReturnType<typeof mkKv>) =>
+    worker.fetch(new Request(`https://proxy.test${HIRA}`, { headers: { "x-irang-proxy-secret": APP } }), env({ DATAGOKR_CACHE: kvStore }) as never);
+
+  it("오류 본문은 저장하지 않고 502·no-store 로 돌려준다", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(POOL, { status: 200 })));
+    const store = new Map<string, string>();
+    const k = mkKv(store);
+    const r = await req(k);
+    expect(r.status).toBe(502);
+    expect(r.headers.get("cache-control")).toBe("no-store");
+    expect(await r.text()).toContain("ResourceLimitException");
+    expect(k.put).not.toHaveBeenCalled();
+  });
+
+  it("이미 저장된 오류 본문은 저장분으로 쓰지 않고 원천에서 다시 받아 덮어쓴다", async () => {
+    const upstream = vi.fn(async () => new Response(ok(19944), { status: 200 }));
+    vi.stubGlobal("fetch", upstream);
+    const store = new Map<string, string>();
+    const k = mkKv(store);
+    await req(k); // 정상 저장
+    const key = [...store.keys()][0];
+    store.set(key, POOL); // 장애 때 저장된 것처럼 오염
+    const r = await req(k);
+    expect(r.status).toBe(200);
+    expect(r.headers.get("x-irang-proxy")).toBe("upstream");
+    expect(await r.text()).toBe(ok(19944));
+    expect(store.get(key)).toBe(ok(19944));
+    expect(upstream).toHaveBeenCalledTimes(2);
+  });
+
+  it("예열(cron)도 오류 본문을 저장하지 않는다 — 커서만 쓴다", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(POOL, { status: 200 })));
+    const store = new Map<string, string>();
+    const k = mkKv(store);
+    await worker.scheduled({ scheduledTime: Date.now() } as never, env({ DATAGOKR_CACHE: k }) as never);
+    expect([...store.keys()]).toEqual(["__warm_cursor"]);
+  });
+
+  it("숫자 0 resultCode 도 정상으로 본다", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response('{"response":{"header":{"resultCode":0},"body":{"totalCount":3}}}', { status: 200 })));
+    const store = new Map<string, string>();
+    const r = await req(mkKv(store));
+    expect(r.status).toBe(200);
+    expect(store.size).toBe(1);
   });
 });

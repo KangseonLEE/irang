@@ -3,7 +3,8 @@
  *
  * 요청:  GET https://<worker>/proxy/<upstream path>?<params>   (serviceKey 제외)
  *        헤더 x-irang-proxy-secret: <PROXY_SECRET>
- * 응답:  upstream 상태·본문 그대로. 성공 응답은 KV(전역, 경로별 TTL) + 엣지 캐시.
+ * 응답:  upstream 본문 그대로. resultCode 00 인 성공 응답만 KV(전역, 경로별 TTL) + 엣지 캐시, HTTP 200 이라도
+ *        resultCode 가 00 이 아니면 502 로 바꿔 돌려준다(12/9 — 심평원 장애 본문이 7일 저장됐던 것).
  * 예열:  GET /warm?offset=N (같은 시크릿) 또는 cron — hira-warm-list.json을 40건씩 순환해 KV를 채운다.
  *        HIRA는 콜드 7~13초라 사용자 요청 전에 채워 두는 것이 이 Worker의 두 번째 목적(8/30).
  *
@@ -62,6 +63,21 @@ function secretMatches(given: string | null, expected: string): boolean {
   return diff === 0;
 }
 
+/**
+ * data.go.kr 본문이 정상 응답인가 — `response.header.resultCode` 가 "00"(또는 0) 일 때만.
+ * 12/7~12/9 심평원 장애 때 원천이 **HTTP 200 + resultCode 99**(`ResourceLimitException: pool dsOpenapi`)를 줬는데,
+ * 상태 코드만 보고 이 오류 본문을 KV 에 7일 저장했다 → 서울·경기·오산 등 의료기관 카드가 원천 회복 뒤에도 사라져 있었다.
+ * 저장·재사용·성공 응답 모두 이 판정을 거친다.
+ */
+function isUpstreamSuccess(body: string): boolean {
+  try {
+    const rc = (JSON.parse(body) as { response?: { header?: { resultCode?: unknown } } })?.response?.header?.resultCode;
+    return rc != null && String(rc).padStart(2, "0") === "00";
+  } catch {
+    return false;
+  }
+}
+
 /** 파라미터를 정렬해 키로 — 앱이 붙이는 순서와 무관하게 같은 조회는 같은 키 */
 function cacheKeyFor(path: string, params: URLSearchParams): string {
   const pairs = [...params.entries()].filter(([k]) => k.toLowerCase() !== "servicekey").sort(([a], [b]) => a.localeCompare(b));
@@ -117,12 +133,14 @@ async function fetchAndStore(
 ): Promise<{ status: number; body: string; ok: boolean }> {
   const res = await fetchUpstream(env, path, params);
   const body = await res.text();
-  if (res.ok) {
+  const ok = res.ok && isUpstreamSuccess(body);
+  if (ok) {
     const key = cacheKeyFor(path, params);
     const same = opts.skipIfSame ? (await readCache(env, key)) === body : false;
     if (!same) await storeBestEffort(env, key, body, PATH_TTL[path]);
   }
-  return { status: res.status, body, ok: res.ok };
+  // HTTP 200 이어도 resultCode 가 정상이 아니면 실패로 돌려준다(502) — 앱 fetch 데이터 캐시(24시간)가 오류 본문을 담지 않게
+  return { status: ok ? res.status : res.ok ? 502 : res.status, body, ok };
 }
 
 async function handleProxy(request: Request, env: Env, upstreamPath: string): Promise<Response> {
@@ -135,7 +153,8 @@ async function handleProxy(request: Request, env: Env, upstreamPath: string): Pr
   // 대구 4,236 ≠ 4,235 가 '불일치'로 잡혔다 — 앱 요청은 이 헤더를 보내지 않는다
   const fresh = request.headers.get("x-irang-proxy-fresh") === "1";
   const hit = fresh ? null : await readCache(env, key);
-  if (hit !== null) {
+  // 예전에 저장된 오류 본문(위 isUpstreamSuccess 이전)은 저장분 없음으로 보고 원천에서 다시 받는다 — 성공하면 덮어쓴다
+  if (hit !== null && isUpstreamSuccess(hit)) {
     return new Response(hit, {
       status: 200,
       headers: { "content-type": "application/json; charset=utf-8", "cache-control": `public, max-age=${PATH_TTL[upstreamPath]}`, "x-irang-proxy": "kv-hit" },
