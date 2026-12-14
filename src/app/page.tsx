@@ -270,7 +270,6 @@ export default async function HomePage() {
             <section className={s.newsSection} aria-label="농촌 소식">
               <div className={s.sectionHeader} data-reveal-x="left">
                 <div>
-                  <span className={s.eyebrow}>농촌 소식</span>
                   <h2 className={s.sectionTitle}>놓치면 아까운 <em>소식</em></h2>
                 </div>
               </div>
@@ -285,7 +284,6 @@ export default async function HomePage() {
           <section className={s.bottomCta} aria-label="다음 단계 선택">
             {/* 좌측 텍스트 블록 */}
             <div className={s.ctaTextBlock} data-reveal-x="left">
-              <span className={s.ctaEyebrow}>다음 한 걸음</span>
               <h2 className={s.ctaQuestion}>
                 어디서부터<br />시작할까요?
               </h2>

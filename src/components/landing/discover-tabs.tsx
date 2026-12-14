@@ -66,7 +66,6 @@ export interface DiscoverTab {
 
 /** 섹션 머리말 — 두 섹션(지원사업·교육 / 체험·행사)이 같은 틀을 쓰고 문구만 다르다 */
 export interface DiscoverHeading {
-  eyebrow: string;
   /** 제목 앞부분 — 뒤의 `titleEm` 만 강조색 */
   titleLead: string;
   titleEm: string;
@@ -140,7 +139,6 @@ export function DiscoverTabs({
           여기에 직접 두면 클라이언트 컴포넌트도 서버에서 HTML 로 렌더되므로 제자리에 남는다. */}
       <div className={s.header} data-reveal-x="left">
         <div className={s.heading}>
-          <span className={s.eyebrow}>{heading.eyebrow}</span>
           <h2 className={s.title}>
             {heading.titleLead} <em>{heading.titleEm}</em>
           </h2>
