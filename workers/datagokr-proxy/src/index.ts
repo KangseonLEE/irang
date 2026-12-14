@@ -5,6 +5,9 @@
  *        헤더 x-irang-proxy-secret: <PROXY_SECRET>
  * 응답:  upstream 본문 그대로. resultCode 00 인 성공 응답만 KV(전역, 경로별 TTL) + 엣지 캐시, HTTP 200 이라도
  *        resultCode 가 00 이 아니면 502 로 바꿔 돌려준다(12/9 — 심평원 장애 본문이 7일 저장됐던 것).
+ * 마지막 정상 값(12/14): 저장분은 신선 기간(PATH_TTL)이 지나도 보존 기간(KEEP_TTL)까지 남긴다. 신선 기간이 지난
+ *        저장분은 바로 돌려주고(x-irang-proxy: kv-stale) 원천 갱신은 뒤에서 한다 — 원천 장애가 길어도 마지막 정상 값이
+ *        보이고, 앱(12초 시간 초과)이 원천 지연을 기다리지 않는다. 대조(fresh)는 예전처럼 원천만 본다.
  * 예열:  GET /warm?offset=N (같은 시크릿) 또는 cron — hira-warm-list.json을 40건씩 순환해 KV를 채운다.
  *        HIRA는 콜드 7~13초라 사용자 요청 전에 채워 두는 것이 이 Worker의 두 번째 목적(8/30).
  *
@@ -25,7 +28,12 @@ interface Env {
 
 interface KVNamespace {
   get(key: string, type: "text"): Promise<string | null>;
-  put(key: string, value: string, opts?: { expirationTtl?: number }): Promise<void>;
+  getWithMetadata?(key: string, type: "text"): Promise<{ value: string | null; metadata: unknown }>;
+  put(key: string, value: string, opts?: { expirationTtl?: number; metadata?: unknown }): Promise<void>;
+}
+
+interface ExecutionContext {
+  waitUntil(promise: Promise<unknown>): void;
 }
 
 interface ScheduledController {
@@ -40,6 +48,15 @@ const HIRA_PATH = "B551182/hospInfoServicev2/getHospBasisList"; // 심평원 의
 const PATH_TTL: Record<string, number> = {
   [ASOS_PATH]: 6 * 60 * 60, // 일자료는 하루 단위 갱신, endDt가 매일 바뀌어 키도 매일 바뀜
   [HIRA_PATH]: 7 * 24 * 60 * 60, // 기관 수는 주 단위로도 거의 안 변함
+};
+
+/**
+ * 저장분 보존 기간(초) — 신선 기간(PATH_TTL)이 지나도 여기까지는 '마지막 정상 값'으로 남긴다(12/14 회장 A안).
+ * 12/7~ 심평원 장애가 8일 넘게 이어지자 7일 TTL 이 만료돼 정상 값까지 사라졌다. 키가 날짜별인 ASOS 는 짧게.
+ */
+const KEEP_TTL: Record<string, number> = {
+  [ASOS_PATH]: 2 * 24 * 60 * 60,
+  [HIRA_PATH]: 60 * 24 * 60 * 60,
 };
 
 const WARM_BATCH = 40; // Free 플랜 서브요청 50/호출 — 여유 두고 40
@@ -102,9 +119,9 @@ async function fetchUpstream(env: Env, path: string, params: URLSearchParams): P
  * 넘기면 put 이 예외를 던지는데, 10/7 밤 그 예외가 응답을 502 로 바꿔 저장분에 없는 의료기관·기상 조회가 전부
  * 실패했다(주간 대조 CI 가 'KV put() limit exceeded for the day' 로 발견).
  */
-async function storeBestEffort(env: Env, key: string, body: string, ttl: number): Promise<void> {
+async function storeBestEffort(env: Env, key: string, body: string, ttl: number, metadata?: unknown): Promise<void> {
   try {
-    await env.DATAGOKR_CACHE.put(key, body, { expirationTtl: ttl });
+    await env.DATAGOKR_CACHE.put(key, body, metadata === undefined ? { expirationTtl: ttl } : { expirationTtl: ttl, metadata });
   } catch (err) {
     console.warn(`KV put 실패 — 응답은 그대로: ${err instanceof Error ? err.message : String(err)}`);
   }
@@ -112,11 +129,20 @@ async function storeBestEffort(env: Env, key: string, body: string, ttl: number)
 
 /** KV 읽기 실패는 저장분 없음으로 본다 */
 async function readCache(env: Env, key: string): Promise<string | null> {
+  return (await readCacheEntry(env, key)).value;
+}
+
+/** 저장분 + 저장 시각(ms). 12/14 이전 저장분은 저장 시각이 없다(null) — 그때 TTL 이 7일이라 신선한 것으로 본다 */
+async function readCacheEntry(env: Env, key: string): Promise<{ value: string | null; storedAt: number | null }> {
   try {
-    return await env.DATAGOKR_CACHE.get(key, "text");
+    const kv = env.DATAGOKR_CACHE;
+    if (!kv.getWithMetadata) return { value: await kv.get(key, "text"), storedAt: null };
+    const { value, metadata } = await kv.getWithMetadata(key, "text");
+    const at = (metadata as { storedAt?: unknown } | null)?.storedAt;
+    return { value, storedAt: typeof at === "number" && Number.isFinite(at) ? at : null };
   } catch (err) {
     console.warn(`KV get 실패 — 저장분 없음으로: ${err instanceof Error ? err.message : String(err)}`);
-    return null;
+    return { value: null, storedAt: null };
   }
 }
 
@@ -137,13 +163,13 @@ async function fetchAndStore(
   if (ok) {
     const key = cacheKeyFor(path, params);
     const same = opts.skipIfSame ? (await readCache(env, key)) === body : false;
-    if (!same) await storeBestEffort(env, key, body, PATH_TTL[path]);
+    if (!same) await storeBestEffort(env, key, body, KEEP_TTL[path] ?? PATH_TTL[path], { storedAt: Date.now() });
   }
   // HTTP 200 이어도 resultCode 가 정상이 아니면 실패로 돌려준다(502) — 앱 fetch 데이터 캐시(24시간)가 오류 본문을 담지 않게
   return { status: ok ? res.status : res.ok ? 502 : res.status, body, ok };
 }
 
-async function handleProxy(request: Request, env: Env, upstreamPath: string): Promise<Response> {
+async function handleProxy(request: Request, env: Env, upstreamPath: string, ctx?: ExecutionContext): Promise<Response> {
   if (!(upstreamPath in PATH_TTL)) return json(404, { error: "path not allowed" });
   const params = new URL(request.url).searchParams;
   const key = cacheKeyFor(upstreamPath, params);
@@ -152,12 +178,28 @@ async function handleProxy(request: Request, env: Env, upstreamPath: string): Pr
   // 성공하면 KV 도 새 값으로 갱신한다(예열과 같은 효과). 10/7: 저장 시점이 다른 시·도 합계와 구별 건수를 비교해
   // 대구 4,236 ≠ 4,235 가 '불일치'로 잡혔다 — 앱 요청은 이 헤더를 보내지 않는다
   const fresh = request.headers.get("x-irang-proxy-fresh") === "1";
-  const hit = fresh ? null : await readCache(env, key);
+  const entry = fresh ? { value: null, storedAt: null } : await readCacheEntry(env, key);
+  const hit = entry.value;
   // 예전에 저장된 오류 본문(위 isUpstreamSuccess 이전)은 저장분 없음으로 보고 원천에서 다시 받는다 — 성공하면 덮어쓴다
   if (hit !== null && isUpstreamSuccess(hit)) {
+    const ageSec = entry.storedAt === null ? 0 : (Date.now() - entry.storedAt) / 1000;
+    const stale = ageSec > PATH_TTL[upstreamPath];
+    if (stale) {
+      // 신선 기간이 지난 마지막 정상 값 — 바로 돌려주고 원천 갱신은 뒤에서(성공할 때만 덮어쓴다)
+      const refresh = fetchAndStore(env, upstreamPath, params).catch((err) => {
+        console.warn(`뒤 갱신 실패 — 마지막 정상 값 유지: ${err instanceof Error ? err.message : String(err)}`);
+      });
+      if (ctx) ctx.waitUntil(refresh);
+      else await refresh;
+    }
     return new Response(hit, {
       status: 200,
-      headers: { "content-type": "application/json; charset=utf-8", "cache-control": `public, max-age=${PATH_TTL[upstreamPath]}`, "x-irang-proxy": "kv-hit" },
+      headers: {
+        "content-type": "application/json; charset=utf-8",
+        // 오래된 값은 앱·엣지가 짧게만 들고 있다가 갱신된 값을 다시 받게
+        "cache-control": `public, max-age=${stale ? 3600 : PATH_TTL[upstreamPath]}`,
+        "x-irang-proxy": stale ? "kv-stale" : "kv-hit",
+      },
     });
   }
 
@@ -202,7 +244,7 @@ async function warmBatch(env: Env, offset: number): Promise<{ done: number; fail
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
     if (request.method !== "GET") return json(405, { error: "GET only" });
     if (!env.PROXY_SECRET || !env.DATA_GO_KR_API_KEY) {
       const missing = ["PROXY_SECRET", "DATA_GO_KR_API_KEY"].filter((k) => !(env as unknown as Record<string, unknown>)[k]);
@@ -223,13 +265,13 @@ export default {
       return json(200, { offset, ...r });
     }
     const match = url.pathname.match(/^\/proxy\/(.+)$/);
-    return handleProxy(request, env, match?.[1] ?? "");
+    return handleProxy(request, env, match?.[1] ?? "", ctx);
   },
 
   /**
    * cron: 커서를 KV에 두고 40건씩 순환 — 하루 한 바퀴(wrangler.toml 7회 × 40 = 280 ≥ 목록 273).
    * 10/7 까지는 5분 간격 2시간(24회 ≈ KV 쓰기 984회)이라 예열만으로 하루 쓰기 한도(1,000)를 거의 다 썼다.
-   * HIRA 저장분 TTL 이 7일이라 하루 한 바퀴면 만료되기 전에 늘 다시 채워진다.
+   * HIRA 저장분은 신선 7일·보존 60일이라 하루 한 바퀴면 늘 신선하게 다시 채워지고, 원천 장애 중엔 마지막 정상 값이 남는다.
    */
   async scheduled(_controller: ScheduledController, env: Env): Promise<void> {
     const cursor = Number((await readCache(env, WARM_CURSOR_KEY)) ?? "0") || 0;

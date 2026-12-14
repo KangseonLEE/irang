@@ -107,26 +107,52 @@ function errText(e: unknown): string {
   return cause ? `${e.message} (${cause})` : e.message;
 }
 
-async function getJson<T>(url: string, headers: Record<string, string> = {}): Promise<T> {
+/**
+ * `reject` 가 문자열을 돌려주면(본문은 왔지만 원천 오류) 그것도 실패로 보고 다시 시도한다.
+ * 기본 3회·1.5초 간격. 심평원은 12/7~ 원천 DB 풀 고갈(HTTP 200 + resultCode 99)·지연이 몇 분 단위로 오가
+ * 대조가 10회 연속 중간에 멈췄다 → 심평원 호출만 6회·4초부터 두 배 간격(최대 약 2분)으로 버틴다(12/14 회장 A안).
+ */
+async function getJson<T>(
+  url: string,
+  headers: Record<string, string> = {},
+  opts: { attempts?: number; delayMs?: number; backoff?: number; reject?: (j: T) => string | null } = {},
+): Promise<T> {
+  const { attempts = 3, delayMs = 1500, backoff = 1, reject } = opts;
   let last = "";
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < attempts; attempt++) {
     try {
       const res = await fetch(url, { headers, signal: AbortSignal.timeout(30_000) });
       const text = await res.text();
       if (res.ok) {
+        let parsed: T | undefined;
         try {
-          return JSON.parse(text) as T;
+          parsed = JSON.parse(text) as T;
         } catch {
           last = `JSON 아님 — ${snippet(text)}`;
+        }
+        if (parsed !== undefined) {
+          const bad = reject?.(parsed) ?? null;
+          if (!bad) return parsed;
+          last = bad;
         }
       } else last = `HTTP ${res.status} ${snippet(text)}`;
     } catch (e) {
       last = errText(e);
     }
-    if (attempt < 2) await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
+    if (attempt < attempts - 1) {
+      const wait = backoff > 1 ? delayMs * backoff ** attempt : delayMs * (attempt + 1);
+      await new Promise((r) => setTimeout(r, wait));
+    }
   }
   throw new Error(mask(`원천 응답 실패 (${last}): ${url}`));
 }
+
+/** 심평원 호출 재시도 — 6회, 4·8·16·32·64초 간격. resultCode ≠ 00 본문도 다시 시도 */
+const hiraHeaderError = (j: { response?: { header?: { resultCode?: string | number; resultMsg?: string } } }) => {
+  const rc = j?.response?.header?.resultCode;
+  return rc != null && String(rc).padStart(2, "0") !== "00" ? `resultCode ${rc} ${snippet(j.response?.header?.resultMsg ?? "")}` : null;
+};
+const HIRA_RETRY = { attempts: 6, delayMs: 4000, backoff: 2, reject: hiraHeaderError } as const;
 
 async function pool<T, R>(items: T[], n: number, fn: (t: T) => Promise<R>): Promise<R[]> {
   const out: R[] = new Array(items.length);
@@ -189,7 +215,7 @@ async function hira(sidoCd: string, sgguCd?: string) {
   if (sgguCd) params.sgguCd = sgguCd;
   const req = buildDataGoKrRequest(HIRA_PATH, params, env, { fresh: true });
   if (!req) throw new Error("심평원 키 없음 — DATA_GO_KR_API_KEY 또는 DATA_GO_KR_PROXY_URL·SECRET");
-  const j = await getJson<HiraJson>(req.url, req.headers);
+  const j = await getJson<HiraJson>(req.url, req.headers, HIRA_RETRY);
   const head = j?.response?.header;
   if (head?.resultCode && head.resultCode !== "00")
     throw new Error(mask(`심평원 resultCode ${head.resultCode} ${head.resultMsg ?? ""}: ${req.url}`));
@@ -206,8 +232,10 @@ async function hiraItems(sidoCd: string, sgguCd: string): Promise<HiraRow[]> {
     const params = { sidoCd, sgguCd, pageNo: String(page), numOfRows: "100", _type: "json" };
     const req = buildDataGoKrRequest(HIRA_PATH, params, env, { fresh: true });
     if (!req) throw new Error("심평원 키 없음");
-    type ListJson = { response?: { body?: { totalCount?: number | string; items?: { item?: unknown } | "" } } };
-    const body = (await getJson<ListJson>(req.url, req.headers))?.response?.body;
+    type ListJson = {
+      response?: { header?: { resultCode?: string | number; resultMsg?: string }; body?: { totalCount?: number | string; items?: { item?: unknown } | "" } };
+    };
+    const body = (await getJson<ListJson>(req.url, req.headers, HIRA_RETRY))?.response?.body;
     const total = Number(body?.totalCount);
     if (!Number.isFinite(total)) throw new Error(mask(`심평원 목록 ${sgguCd} totalCount 없음`));
     const raw = body?.items && typeof body.items === "object" ? (body.items as { item?: unknown }).item : undefined;
