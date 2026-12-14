@@ -210,7 +210,6 @@ export default async function HomePage() {
           <span className={s.mapScrim} aria-hidden="true" />
           <div className={s.mapInner}>
             <div className={s.mapText} data-reveal-x="left">
-              <span className={s.mapEyebrow}>지역 탐색</span>
               <h2 id="landing-map-title" className={s.mapTitle}>
                 <em>내 지역</em> 찾기
               </h2>
