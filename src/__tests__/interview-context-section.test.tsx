@@ -152,9 +152,10 @@ describe("TypeInterviewBand — 랜딩 트렌드·비용 사이 유형별 띠 (1
 describe("TrendCostSection — 띠는 트렌드와 비용 사이, 첫 화면은 첫 탭(귀농) 것 하나만", () => {
   it("순서: 정착 트렌드 → 띠(farming) → 비용 가이드, 다른 유형 띠는 HTML 에 없다", () => {
     const html = renderToStaticMarkup(<TrendCostSection interviewBands={buildTypeInterviewBands()} />);
-    const trend = html.indexOf(">정착 트렌드<");
+    // 칩(정착 트렌드·비용 가이드)은 12/14 제거 — 패널 시작(=트렌드 블록)과 비용 링크로 위치를 잰다
+    const trend = html.indexOf('role="tabpanel"');
     const band = html.indexOf('data-type-interviews="farming"');
-    const cost = html.indexOf(">비용 가이드<");
+    const cost = html.indexOf('href="/costs?type=farming"');
     expect(trend).toBeGreaterThan(-1);
     expect(band).toBeGreaterThan(trend);
     expect(cost).toBeGreaterThan(band);

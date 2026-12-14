@@ -24,17 +24,11 @@ export interface AuditVuln {
 }
 
 /**
- * 2026-11-18 회장 B안 — @sentry/nextjs 빌드 플러그인(@rollup/plugin-commonjs) 경유 picomatch ReDoS.
- * 빌드 때 우리 경로 패턴에만 쓰여 사용자 요청이 닿지 않는다. 고치려면 @sentry/nextjs 10 → 11 메이저 업그레이드라
- * 12/1 M7 판정 뒤 정기 점검에서 올린다. 기한이 지나면 §6 🟡 가 다시 뜬다.
+ * 보류 중인 공지 없음.
+ * 2026-12-09: 11/18 회장 B안으로 보류했던 picomatch ReDoS(GHSA-fc5q-39xc-vjpf)가 npm audit 에서 사라져 행을 지웠다.
+ * 새로 보류할 땐 회장 결재 + 기한(until)을 같이 적는다.
  */
-export const AUDIT_ACKS: AuditAck[] = [
-  {
-    advisory: "https://github.com/advisories/GHSA-fc5q-39xc-vjpf",
-    until: "2026-12-15",
-    reason: "picomatch ReDoS — @sentry/nextjs 빌드 플러그인 경유, 12/1 판정 뒤 Sentry 11 업그레이드",
-  },
-];
+export const AUDIT_ACKS: AuditAck[] = [];
 
 const SERIOUS = new Set(["high", "critical"]);
 

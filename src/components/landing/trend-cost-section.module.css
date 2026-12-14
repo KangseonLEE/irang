@@ -26,19 +26,6 @@
   padding-bottom: 24px;
 }
 
-.sectionEyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 2px 8px;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--primary, #1b6b5a) 10%, transparent);
-  font-size: var(--fs-overline);
-  font-weight: 700;
-  color: var(--primary, #1b6b5a);
-  letter-spacing: 0.02em;
-}
-
 .sectionTitle {
   margin: 0;
   font-size: var(--fs-h3);
@@ -181,20 +168,6 @@
   flex-direction: column;
   gap: 10px;
   min-width: 0;
-}
-
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 2px 8px;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--primary, #1b6b5a) 10%, transparent);
-  font-size: var(--fs-overline);
-  font-weight: 700;
-  color: var(--primary, #1b6b5a);
-  letter-spacing: 0.02em;
-  width: fit-content;
 }
 
 .title {
