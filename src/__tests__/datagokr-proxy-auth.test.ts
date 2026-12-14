@@ -328,6 +328,32 @@ describe("data.go.kr 프록시 Worker — 마지막 정상 값(신선 7일·보�
     expect((await (await req(k)).headers.get("x-irang-proxy"))).toBe("kv-hit");
   });
 
+  it("뒤 갱신이 끝나지 않아도 응답은 바로 온다(원천 지연을 기다리지 않음)", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(ok(8100), { status: 200 })));
+    const store = new Map<string, Entry>();
+    const k = mkKv(store);
+    await req(k);
+    age(store, 9);
+    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => {}))); // 영원히 안 끝나는 원천
+    const r = await Promise.race([req(k), new Promise<"hang">((res) => setTimeout(() => res("hang"), 200))]);
+    expect(r).not.toBe("hang");
+    expect(await (r as Response).text()).toBe(ok(8100));
+    waits.splice(0); // 끝나지 않는 갱신은 버린다
+  });
+
+  it("저장 시각이 숫자가 아니면(NaN·문자열) 신선한 것으로 본다", async () => {
+    const upstream = vi.fn(async () => new Response(POOL, { status: 200 }));
+    vi.stubGlobal("fetch", upstream);
+    const store = new Map<string, Entry>();
+    const key = "B551182/hospInfoServicev2/getHospBasisList?_type=json&numOfRows=1&pageNo=1&sidoCd=210000";
+    for (const bad of [Number.NaN, "2026-12-01"]) {
+      store.set(key, { v: ok(7000), meta: { storedAt: bad } });
+      const r = await req(mkKv(store));
+      expect(r.headers.get("x-irang-proxy")).toBe("kv-hit");
+    }
+    expect(upstream).not.toHaveBeenCalled();
+  });
+
   it("대조(fresh)는 마지막 정상 값을 쓰지 않는다 — 원천 장애는 502", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(ok(8100), { status: 200 })));
     const store = new Map<string, Entry>();

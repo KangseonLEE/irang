@@ -107,6 +107,9 @@ function errText(e: unknown): string {
   return cause ? `${e.message} (${cause})` : e.message;
 }
 
+/** 재시도는 시작 후 40분까지만 — 그 뒤 호출은 1회로 끝내 65분 스텝 제한 안에 요약을 남긴다(12/14 QA) */
+const RETRY_DEADLINE = Date.now() + 40 * 60 * 1000;
+
 /**
  * `reject` 가 문자열을 돌려주면(본문은 왔지만 원천 오류) 그것도 실패로 보고 다시 시도한다.
  * 기본 3회·1.5초 간격. 심평원은 12/7~ 원천 DB 풀 고갈(HTTP 200 + resultCode 99)·지연이 몇 분 단위로 오가
@@ -117,7 +120,9 @@ async function getJson<T>(
   headers: Record<string, string> = {},
   opts: { attempts?: number; delayMs?: number; backoff?: number; reject?: (j: T) => string | null } = {},
 ): Promise<T> {
-  const { attempts = 3, delayMs = 1500, backoff = 1, reject } = opts;
+  const { delayMs = 1500, backoff = 1, reject } = opts;
+  // 재시도 예산이 다 되면 한 번만 — CI 스텝 제한(65분)을 넘기면 요약 없이 결과가 통째로 사라진다
+  const attempts = Date.now() > RETRY_DEADLINE ? 1 : (opts.attempts ?? 3);
   let last = "";
   for (let attempt = 0; attempt < attempts; attempt++) {
     try {

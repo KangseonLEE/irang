@@ -196,7 +196,7 @@ async function handleProxy(request: Request, env: Env, upstreamPath: string, ctx
       status: 200,
       headers: {
         "content-type": "application/json; charset=utf-8",
-        // 오래된 값은 앱·엣지가 짧게만 들고 있다가 갱신된 값을 다시 받게
+        // 오래된 값임을 표시만 한다 — 앱(hira.ts)은 next.revalidate 86400 을 명시해 이 헤더와 무관하게 24시간 든다
         "cache-control": `public, max-age=${stale ? 3600 : PATH_TTL[upstreamPath]}`,
         "x-irang-proxy": stale ? "kv-stale" : "kv-hit",
       },
