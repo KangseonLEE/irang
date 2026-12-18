@@ -414,7 +414,7 @@ function activeCourses(province: Province, sigungu?: Sigungu) {
 function activeEvents(provinceName: string) {
   return EVENTS.filter(
     (e) => (e.region === provinceName || e.region === "전국") &&
-      deriveEventStatus(e.applicationStart, e.applicationEnd, e.dateEnd) !== "마감",
+      deriveEventStatus(e) !== "마감",
   );
 }
 
@@ -469,7 +469,7 @@ function regionGroups(province: Province, sigungu?: Sigungu): PanelGroup[] {
         title: e.title,
         href: `/events/${e.id}`,
         meta: [formatDateRange(e.date, e.dateEnd), e.location].filter(Boolean).join(" · "),
-        status: deriveEventStatus(e.applicationStart, e.applicationEnd, e.dateEnd),
+        status: deriveEventStatus(e),
       })),
       more: {
         label: `체험·행사 ${events.length}건 보기`,
@@ -756,11 +756,7 @@ function buildEducationPanel(course: (typeof EDUCATION_COURSES)[number]): Entity
 }
 
 function buildEventPanel(event: (typeof EVENTS)[number]): EntityPanel {
-  const status = deriveEventStatus(
-    event.applicationStart,
-    event.applicationEnd,
-    event.dateEnd,
-  );
+  const status = deriveEventStatus(event);
   const facts: PanelFact[] = [
     { label: "행사일", value: formatDateRange(event.date, event.dateEnd) },
   ];
@@ -852,7 +848,7 @@ export function buildEntityPanel(query: string): EntityPanel | null {
   const event = soleExactByTitle(EVENTS, q);
   if (event) {
     if (
-      deriveEventStatus(event.applicationStart, event.applicationEnd, event.dateEnd) === "마감"
+      deriveEventStatus(event) === "마감"
     ) {
       return null;
     }

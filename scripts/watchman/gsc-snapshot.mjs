@@ -68,7 +68,8 @@ function siteHeaders() {
 }
 
 async function fetchText(url) {
-  const res = await fetch(url, { headers: siteHeaders(), signal: AbortSignal.timeout(30_000) });
+  if (new URL(url).origin !== SITE_ORIGIN) throw new Error("외부 사이트맵 주소");
+  const res = await fetch(url, { redirect: "error", headers: siteHeaders(), signal: AbortSignal.timeout(30_000) });
   if (!res.ok) throw new Error(`${url} ${res.status}`);
   return res.text();
 }

@@ -152,9 +152,7 @@ CREATE TRIGGER trg_events_updated_at
 CREATE OR REPLACE FUNCTION auto_update_program_status()
 RETURNS void AS $$
 DECLARE
-  -- 2026-08-29: CURRENT_DATE는 DB 세션 타임존(UTC) 기준이라 KST 00~09시에 어제 날짜.
-  -- sync-data.yml이 06:00 KST(21:00 UTC 전일)에 호출하므로 8/28 마감 건이 8/30 실행에서야
-  -- 마감 전환되는 최대 2일 지연이 있었다(5/15 toISOString UTC 함정의 DB 버전). KST 오늘로 고정.
+  -- 2026-08-29: CURRENT_DATE는 DB 세션 타임존(UTC) 기준이라 KST 00~09시에 어제 날짜 → KST 오늘로 고정.
   kst_today date := (now() AT TIME ZONE 'Asia/Seoul')::date;
 BEGIN
   -- 지원사업: 마감일 지난 건 → 마감
@@ -182,17 +180,18 @@ BEGIN
     AND application_start <= kst_today
     AND application_end >= kst_today;
 
-  -- 행사: date_start 기준
+  -- 행사: 접수 기간 기준 — 앱 deriveEventStatus 와 같은 규칙
   UPDATE farm_events
-  SET status = '마감'
-  WHERE status != '마감'
-    AND COALESCE(date_end, date_start) < kst_today;
-
-  UPDATE farm_events
-  SET status = '접수중'
-  WHERE status = '접수예정'
-    AND date_start <= kst_today + INTERVAL '30 days'
-    AND COALESCE(date_end, date_start) >= kst_today;
+  SET status = CASE
+      WHEN application_start IS NOT NULL AND kst_today < application_start THEN '접수예정'
+      WHEN kst_today > COALESCE(application_end, date_end, date_start) THEN '마감'
+      ELSE '접수중'
+    END
+  WHERE status IS DISTINCT FROM (CASE
+      WHEN application_start IS NOT NULL AND kst_today < application_start THEN '접수예정'
+      WHEN kst_today > COALESCE(application_end, date_end, date_start) THEN '마감'
+      ELSE '접수중'
+    END);
 END;
 $$ LANGUAGE plpgsql;
 

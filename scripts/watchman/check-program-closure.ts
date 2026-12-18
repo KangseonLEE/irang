@@ -102,12 +102,12 @@ async function loadDbTargets(
   // 정적 병합 기준은 접수 중 행이 아니라 DB 의 모든 slug — 화면은 DB 에 있으면 DB 값을 쓴다(loadPrograms 병합 규칙)
   const allIds = new Set<string>();
   for (const s of specs) {
-    const cols = ["slug", "title", s.urlCol, "application_start", "application_end", s.endCol, s.linkCol].filter(Boolean).join(",");
+    const cols = ["slug", "title", s.urlCol, "application_start", "application_end", s.endCol, s.endCol && "date_start", s.linkCol].filter(Boolean).join(",");
     const { data, error } = await sb.from(s.table).select(cols).limit(5000);
     if (error) return { ...empty, error: `${s.table} 조회 실패: ${error.message}` };
     for (const r of (data ?? []) as unknown as Record<string, string | null>[]) {
       if (r.slug) allIds.add(r.slug);
-      const end = r.application_end ?? (s.endCol ? r[s.endCol] : null);
+      const end = r.application_end ?? (s.endCol ? r[s.endCol] ?? r.date_start : null);
       const broken = !!s.linkCol && r[s.linkCol] === "broken";
       const open = isOpen(r.application_start, end, today);
       if (r.slug?.startsWith("crawl-greendaero-education-") && (broken || (!open && (r.application_end ?? "") >= since))) {
@@ -138,8 +138,8 @@ function staticTargets(today: string, dbIds: Set<string>): Target[] {
     ...EDUCATION_COURSES.filter((c) => isOpen(c.applicationStart, c.applicationEnd, today)).map((c) => ({
       id: c.id, title: c.title, kind: "교육" as Kind, url: c.url, start: realEnd(c.applicationStart), end: realEnd(c.applicationEnd), origin: "정적" as const,
     })),
-    ...EVENTS.filter((e) => isOpen(e.applicationStart, e.applicationEnd ?? e.dateEnd, today)).map((e) => ({
-      id: e.id, title: e.title, kind: "행사" as Kind, url: e.url, start: realEnd(e.applicationStart ?? null), end: realEnd(e.applicationEnd ?? e.dateEnd), origin: "정적" as const,
+    ...EVENTS.filter((e) => isOpen(e.applicationStart, e.applicationEnd ?? e.dateEnd ?? e.date, today)).map((e) => ({
+      id: e.id, title: e.title, kind: "행사" as Kind, url: e.url, start: realEnd(e.applicationStart ?? null), end: realEnd(e.applicationEnd ?? e.dateEnd ?? e.date), origin: "정적" as const,
     })),
   ];
   return rows.filter((r) => !dbIds.has(r.id));

@@ -23,7 +23,21 @@ const ANALYTICS_BEACON_PATTERN =
   /(google-analytics|googletagmanager|analytics\.google)\.com/;
 
 export const test = base.extend({
-  page: async ({ page }, use) => {
+  page: async ({ page, baseURL }, use) => {
+    const production = "https://irangfarm.com";
+    const secret = process.env.E2E_SECRET;
+    if (secret && baseURL && new URL(baseURL).origin === production) {
+      // CDP의 헤더 변경은 현재 요청 한 건에만 적용된다. 리다이렉트는 새 요청으로 검사한다.
+      const cdp = await page.context().newCDPSession(page);
+      cdp.on("Fetch.requestPaused", async ({ requestId, request }) => {
+        const headers = Object.entries(request.headers).map(([name, value]) => ({ name, value }));
+        headers.push({ name: "x-irang-e2e-secret", value: secret });
+        await cdp.send("Fetch.continueRequest", { requestId, headers }).catch(() => {
+          // 페이지 이동·종료로 이미 취소된 요청. 프로토콜 오류에 헤더를 기록하지 않는다.
+        });
+      });
+      await cdp.send("Fetch.enable", { patterns: [{ urlPattern: production + "/*" }] });
+    }
     await page.route(ANALYTICS_BEACON_PATTERN, (route) => route.abort());
     // eslint-disable-next-line react-hooks/rules-of-hooks -- playwright fixture API의 `use` 콜백 (React hook 아님)
     await use(page);

@@ -80,7 +80,7 @@ for (const k of KEY_NAMES) {
 if (envFixed.length) console.warn(`환경변수 ${envFixed.join("·")} 값 앞뒤의 공백·따옴표를 정리해 썼어요 — 원본 시크릿 재등록을 권해요`);
 
 // 미국 러너(CI)는 Cloudflare 가 한국 외를 막는다 — E2E 와 같은 우회(UA 토큰 + 시크릿 헤더). 시크릿은 헤더로만 보낸다
-const PAGE_HEADERS: Record<string, string> = env.E2E_SECRET
+const PAGE_HEADERS: Record<string, string> = env.E2E_SECRET && new URL(BASE).origin === "https://irangfarm.com"
   ? {
       "User-Agent": `${UA} irang-e2e/1.0`,
       "Accept-Language": "ko-KR,ko;q=0.9",
@@ -779,6 +779,7 @@ async function fetchPage(path: string): Promise<string | null> {
     try {
       const res = await fetch(`${BASE}/regions/${path}`, {
         headers: PAGE_HEADERS,
+        redirect: "error",
         signal: AbortSignal.timeout(150_000),
       });
       if (res.ok) {
