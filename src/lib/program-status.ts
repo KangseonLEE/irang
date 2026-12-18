@@ -132,14 +132,14 @@ export function isNewProgram(createdAt?: string, status?: string, today?: string
 }
 
 /** 체험행사 신청기간 기반 상태 판별 (KST) */
-export function deriveEventStatus(
-  applicationStart?: string,
-  applicationEnd?: string,
-  dateEnd?: string | null,
-): EventStatus {
-  const today = kstToday();
-  const end = applicationEnd ?? dateEnd ?? null;
-  const start = applicationStart ?? null;
+export function deriveEventStatus(event: {
+  applicationStart?: string | null;
+  applicationEnd?: string | null;
+  dateEnd: string | null;
+  date: string;
+}, today = kstToday()): EventStatus {
+  const end = event.applicationEnd ?? event.dateEnd ?? event.date;
+  const start = event.applicationStart;
   if (start && today < start) return "접수예정";
   if (end && today > end) return "마감";
   return "접수중";

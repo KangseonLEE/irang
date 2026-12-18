@@ -146,7 +146,7 @@ function openEducation(rows: readonly EducationCourse[], today?: string): Educat
 
 function openEvents(rows: readonly FarmEvent[]): FarmEvent[] {
   return rows
-    .map((e) => ({ ...e, status: deriveEventStatus(e.applicationStart, e.applicationEnd, e.dateEnd) }))
+    .map((e) => ({ ...e, status: deriveEventStatus(e) }))
     .filter((e) => e.status !== "마감");
 }
 

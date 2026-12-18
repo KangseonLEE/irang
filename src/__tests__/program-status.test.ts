@@ -16,6 +16,7 @@
 import { describe, it, expect } from "vitest";
 import {
   deriveStatus,
+  deriveEventStatus,
   deriveStatusLabel,
   isUnannounced,
   UNANNOUNCED_LABEL,
@@ -103,3 +104,16 @@ describe("applicationCycle — 9999 페어 표기", () => {
   });
 });
 
+
+describe("1일 행사 접수 상태", () => {
+  const event = { date: "2026-12-18", dateEnd: null };
+  it("별도 접수 마감이 없으면 행사일까지 접수중이다", () => {
+    expect(deriveEventStatus(event, event.date)).toBe("접수중");
+    expect(deriveEventStatus(event, "2026-12-19")).toBe("마감");
+  });
+  it("여러 날 행사는 종료일을, 별도 접수 기간이 있으면 접수일을 따른다", () => {
+    const multi = { ...event, dateEnd: "2026-12-20" };
+    expect(deriveEventStatus(multi, "2026-12-19")).toBe("접수중");
+    expect(deriveEventStatus({ ...multi, applicationEnd: "2026-12-17" }, event.date)).toBe("마감");
+  });
+});

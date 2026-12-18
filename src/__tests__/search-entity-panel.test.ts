@@ -33,7 +33,7 @@ const openCourse = EDUCATION_COURSES.find(
   (c) => deriveStatus(c.applicationStart, c.applicationEnd) !== "마감",
 );
 const openEvent = EVENTS.find(
-  (e) => deriveEventStatus(e.applicationStart, e.applicationEnd, e.dateEnd) !== "마감",
+  (e) => deriveEventStatus(e) !== "마감",
 );
 
 describe("buildEntityPanel — 종류 판정", () => {

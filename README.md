@@ -57,7 +57,7 @@
 | Database | Supabase (PostgreSQL + Edge Functions) |
 | Hosting | Vercel |
 | Data Pipeline | GitHub Actions / TypeScript (공공데이터 API + Supabase Edge Functions) |
-| CI/CD | GitHub Actions (Lint · Type-check · Build) + Vercel 자동 배포 |
+| CI/CD | GitHub Actions (Lint · Tests · Type-check · Build) + Vercel 자동 배포 |
 | Analytics | Google Analytics 4 + Vercel Analytics |
 
 ---
@@ -81,7 +81,7 @@
 
 ### 사전 준비
 
-- Node.js 20+
+- Node.js 22 최신 패치 버전 (CI와 동일)
 - Supabase 프로젝트 (PostgreSQL)
 - 공공데이터 API Key ([data.go.kr](https://data.go.kr))
 
@@ -157,7 +157,7 @@ scripts/                    # 유틸리티 스크립트
 
 | 워크플로우 | 트리거 | 설명 |
 |-----------|--------|------|
-| **CI** (`ci.yml`) | PR / main push | ESLint 린트 → TypeScript 타입 체크 → Next.js 빌드 |
+| **CI** (`ci.yml`) | PR / main push | ESLint 린트 → Vitest 단위 테스트 → TypeScript 타입 체크 → Next.js 빌드 |
 | **외부 링크 헬스체크** (`check-links.yml`) | 매일 09:00 KST | `sourceUrl` 유효성 검증, 깨진 링크 발견 시 Issue 자동 생성 |
 | **정책 데이터 검증** (`check-policy.yml`) | 매주 월 09:00 KST | 정부 지원사업 출처 URL 스냅샷 비교 |
 | **데이터 동기화** (`sync-data.yml`) | 매일 06:00 KST | Supabase Edge Function 호출 (RDA API + 웹 크롤링) |

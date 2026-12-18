@@ -167,7 +167,7 @@ describe("체험·행사 — 정적 전용 행 병합 + 상태 파생 (Q1-W3)", 
   it("DB status 칸이 아니라 날짜 파생 — 지난 행사는 '마감'", async () => {
     const { events } = await filterEventsAsync({ includeClosed: true });
     const evt001 = events.find((e) => e.id === "evt-001")!;
-    expect(evt001.status).toBe(deriveEventStatus(evt001.applicationStart, evt001.applicationEnd, evt001.dateEnd));
+    expect(evt001.status).toBe(deriveEventStatus(evt001));
     expect((await getEventByIdAsync("evt-001"))?.status).toBe(evt001.status);
   });
 });
@@ -218,7 +218,7 @@ describe("정적 배열 — 손으로 적은 status 0건 (파생값만)", () => 
 
   it("EVENTS·EDUCATION_COURSES·PROGRAMS 의 status 가 전부 파생값과 같다", () => {
     for (const e of EVENTS) {
-      expect(e.status, e.id).toBe(deriveEventStatus(e.applicationStart, e.applicationEnd, e.dateEnd));
+      expect(e.status, e.id).toBe(deriveEventStatus(e));
     }
     for (const c of EDUCATION_COURSES) {
       expect(c.status, c.id).toBe(deriveStatus(c.applicationStart, c.applicationEnd));

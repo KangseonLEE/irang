@@ -182,20 +182,15 @@ const EVENTS_RAW: Omit<FarmEvent, "status">[] = [
   },
 ];
 
-/** 신청 기간·행사 종료일 → 접수 상태 (KST 오늘 기준) */
-function deriveStatusOf(e: Pick<FarmEvent, "applicationStart" | "applicationEnd" | "dateEnd">): FarmEvent["status"] {
-  return deriveEventStatus(e.applicationStart, e.applicationEnd, e.dateEnd);
-}
-
 /** 정적 데이터에 파생 status를 주입한 배열 — 외부에서 쓰는 공식 export */
-export const EVENTS: FarmEvent[] = EVENTS_RAW.map((e) => ({ ...e, status: deriveStatusOf(e) }));
+export const EVENTS: FarmEvent[] = EVENTS_RAW.map((e) => ({ ...e, status: deriveEventStatus(e) }));
 
 // --- 헬퍼 함수 ---
 
 /** ID로 단일 행사 조회 — 정적 데이터만 (동기, 부르는 날 기준 상태) */
 export function getEventById(id: string): FarmEvent | undefined {
   const e = EVENTS_RAW.find((e) => e.id === id);
-  return e ? { ...e, status: deriveStatusOf(e) } : undefined;
+  return e ? { ...e, status: deriveEventStatus(e) } : undefined;
 }
 
 /** DB 행 → FarmEvent. 목록(`loadEvents`)·상세(`getEventByIdAsync`) 공용. status 는 DB 칸이 아니라 날짜에서 파생 */
@@ -217,7 +212,10 @@ function mapEventRow(row: EventRow): FarmEvent {
     capacity: row.capacity,
     target: row.target,
     url: row.url,
-    status: deriveEventStatus(row.application_start ?? undefined, row.application_end ?? undefined, row.date_end),
+    status: deriveEventStatus({
+      applicationStart: row.application_start, applicationEnd: row.application_end,
+      dateEnd: row.date_end, date: row.date_start,
+    }),
     imageUrl: row.image_url ?? undefined,
     moveInDate: row.move_in_date ?? undefined,
     households: row.households ?? null,
@@ -249,7 +247,7 @@ export function isOnlineOnlyLecture(event: Pick<FarmEvent, "id" | "title">): boo
 /** DB 결과에 DB 에 없는 정적 행을 붙인다 — CLAUDE.md "데이터 소스 병합 원칙" (QA Q1-W3: evt-004 수원 케이팜 미노출) */
 function withStaticOnly(primary: FarmEvent[]): FarmEvent[] {
   const primaryIds = new Set(primary.map((e) => e.id));
-  const staticOnly = EVENTS_RAW.filter((e) => !primaryIds.has(e.id)).map((e) => ({ ...e, status: deriveStatusOf(e) }));
+  const staticOnly = EVENTS_RAW.filter((e) => !primaryIds.has(e.id)).map((e) => ({ ...e, status: deriveEventStatus(e) }));
   return [...primary, ...staticOnly];
 }
 
@@ -312,7 +310,7 @@ export function filterEvents(filters: EventFilters): FarmEvent[] {
   const regions = parseFilterValues(filters.region);
   const types = parseFilterValues(filters.type);
 
-  return EVENTS_RAW.map((e) => ({ ...e, status: deriveStatusOf(e) })).filter((event) => {
+  return EVENTS_RAW.map((e) => ({ ...e, status: deriveEventStatus(e) })).filter((event) => {
     // 마감 제외 (기본 동작)
     if (!filters.includeClosed && event.status === "마감") {
       return false;

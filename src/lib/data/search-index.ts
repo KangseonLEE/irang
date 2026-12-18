@@ -213,7 +213,7 @@ function getSearchIndex(): SearchItem[] {
     href: `/events/${e.id}`,
     keywords: [e.region, e.type, e.organization, e.target],
     icon: "\u{1F389}", // 🎉
-    badge: deriveEventStatus(e.applicationStart, e.applicationEnd, e.dateEnd),
+    badge: deriveEventStatus(e),
   }));
 
   // ── 지자체 센터 ──
