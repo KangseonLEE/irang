@@ -167,6 +167,7 @@
   font-weight: 700;
   padding: 1px 5px;
   border-radius: 4px;
+  color: var(--brand-600, #155748);
   background: color-mix(in srgb, var(--primary, #1b6b5a) 8%, transparent);
 }
 
@@ -226,10 +227,6 @@
   .listItemLink:hover .listItemName {
     color: var(--primary, #1b6b5a);
   }
-
-  .listItemLink:hover .listItemMapHint {
-    opacity: 1;
-  }
 }
 
 .listItemMain {
@@ -278,9 +275,7 @@
   font-size: 0.625rem;
   font-weight: 600;
   color: var(--primary, #1b6b5a);
-  opacity: 0.5;
   flex-shrink: 0;
-  transition: opacity 0.12s;
 }
 
 /* ---- 차트 섹션 ---- */
