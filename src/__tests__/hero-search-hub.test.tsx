@@ -11,6 +11,7 @@ vi.mock("next/image", () => ({
 
 import { HeroSearchHub, type HeroDeadline, type HeroStat } from "@/components/landing/hero-search-hub";
 import { HeroSearchDock } from "@/components/landing/hero-search-dock";
+import { HeroRotator } from "@/components/landing/hero-rotator";
 import { HeroKeywordTicker } from "@/components/landing/hero-keyword-ticker";
 import { HERO_INTRO_MS } from "@/components/landing/hero-intro";
 import { JOURNEY_LANES } from "@/lib/data/journey-lanes";
@@ -98,9 +99,9 @@ describe("히어로 장면 회전 — 단어·배경·카드 (10/1 회장)", () 
   });
 
   it("배경은 첫 장면(귀농) 이미지만 SSR 하고 나머지는 연출 뒤에 받는다(10/2 지연 로드)", () => {
-    expect(html).toContain("/landing/hero/hero-2.webp");
-    for (const img of ["hero-3", "hero-1", "hero-youth", "hero-4"]) {
-      expect(html).not.toContain(`/landing/hero/${img}.webp`);
+    expect(html).toContain(SETTLEMENT_SCENE_IMAGE.farming);
+    for (const [type, image] of Object.entries(SETTLEMENT_SCENE_IMAGE)) {
+      if (type !== "farming") expect(html).not.toContain(image);
     }
   });
 
@@ -120,12 +121,36 @@ describe("히어로 장면 회전 — 단어·배경·카드 (10/1 회장)", () 
 
   it("장면 배경 이미지 파일이 public 에 실존한다 (유형 그림 SSOT — 히어로·트렌드 탭 인터뷰 띠 공용, 10/5)", () => {
     const images = Object.values(SETTLEMENT_SCENE_IMAGE);
-    expect(images.length).toBe(5);
+    expect(new Set(images).size).toBe(5);
     for (const img of images) expect(existsSync(join(process.cwd(), "public", img)), img).toBe(true);
     // 히어로 장면 5개가 전부 SSOT 를 거친다 — 경로를 다시 적어 넣으면 띠와 그림이 갈라지고 캐시도 따로 받는다
     const src = readFileSync(join(process.cwd(), "src/components/landing/hero-search-hub.tsx"), "utf8");
     expect(src.match(/image: SETTLEMENT_SCENE_IMAGE\.\w+/g)).toHaveLength(5);
     expect(src).not.toMatch(/"\/landing\/hero\/[\w-]+\.webp"/);
+  });
+});
+
+describe("히어로 배경 미리 받기", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it.each([true, false])("동작 줄이기 설정이 %s일 때 필요한 장면만 불러온다", (reduced) => {
+    vi.useFakeTimers();
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: reduced && query === "(prefers-reduced-motion: reduce)",
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    const scenes = Object.entries(SETTLEMENT_SCENE_IMAGE).map(([id, image]) => ({ id, image }));
+    const { container } = render(<HeroRotator scenes={scenes} />);
+    const loaded = () => Array.from(container.querySelectorAll("img"), (img) => img.getAttribute("src"));
+    expect(loaded()).toEqual([SETTLEMENT_SCENE_IMAGE.farming]);
+    act(() => {
+      vi.advanceTimersByTime(HERO_INTRO_MS);
+    });
+    expect(loaded()).toEqual(scenes.slice(0, reduced ? 1 : 2).map((scene) => scene.image));
   });
 });
 

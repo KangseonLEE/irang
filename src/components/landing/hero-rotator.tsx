@@ -41,7 +41,7 @@ export function HeroRotator({ scenes }: { scenes: readonly HeroScene[] }) {
   const [ticks, setTicks] = useState(0);
   const [introDone, setIntroDone] = useState(false);
   // 연출 전엔 첫 장면만, 연출 뒤엔 "지금까지 지나간 장면 + 다음 1장"
-  const loadedUpTo = introDone ? Math.min(ticks + 1, scenes.length - 1) : 0;
+  const loadedUpTo = introDone && !reduced ? Math.min(ticks + 1, scenes.length - 1) : 0;
 
   useEffect(() => {
     const t = window.setTimeout(() => setIntroDone(true), HERO_INTRO_MS);
@@ -87,7 +87,8 @@ export function HeroRotator({ scenes }: { scenes: readonly HeroScene[] }) {
               src={scene.image}
               alt=""
               fill
-              priority={i === 0}
+              preload={i === 0}
+              data-scene={scene.id}
               /* 트렌드·비용 섹션 인터뷰 띠와 같은 값 — 주소가 같아야 띠가 이 그림을 캐시에서 쓴다 */
               sizes={SETTLEMENT_SCENE_SIZES}
               quality={SETTLEMENT_SCENE_QUALITY}

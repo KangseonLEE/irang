@@ -5,6 +5,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { InterviewContextSection } from "@/components/interview/interview-context-section";
 import { TypeInterviewBand, buildTypeInterviewBands } from "@/components/landing/type-interview-band";
 import { TrendCostSection } from "@/components/landing/trend-cost-section";
+import { SETTLEMENT_SCENE_IMAGE } from "@/lib/data/settlement-scenes";
+import type { TrendTypeId } from "@/lib/data/landing";
 
 /**
  * 2026-10-05 회장 결재 B안 — 마크업 계약.
@@ -98,9 +100,10 @@ describe("TypeInterviewBand — 랜딩 트렌드·비용 사이 유형별 띠 (1
     expect(html).toContain("염수정 님 · 농민신문 2024.02");
   });
 
-  it("배경은 유형 그림(히어로와 같은 hero-2 · sizes 100vw), 장식이라 alt=\"\"", () => {
-    const html = renderToStaticMarkup(<TypeInterviewBand type="farming" />);
-    const bg = (html.match(/<img [^>]*>/g) ?? []).find((img) => img.includes("hero-2.webp"));
+  it.each(Object.keys(SETTLEMENT_SCENE_IMAGE) as TrendTypeId[])("%s 인터뷰는 히어로와 같은 배경을 지연 로드한다", (type) => {
+    const html = renderToStaticMarkup(<TypeInterviewBand type={type} />);
+    const path = encodeURIComponent(SETTLEMENT_SCENE_IMAGE[type]);
+    const bg = (html.match(/<img [^>]*>/g) ?? []).find((img) => img.includes(path));
     expect(bg).toBeDefined();
     expect(bg).toContain('alt=""');
     expect(bg).toContain('sizes="100vw"');
