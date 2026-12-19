@@ -59,7 +59,7 @@
 
 .trackAgency {
   font-size: 12px;
-  color: var(--muted-foreground, #6b7280);
+  color: var(--muted-foreground-strong);
   font-weight: 500;
 }
 
@@ -229,7 +229,7 @@
     margin-top: 2px;
     font-size: 12px;
     font-weight: 500;
-    color: var(--muted-foreground, #6b7280);
+    color: var(--muted-foreground-strong);
   }
 
   .table tbody td {

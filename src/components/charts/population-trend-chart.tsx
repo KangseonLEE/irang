@@ -198,7 +198,7 @@ export default function PopulationTrendChart({ data, mode = "all" }: Props) {
 
             <XAxis
               dataKey="year"
-              tick={{ fontSize: 12, fill: "#9ca3af" }}
+              tick={{ fontSize: 12, fill: "var(--muted-foreground-strong)" }}
               tickLine={false}
               axisLine={{ stroke: "#e5e7eb" }}
             />
@@ -208,7 +208,7 @@ export default function PopulationTrendChart({ data, mode = "all" }: Props) {
               <YAxis
                 yAxisId="rural"
                 orientation="left"
-                tick={{ fontSize: 11, fill: "#9ca3af" }}
+                tick={{ fontSize: 11, fill: "var(--muted-foreground-strong)" }}
                 tickLine={false}
                 axisLine={false}
                 tickFormatter={(v: number) => `${v}만`}
@@ -222,7 +222,7 @@ export default function PopulationTrendChart({ data, mode = "all" }: Props) {
               <YAxis
                 yAxisId="farming"
                 orientation={mode === "farming" ? "left" : "right"}
-                tick={{ fontSize: 11, fill: "#9ca3af" }}
+                tick={{ fontSize: 11, fill: "var(--muted-foreground-strong)" }}
                 tickLine={false}
                 axisLine={false}
                 tickFormatter={(v: number) => `${v.toFixed(1)}만`}
@@ -242,7 +242,7 @@ export default function PopulationTrendChart({ data, mode = "all" }: Props) {
                 value: "COVID-19",
                 position: "top",
                 fontSize: 10,
-                fill: "#9ca3af",
+                fill: "var(--muted-foreground-strong)",
               }}
             />
 

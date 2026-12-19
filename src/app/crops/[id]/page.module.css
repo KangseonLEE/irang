@@ -119,7 +119,7 @@
   font-size: 11px;
   font-weight: 600;
   color: var(--primary-foreground);
-  background: rgba(0, 0, 0, 0.45);
+  background: var(--image-label-bg);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   border-radius: 4px;

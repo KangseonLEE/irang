@@ -161,13 +161,13 @@ export default function SigunguPopulationTrendChart({
 
             <XAxis
               dataKey="year"
-              tick={{ fontSize: 12, fill: "#9ca3af" }}
+              tick={{ fontSize: 12, fill: "var(--muted-foreground-strong)" }}
               tickLine={false}
               axisLine={{ stroke: "#e5e7eb" }}
             />
 
             <YAxis
-              tick={{ fontSize: 11, fill: "#9ca3af" }}
+              tick={{ fontSize: 11, fill: "var(--muted-foreground-strong)" }}
               tickLine={false}
               axisLine={false}
               tickFormatter={(v: number) => axisTickLabel(v, axis.step)}

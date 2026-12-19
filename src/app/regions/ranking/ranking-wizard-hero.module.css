@@ -68,7 +68,7 @@
 .progressLabel {
   margin: 0;
   font-size: 12px;
-  color: var(--muted-foreground);
+  color: var(--muted-foreground-strong);
   font-weight: 500;
 }
 
@@ -99,7 +99,7 @@
 .questionSub {
   margin: 0 0 8px;
   font-size: 14px;
-  color: var(--muted-foreground);
+  color: var(--muted-foreground-strong);
   line-height: 1.5;
 }
 

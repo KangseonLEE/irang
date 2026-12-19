@@ -111,7 +111,7 @@
 .problemText {
   font-size: var(--fs-body-sm, 0.875rem);
   font-weight: 600;
-  color: #dc2626;
+  color: var(--error-fg);
   word-break: keep-all;
 }
 

@@ -129,7 +129,7 @@ export default function YouthTrendChart({ data }: Props) {
 
             <XAxis
               dataKey="year"
-              tick={{ fontSize: 12, fill: "#9ca3af" }}
+              tick={{ fontSize: 12, fill: "var(--muted-foreground-strong)" }}
               tickLine={false}
               axisLine={{ stroke: "#e5e7eb" }}
             />
@@ -137,7 +137,7 @@ export default function YouthTrendChart({ data }: Props) {
             {/* 눈금이 "15%" 세 글자라 기본 폭(60)은 남는다 — 오른쪽 라벨 여백만큼 돌려받는다 */}
             <YAxis
               width={36}
-              tick={{ fontSize: 11, fill: "#9ca3af" }}
+              tick={{ fontSize: 11, fill: "var(--muted-foreground-strong)" }}
               tickLine={false}
               axisLine={false}
               tickFormatter={(v: number) => `${v}%`}
