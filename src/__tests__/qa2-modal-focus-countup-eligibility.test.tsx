@@ -6,6 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { Profiler } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 vi.mock("next/navigation", () => ({
@@ -51,8 +52,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function renderModal() {
-  return render(
+function TestListModal() {
+  return (
     <PaginatedListModal<Item>
       provinceShortName="부천"
       totalCount={2}
@@ -64,27 +65,31 @@ function renderModal() {
       renderItem={(item) => <span>{item.name}</span>}
       itemKey={(item) => item.name}
       dataSource="건강보험심사평가원"
-    />,
+    />
   );
 }
 
 const ok = (items: Item[], totalCount: number) => ({ ok: true, status: 200, json: async () => ({ items, totalCount }) });
 
 describe("목록 안내 창 — 포커스 유지", () => {
+  const first = { name: "가나병원", type: "병원", address: "부천" };
+  const second = { name: "다라의원", type: "의원", address: "부천" };
+  const third = { name: "마바의원", type: "의원", address: "부천" };
+
   it("다시 시도 → 받은 첫 항목 링크로 포커스", async () => {
     vi.stubGlobal(
       "fetch",
       vi
         .fn()
         .mockResolvedValueOnce({ ok: false, status: 502, json: async () => ({}) })
-        .mockResolvedValueOnce(ok([{ name: "가나병원", type: "병원", address: "부천" }], 1)),
+        .mockResolvedValueOnce(ok([first, second], 2)),
     );
-    renderModal();
+    render(<TestListModal />);
     const retry = await screen.findByRole("button", { name: "다시 시도" });
     retry.focus();
     fireEvent.click(retry);
-    await waitFor(() => expect(document.activeElement?.textContent).toContain("가나병원"));
-    expect(document.activeElement?.tagName).toBe("A");
+    // 링크가 생긴 직후에는 BODY에도 병원명이 포함되므로, 링크 자체에 포커스가 올 때까지 기다린다.
+    await waitFor(() => expect(screen.getByRole("link", { name: /가나병원/ })).toHaveFocus());
   });
 
   it("다시 실패하면 새 '다시 시도' 버튼으로 포커스", async () => {
@@ -92,10 +97,10 @@ describe("목록 안내 창 — 포커스 유지", () => {
       "fetch",
       vi.fn().mockResolvedValue({ ok: false, status: 502, json: async () => ({}) }),
     );
-    renderModal();
+    render(<TestListModal />);
     fireEvent.click(await screen.findByRole("button", { name: "다시 시도" }));
     await waitFor(() =>
-      expect(document.activeElement).toBe(screen.getByRole("button", { name: "다시 시도" })),
+      expect(screen.getByRole("button", { name: "다시 시도" })).toHaveFocus(),
     );
   });
 
@@ -104,12 +109,42 @@ describe("목록 안내 창 — 포커스 유지", () => {
       "fetch",
       vi
         .fn()
-        .mockResolvedValueOnce(ok([{ name: "가나병원", type: "병원", address: "부천" }], 2))
-        .mockResolvedValueOnce(ok([{ name: "다라의원", type: "의원", address: "부천" }], 2)),
+        .mockResolvedValueOnce(ok([first], 3))
+        .mockResolvedValueOnce(ok([second, third], 3)),
     );
-    renderModal();
-    fireEvent.click(await screen.findByRole("button", { name: "더 보기" }));
-    await waitFor(() => expect(document.activeElement?.textContent).toContain("다라의원"));
+    render(<TestListModal />);
+    const more = await screen.findByRole("button", { name: "더 보기" });
+    more.focus();
+    fireEvent.click(more);
+    await waitFor(() => expect(screen.getByRole("link", { name: /다라의원/ })).toHaveFocus());
+  });
+
+  it.each(["다시 시도", "더 보기"])("%s 버튼이 나타나자마자 눌러도 새 첫 항목으로 포커스", async (action) => {
+    const retry = action === "다시 시도";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn()
+        .mockResolvedValueOnce(retry ? { ok: false, status: 502 } : ok([first], 3))
+        .mockResolvedValueOnce(ok([second, third], retry ? 2 : 3)),
+    );
+
+    // 버튼이 DOM에 생긴 뒤 이전 응답의 useEffect가 실행되기 전에 클릭하는 순서를 재현한다.
+    let clicked = false;
+    function clickOnRender() {
+      if (clicked) return;
+      const button = screen.queryByRole("button", { name: action });
+      if (!button) return;
+      clicked = true;
+      button.focus();
+      button.click();
+    }
+
+    render(
+      <Profiler id="list" onRender={clickOnRender}>
+        <TestListModal />
+      </Profiler>,
+    );
+    await waitFor(() => expect(screen.getByRole("link", { name: /다라의원/ })).toHaveFocus());
   });
 });
 
