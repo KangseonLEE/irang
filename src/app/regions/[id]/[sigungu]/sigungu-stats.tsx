@@ -44,7 +44,8 @@ export interface SigunguStatsProps {
   } | null;
   isPopulationFallback: boolean;
   medical: { totalCount: number } | null;
-  isMedicalFallback: boolean;
+  /** 이전 서버 응답에 포함된 시·도 합계를 지역 건수로 쓰지 않는다. */
+  isMedicalFallback?: boolean;
   school: { totalCount: number } | null;
   isSchoolFallback: boolean;
   returnFarm: {
@@ -164,6 +165,8 @@ export function SigunguStats({
   medicalUnit,
 }: SigunguStatsProps) {
   const [activeModal, setActiveModal] = useState<ModalType>(null);
+  const [listMedicalCount, setListMedicalCount] = useState<number | null>(null);
+  const medicalCount = listMedicalCount ?? (isMedicalFallback ? null : medical?.totalCount ?? null);
   const closeModal = () => setActiveModal(null);
 
   const seoulCompare = seoulAreaCompare(area);
@@ -258,7 +261,7 @@ export function SigunguStats({
               <span className={s.statSub}>개편 안내 보기 →</span>
             </div>
           </button>
-        ) : medical && (
+        ) : hiraSgguCd && (
           <button
             type="button"
             className={s.statCard}
@@ -268,10 +271,10 @@ export function SigunguStats({
             <Icon icon={Building2} size="lg"  />
             <div className={s.statBody}>
               <span className={s.statLabel}>의료기관</span>
-              <span className={s.statValue}>{medical.totalCount.toLocaleString("ko-KR")}개</span>
-              <span className={s.statSub}>
-                {isMedicalFallback ? `${provinceShortName} 기준 ·` : ""} 상세 보기 →
+              <span className={s.statValue}>
+                {medicalCount === null ? "확인 불가" : `${medicalCount.toLocaleString("ko-KR")}개`}
               </span>
+              <span className={s.statSub}>{medicalCount === null ? "목록 조회하기" : "상세 보기"} →</span>
             </div>
           </button>
         )}
@@ -509,7 +512,8 @@ export function SigunguStats({
       <Modal open={activeModal === "medical"} onClose={closeModal} title={`${sigunguName} 의료기관`}>
         <MedicalModal
           provinceShortName={sigunguName}
-          totalCount={medical?.totalCount ?? 0}
+          totalCount={medicalCount}
+          onTotalCount={setListMedicalCount}
           hiraSidoCd={hiraSidoCd}
           sgguCd={hiraSgguCd}
           single={medicalUnit === "gu"}

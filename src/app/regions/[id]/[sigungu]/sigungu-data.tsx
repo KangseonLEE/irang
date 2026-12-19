@@ -6,8 +6,7 @@
  *
  * 최적화:
  * - Phase 1: 시군구 수준 API 3개 + 기후 1개 병렬 호출 (4개)
- * - Phase 2: 실패한 항목만 시/도 폴백 호출 (lazy fallback)
- * - 성공 시 총 4개, 전부 실패해도 최대 7개 (기존: 항상 7개)
+ * - Phase 2: 인구·학교 조회가 실패한 경우에만 시·도 값을 요청한다.
  *
  * 렌더링은 SigunguStats 클라이언트 컴포넌트에 위임합니다.
  */
@@ -28,10 +27,7 @@ import {
 } from "@/lib/data/population-trend";
 import { sidoSigunguAverageByYear } from "@/lib/data/population-trend-average";
 import { getDimensionScores } from "@/lib/data/dimension-scores";
-import {
-  fetchSigunguMedicalFacilities,
-  fetchMedicalFacilities,
-} from "@/lib/api/hira";
+import { fetchSigunguMedicalFacilities } from "@/lib/api/hira";
 import {
   fetchSigunguSchoolCounts,
   fetchSchoolCounts,
@@ -83,57 +79,15 @@ export async function SigunguData({ province, sigungu }: SigunguDataProps) {
   const sigunguSchool =
     sigunguSchoolResult.status === "fulfilled" ? sigunguSchoolResult.value : null;
 
-  // ── Phase 2: 실패 항목만 시/도 폴백 (lazy fallback) ──
-  const needsPopFallback = !sigunguPop;
-  const needsMedicalFallback = !countsUnavailable && !sigunguMedical;
-  const needsSchoolFallback = !countsUnavailable && !sigunguSchool;
-
-  let sidoPop = null;
-  let sidoMedical = null;
-  let sidoSchool = null;
-
-  if (needsPopFallback || needsMedicalFallback || needsSchoolFallback) {
-    const fallbackPromises: Promise<unknown>[] = [];
-    const fallbackKeys: ("pop" | "medical" | "school")[] = [];
-
-    if (needsPopFallback) {
-      fallbackPromises.push(fetchPopulationData([province.sgisCode]));
-      fallbackKeys.push("pop");
-    }
-    if (needsMedicalFallback) {
-      fallbackPromises.push(fetchMedicalFacilities([province.hiraSidoCd]));
-      fallbackKeys.push("medical");
-    }
-    if (needsSchoolFallback) {
-      fallbackPromises.push(fetchSchoolCounts([province.eduCode]));
-      fallbackKeys.push("school");
-    }
-
-    const fallbackResults = await Promise.allSettled(fallbackPromises);
-
-    for (let i = 0; i < fallbackResults.length; i++) {
-      const result = fallbackResults[i];
-      if (result.status !== "fulfilled") continue;
-
-      const key = fallbackKeys[i];
-      const value = result.value;
-      const first = Array.isArray(value) ? value[0] ?? null : value;
-
-      if (key === "pop") sidoPop = first;
-      else if (key === "medical") sidoMedical = first;
-      else if (key === "school") sidoSchool = first;
-    }
-  }
-
-  // ── 최종 데이터 ──
-  const population = sigunguPop ?? sidoPop;
-  const isPopulationFallback = !sigunguPop && !!sidoPop;
-
-  const medical = sigunguMedical ?? sidoMedical;
-  const isMedicalFallback = !sigunguMedical && !!sidoMedical;
-
-  const school = sigunguSchool ?? sidoSchool;
-  const isSchoolFallback = !sigunguSchool && !!sidoSchool;
+  // 인구·학교만 시·도 대체값을 허용한다. 의료기관은 해당 지역 목록에서 다시 조회한다.
+  const [popFallback, schoolFallback] = await Promise.allSettled([
+    !sigunguPop ? fetchPopulationData([province.sgisCode]) : null,
+    !countsUnavailable && !sigunguSchool ? fetchSchoolCounts([eduCode]) : null,
+  ]);
+  const population = sigunguPop ?? (popFallback.status === "fulfilled" ? popFallback.value?.[0] : null) ?? null;
+  const school = sigunguSchool ?? (schoolFallback.status === "fulfilled" ? schoolFallback.value?.[0] : null) ?? null;
+  const isPopulationFallback = !sigunguPop && !!population;
+  const isSchoolFallback = !sigunguSchool && !!school;
 
   const climateData =
     climateResult.status === "fulfilled" ? climateResult.value : [];
@@ -146,7 +100,7 @@ export async function SigunguData({ province, sigungu }: SigunguDataProps) {
   const returnFarm =
     returnFarmResult.status === "fulfilled" ? returnFarmResult.value : null;
 
-  const hasFallback = isPopulationFallback || isMedicalFallback || isSchoolFallback;
+  const hasFallback = isPopulationFallback || isSchoolFallback;
 
   // ── 농가 데이터 + 시도 평균 비교 (정적 폴백 기반) ──
   const farm = farmResult.status === "fulfilled" ? farmResult.value : null;
@@ -182,14 +136,14 @@ export async function SigunguData({ province, sigungu }: SigunguDataProps) {
   return (
     <div id="sigungu-stats" className={s.statsAsyncWrapper}>
     <SigunguStats
+      key={sigungu.sgisCode}
       provinceShortName={province.shortName}
       provinceName={province.name}
       sigunguName={sigungu.name}
       area={sigungu.area}
       population={population}
       isPopulationFallback={isPopulationFallback}
-      medical={medical}
-      isMedicalFallback={isMedicalFallback}
+      medical={sigunguMedical}
       school={school}
       isSchoolFallback={isSchoolFallback}
       climate={

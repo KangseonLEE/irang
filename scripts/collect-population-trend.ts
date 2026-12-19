@@ -1,7 +1,7 @@
 /**
  * SGIS population.json 최근 5년치(끝 = 올해 − 2) 일괄 수집 스크립트.
  *
- * - 17개 시도(sgisCode 2자리) × 5년치 → low_search=1 한 번씩 호출 (총 85회)
+ * - 원천 시·도별 5년치 → low_search=1 조회 후 이랑의 17개 시·도로 나눈다.
  * - 결과를 src/lib/data/population-trend.ts 의 정적 폴백으로 자동 직렬화
  *
  * 실행:
@@ -24,6 +24,8 @@ import { resolve } from "node:path";
 // .env.local 우선 로드 (Next.js 컨벤션)
 config({ path: resolve(__dirname, "../.env.local") });
 import { PROVINCES } from "../src/lib/data/regions";
+import { INTEGRATED_CITY_GU_CODES, INTEGRATED_CITY_NAMES } from "../src/lib/data/integrated-cities";
+import { HWASEONG_GU_CODES, isGwangjuJeonnam, splitGwangjuJeonnamRows } from "../src/lib/data/sgis-population";
 import { REPLACED_SGIS_GU, SGIS_COMPOSITES, compositePopulationRows, oaDongsOf, splitGuOf } from "../src/lib/data/region-composites";
 
 const AUTH_URL =
@@ -44,41 +46,8 @@ const YEARS = Array.from({ length: 5 }, (_, i) => LAST_YEAR - 4 + i);
 const UNPUBLISHED_EXIT = 3;
 class UnpublishedYearError extends Error {}
 
-/**
- * 구 분할 시(통합시) 매핑 — sgis.ts 의 GU_CODES_MAP 과 동일.
- * SGIS는 통합시 코드(예: 성남시 31020)를 인식하지 못하므로,
- * 하위 구 코드(31021/31022/31023)를 합산해 통합시 시계열을 만든다.
- */
-const GU_CODES_MAP: Record<string, string[]> = {
-  "31010": ["31011", "31012", "31013", "31014"], // 수원시
-  "31020": ["31021", "31022", "31023"],          // 성남시
-  "31040": ["31041", "31042"],                   // 안양시
-  "31050": ["31051", "31052", "31053"],          // 부천시
-  "31090": ["31091", "31092"],                   // 안산시
-  "31100": ["31101", "31103", "31104"],          // 고양시
-  "31190": ["31191", "31192", "31193"],          // 용인시
-  "33010": ["33041", "33042", "33043", "33044"], // 청주시
-  "34010": ["34011", "34012"],                   // 천안시
-  "35010": ["35011", "35012"],                   // 전주시
-  "37010": ["37011", "37012"],                   // 포항시
-  "38010": ["38111", "38112", "38113", "38114", "38115"], // 창원시
-};
-
-/** 통합시 이름 (행정구역명에서 첫 단어 사용 — "성남시 수정구" → "성남시") */
-const INTEGRATED_CITY_NAMES: Record<string, string> = {
-  "31010": "수원시",
-  "31020": "성남시",
-  "31040": "안양시",
-  "31050": "부천시",
-  "31090": "안산시",
-  "31100": "고양시",
-  "31190": "용인시",
-  "33010": "청주시",
-  "34010": "천안시",
-  "35010": "전주시",
-  "37010": "포항시",
-  "38010": "창원시",
-};
+const GU_CODES_MAP = { ...INTEGRATED_CITY_GU_CODES, "31240": HWASEONG_GU_CODES };
+const CITY_NAMES: Record<string, string> = { ...INTEGRATED_CITY_NAMES, "31240": "화성시" };
 
 interface PopulationApiItem {
   adm_cd: string;
@@ -176,10 +145,20 @@ async function main() {
   const all: Point[] = [];
   /** 시·도 아래 시·군·구 원본 행 (시·도 코드/연도) — 신설 구가 통째로 들어온 옛 구 값을 쓴다 */
   const rawByProvinceYear = new Map<string, PopulationApiItem[]>();
+  const mergedByYear = new Map<number, PopulationApiItem[]>();
 
   for (const p of PROVINCES) {
     for (const year of YEARS) {
-      const items = await fetchProvinceSubPopulation(token, p.sgisCode, year);
+      let items: PopulationApiItem[];
+      if (isGwangjuJeonnam(p.sgisCode)) {
+        const merged = mergedByYear.get(year) ?? await fetchProvinceSubPopulation(token, "12", year);
+        mergedByYear.set(year, merged);
+        const selected = splitGwangjuJeonnamRows(merged, p.sgisCode);
+        if (!selected) throw new Error(`전남광주 ${year}년 시·군·구 27곳 대조 실패 — 정적 데이터 갱신 중단`);
+        items = selected;
+      } else {
+        items = await fetchProvinceSubPopulation(token, p.sgisCode, year);
+      }
       rawByProvinceYear.set(`${p.sgisCode}/${year}`, items);
       for (const it of items) {
         all.push({
@@ -212,7 +191,12 @@ async function main() {
       );
       // 구 하나라도 없으면 멈춘다 — 덜 센 합도, 그 해만 빠진 추이도 남기지 않는다 (10/7 · 10/12: 예전엔 그 해를 건너뛰고
       // 파일을 써서, 순위 점수의 '5년 변화율'이 다른 기간 값이 되고 주간 재수집도 성공으로 봤다)
-      if (matched.length !== guSet.size) {
+      // 개편 전 자료에는 화성시 자체가 있고, 개편 후에는 4개 구만 있다.
+      if (all.some((p) => p.year === year && p.sgisCode === cityCode)) {
+        if (matched.length) throw new Error(`${cityCode} ${year}: 시와 구가 함께 있어 합산 불가`);
+        continue;
+      }
+      if (matched.length !== guSet.size || new Set(matched.map((p) => p.sgisCode)).size !== guSet.size) {
         throw new Error(`통합시 ${cityCode} ${year}: 구 ${matched.length}/${guSet.size} — 정적 데이터 갱신 중단`);
       }
       const totalPop = matched.reduce((s, p) => s + p.population, 0);
@@ -226,7 +210,7 @@ async function main() {
       );
       integratedPoints.push({
         sgisCode: cityCode,
-        name: INTEGRATED_CITY_NAMES[cityCode] ?? cityCode,
+        name: CITY_NAMES[cityCode] ?? cityCode,
         year,
         population: totalPop,
         householdCount: totalHousehold,
@@ -286,11 +270,12 @@ async function main() {
     }
   }
 
-  // ── 신설 구(인천 2026 개편, SGIS 미등재) — 해마다 옛 구 + 행정동 합 + 경계 조정 집계구 이동 (region-composites.ts) ──
+  // 신설 구가 없는 연도만 옛 구·행정동으로 복원한다. 원천에 이미 있는 구는 다시 더하지 않는다.
   const compositePoints: Point[] = [];
-  const splitGu = splitGuOf(SGIS_COMPOSITES);
-  const oaDongs = oaDongsOf(SGIS_COMPOSITES);
   for (const year of YEARS) {
+    const missing = SGIS_COMPOSITES.filter((c) => !all.some((p) => p.year === year && p.sgisCode === c.sgisCode));
+    const splitGu = splitGuOf(missing);
+    const oaDongs = oaDongsOf(missing);
     const dongRowsByGu = new Map<string, PopulationApiItem[]>();
     for (const gu of splitGu) {
       dongRowsByGu.set(gu, await fetchProvinceSubPopulation(token, gu, year));
@@ -301,7 +286,7 @@ async function main() {
       oaRowsByDong.set(dong, await fetchProvinceSubPopulation(token, dong, year));
       await new Promise((r) => setTimeout(r, 200));
     }
-    for (const c of SGIS_COMPOSITES) {
+    for (const c of missing) {
       const guRows = rawByProvinceYear.get(`${c.sgisCode.slice(0, 2)}/${year}`) ?? [];
       const rows = compositePopulationRows(c, guRows, dongRowsByGu, oaRowsByDong);
       if (!rows) {

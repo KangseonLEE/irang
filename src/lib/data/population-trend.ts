@@ -4,7 +4,7 @@
  * 생성 스크립트: scripts/collect-population-trend.ts
  * 데이터 소스: 통계청 SGIS 인구통계 (1~2년 지연)
  * 수집 연도: 2020, 2021, 2022, 2023, 2024
- * 마지막 수집: 2026-10-12
+ * 마지막 수집: 2026-12-19
  *
  * ⚠ 절대 수동 편집 금지. 갱신은 `npx tsx scripts/collect-population-trend.ts`
  *
@@ -1073,6 +1073,38 @@ export const POPULATION_TREND_SIGUNGU: PopulationTrendPoint[] = [
     "agingRate": 16.8
   },
   {
+    "sgisCode": "23100",
+    "name": "제물포구",
+    "year": 2020,
+    "population": 107805,
+    "householdCount": 44773,
+    "agingRate": 23.1
+  },
+  {
+    "sgisCode": "23110",
+    "name": "영종구",
+    "year": 2020,
+    "population": 92066,
+    "householdCount": 39955,
+    "agingRate": 9.7
+  },
+  {
+    "sgisCode": "23120",
+    "name": "서해구",
+    "year": 2020,
+    "population": 383786,
+    "householdCount": 145057,
+    "agingRate": 10.7
+  },
+  {
+    "sgisCode": "23130",
+    "name": "검단구",
+    "year": 2020,
+    "population": 157748,
+    "householdCount": 55797,
+    "agingRate": 10.5
+  },
+  {
     "sgisCode": "23510",
     "name": "강화군",
     "year": 2020,
@@ -1127,6 +1159,38 @@ export const POPULATION_TREND_SIGUNGU: PopulationTrendPoint[] = [
     "population": 412022,
     "householdCount": 175389,
     "agingRate": 17.5
+  },
+  {
+    "sgisCode": "23100",
+    "name": "제물포구",
+    "year": 2021,
+    "population": 106547,
+    "householdCount": 45723,
+    "agingRate": 24.4
+  },
+  {
+    "sgisCode": "23110",
+    "name": "영종구",
+    "year": 2021,
+    "population": 96264,
+    "householdCount": 42515,
+    "agingRate": 10.1
+  },
+  {
+    "sgisCode": "23120",
+    "name": "서해구",
+    "year": 2021,
+    "population": 380311,
+    "householdCount": 147768,
+    "agingRate": 11.7
+  },
+  {
+    "sgisCode": "23130",
+    "name": "검단구",
+    "year": 2021,
+    "population": 170715,
+    "householdCount": 62477,
+    "agingRate": 10.7
   },
   {
     "sgisCode": "23510",
@@ -1185,6 +1249,38 @@ export const POPULATION_TREND_SIGUNGU: PopulationTrendPoint[] = [
     "agingRate": 18.2
   },
   {
+    "sgisCode": "23100",
+    "name": "제물포구",
+    "year": 2022,
+    "population": 103310,
+    "householdCount": 45077,
+    "agingRate": 25.5
+  },
+  {
+    "sgisCode": "23110",
+    "name": "영종구",
+    "year": 2022,
+    "population": 105438,
+    "householdCount": 47026,
+    "agingRate": 10.5
+  },
+  {
+    "sgisCode": "23120",
+    "name": "서해구",
+    "year": 2022,
+    "population": 384981,
+    "householdCount": 152966,
+    "agingRate": 12.5
+  },
+  {
+    "sgisCode": "23130",
+    "name": "검단구",
+    "year": 2022,
+    "population": 196088,
+    "householdCount": 72783,
+    "agingRate": 10.6
+  },
+  {
     "sgisCode": "23510",
     "name": "강화군",
     "year": 2022,
@@ -1241,6 +1337,38 @@ export const POPULATION_TREND_SIGUNGU: PopulationTrendPoint[] = [
     "agingRate": 19.2
   },
   {
+    "sgisCode": "23100",
+    "name": "제물포구",
+    "year": 2023,
+    "population": 104279,
+    "householdCount": 46209,
+    "agingRate": 26.3
+  },
+  {
+    "sgisCode": "23110",
+    "name": "영종구",
+    "year": 2023,
+    "population": 112411,
+    "householdCount": 50678,
+    "agingRate": 10.7
+  },
+  {
+    "sgisCode": "23120",
+    "name": "서해구",
+    "year": 2023,
+    "population": 393732,
+    "householdCount": 158543,
+    "agingRate": 13.3
+  },
+  {
+    "sgisCode": "23130",
+    "name": "검단구",
+    "year": 2023,
+    "population": 228116,
+    "householdCount": 86512,
+    "agingRate": 10.8
+  },
+  {
     "sgisCode": "23510",
     "name": "강화군",
     "year": 2023,
@@ -1295,6 +1423,38 @@ export const POPULATION_TREND_SIGUNGU: PopulationTrendPoint[] = [
     "population": 421789,
     "householdCount": 184785,
     "agingRate": 20
+  },
+  {
+    "sgisCode": "23100",
+    "name": "제물포구",
+    "year": 2024,
+    "population": 101960,
+    "householdCount": 45705,
+    "agingRate": 27.8
+  },
+  {
+    "sgisCode": "23110",
+    "name": "영종구",
+    "year": 2024,
+    "population": 120921,
+    "householdCount": 55277,
+    "agingRate": 11
+  },
+  {
+    "sgisCode": "23120",
+    "name": "서해구",
+    "year": 2024,
+    "population": 393164,
+    "householdCount": 160138,
+    "agingRate": 14.3
+  },
+  {
+    "sgisCode": "23130",
+    "name": "검단구",
+    "year": 2024,
+    "population": 240902,
+    "householdCount": 91444,
+    "agingRate": 11.6
   },
   {
     "sgisCode": "23510",
@@ -1601,12 +1761,36 @@ export const POPULATION_TREND_SIGUNGU: PopulationTrendPoint[] = [
     "agingRate": 11.9
   },
   {
-    "sgisCode": "31240",
-    "name": "화성시",
+    "sgisCode": "31241",
+    "name": "화성시 만세구",
     "year": 2020,
-    "population": 880859,
-    "householdCount": 321871,
-    "agingRate": 8.4
+    "population": 246706,
+    "householdCount": 88682,
+    "agingRate": 11.4
+  },
+  {
+    "sgisCode": "31242",
+    "name": "화성시 효행구",
+    "year": 2020,
+    "population": 124571,
+    "householdCount": 45746,
+    "agingRate": 12.5
+  },
+  {
+    "sgisCode": "31243",
+    "name": "화성시 병점구",
+    "year": 2020,
+    "population": 152499,
+    "householdCount": 57250,
+    "agingRate": 9
+  },
+  {
+    "sgisCode": "31244",
+    "name": "화성시 동탄구",
+    "year": 2020,
+    "population": 357083,
+    "householdCount": 130193,
+    "agingRate": 4.7
   },
   {
     "sgisCode": "31250",
@@ -1676,16 +1860,16 @@ export const POPULATION_TREND_SIGUNGU: PopulationTrendPoint[] = [
     "sgisCode": "31012",
     "name": "수원시 권선구",
     "year": 2021,
-    "population": 368924,
-    "householdCount": 145846,
+    "population": 368925,
+    "householdCount": 145847,
     "agingRate": 11.9
   },
   {
     "sgisCode": "31013",
     "name": "수원시 팔달구",
     "year": 2021,
-    "population": 195418,
-    "householdCount": 82531,
+    "population": 195417,
+    "householdCount": 82530,
     "agingRate": 15.1
   },
   {
@@ -1953,12 +2137,36 @@ export const POPULATION_TREND_SIGUNGU: PopulationTrendPoint[] = [
     "agingRate": 12.4
   },
   {
-    "sgisCode": "31240",
-    "name": "화성시",
+    "sgisCode": "31241",
+    "name": "화성시 만세구",
     "year": 2021,
-    "population": 906381,
-    "householdCount": 341432,
-    "agingRate": 8.9
+    "population": 251485,
+    "householdCount": 93489,
+    "agingRate": 12
+  },
+  {
+    "sgisCode": "31242",
+    "name": "화성시 효행구",
+    "year": 2021,
+    "population": 127427,
+    "householdCount": 48439,
+    "agingRate": 13.1
+  },
+  {
+    "sgisCode": "31243",
+    "name": "화성시 병점구",
+    "year": 2021,
+    "population": 158690,
+    "householdCount": 61522,
+    "agingRate": 9.5
+  },
+  {
+    "sgisCode": "31244",
+    "name": "화성시 동탄구",
+    "year": 2021,
+    "population": 368779,
+    "householdCount": 137982,
+    "agingRate": 5.1
   },
   {
     "sgisCode": "31250",
@@ -2028,16 +2236,16 @@ export const POPULATION_TREND_SIGUNGU: PopulationTrendPoint[] = [
     "sgisCode": "31012",
     "name": "수원시 권선구",
     "year": 2022,
-    "population": 371343,
-    "householdCount": 150221,
+    "population": 371344,
+    "householdCount": 150222,
     "agingRate": 12.7
   },
   {
     "sgisCode": "31013",
     "name": "수원시 팔달구",
     "year": 2022,
-    "population": 205106,
-    "householdCount": 87352,
+    "population": 205105,
+    "householdCount": 87351,
     "agingRate": 15.5
   },
   {
@@ -2305,12 +2513,36 @@ export const POPULATION_TREND_SIGUNGU: PopulationTrendPoint[] = [
     "agingRate": 13.4
   },
   {
-    "sgisCode": "31240",
-    "name": "화성시",
+    "sgisCode": "31241",
+    "name": "화성시 만세구",
     "year": 2022,
-    "population": 931472,
-    "householdCount": 356542,
-    "agingRate": 9.4
+    "population": 258064,
+    "householdCount": 96252,
+    "agingRate": 12.5
+  },
+  {
+    "sgisCode": "31242",
+    "name": "화성시 효행구",
+    "year": 2022,
+    "population": 133953,
+    "householdCount": 51949,
+    "agingRate": 13.6
+  },
+  {
+    "sgisCode": "31243",
+    "name": "화성시 병점구",
+    "year": 2022,
+    "population": 158771,
+    "householdCount": 63262,
+    "agingRate": 10.1
+  },
+  {
+    "sgisCode": "31244",
+    "name": "화성시 동탄구",
+    "year": 2022,
+    "population": 380684,
+    "householdCount": 145079,
+    "agingRate": 5.5
   },
   {
     "sgisCode": "31250",
@@ -2380,16 +2612,16 @@ export const POPULATION_TREND_SIGUNGU: PopulationTrendPoint[] = [
     "sgisCode": "31012",
     "name": "수원시 권선구",
     "year": 2023,
-    "population": 372852,
-    "householdCount": 154095,
+    "population": 372853,
+    "householdCount": 154096,
     "agingRate": 13.6
   },
   {
     "sgisCode": "31013",
     "name": "수원시 팔달구",
     "year": 2023,
-    "population": 211665,
-    "householdCount": 91149,
+    "population": 211664,
+    "householdCount": 91148,
     "agingRate": 16
   },
   {
@@ -2657,12 +2889,36 @@ export const POPULATION_TREND_SIGUNGU: PopulationTrendPoint[] = [
     "agingRate": 14.2
   },
   {
-    "sgisCode": "31240",
-    "name": "화성시",
+    "sgisCode": "31241",
+    "name": "화성시 만세구",
     "year": 2023,
-    "population": 974156,
-    "householdCount": 375093,
-    "agingRate": 9.8
+    "population": 271227,
+    "householdCount": 100440,
+    "agingRate": 12.9
+  },
+  {
+    "sgisCode": "31242",
+    "name": "화성시 효행구",
+    "year": 2023,
+    "population": 139921,
+    "householdCount": 54533,
+    "agingRate": 14
+  },
+  {
+    "sgisCode": "31243",
+    "name": "화성시 병점구",
+    "year": 2023,
+    "population": 174294,
+    "householdCount": 70126,
+    "agingRate": 10.2
+  },
+  {
+    "sgisCode": "31244",
+    "name": "화성시 동탄구",
+    "year": 2023,
+    "population": 388714,
+    "householdCount": 149994,
+    "agingRate": 5.9
   },
   {
     "sgisCode": "31250",
@@ -2732,16 +2988,16 @@ export const POPULATION_TREND_SIGUNGU: PopulationTrendPoint[] = [
     "sgisCode": "31012",
     "name": "수원시 권선구",
     "year": 2024,
-    "population": 370600,
-    "householdCount": 155236,
+    "population": 370601,
+    "householdCount": 155237,
     "agingRate": 14.9
   },
   {
     "sgisCode": "31013",
     "name": "수원시 팔달구",
     "year": 2024,
-    "population": 208817,
-    "householdCount": 90276,
+    "population": 208816,
+    "householdCount": 90275,
     "agingRate": 17
   },
   {
@@ -3009,12 +3265,36 @@ export const POPULATION_TREND_SIGUNGU: PopulationTrendPoint[] = [
     "agingRate": 15.2
   },
   {
-    "sgisCode": "31240",
-    "name": "화성시",
+    "sgisCode": "31241",
+    "name": "화성시 만세구",
     "year": 2024,
-    "population": 1004079,
-    "householdCount": 388620,
-    "agingRate": 10.4
+    "population": 279898,
+    "householdCount": 103516,
+    "agingRate": 13.6
+  },
+  {
+    "sgisCode": "31242",
+    "name": "화성시 효행구",
+    "year": 2024,
+    "population": 153544,
+    "householdCount": 60327,
+    "agingRate": 14.2
+  },
+  {
+    "sgisCode": "31243",
+    "name": "화성시 병점구",
+    "year": 2024,
+    "population": 173413,
+    "householdCount": 70187,
+    "agingRate": 11
+  },
+  {
+    "sgisCode": "31244",
+    "name": "화성시 동탄구",
+    "year": 2024,
+    "population": 397224,
+    "householdCount": 154590,
+    "agingRate": 6.4
   },
   {
     "sgisCode": "31250",
@@ -8300,16 +8580,16 @@ export const POPULATION_TREND_SIGUNGU: PopulationTrendPoint[] = [
     "sgisCode": "37011",
     "name": "포항시 남구",
     "year": 2021,
-    "population": 228869,
-    "householdCount": 99133,
+    "population": 228868,
+    "householdCount": 99132,
     "agingRate": 18.4
   },
   {
     "sgisCode": "37012",
     "name": "포항시 북구",
     "year": 2021,
-    "population": 272382,
-    "householdCount": 114277,
+    "population": 272383,
+    "householdCount": 114278,
     "agingRate": 18.8
   },
   {
@@ -10273,6 +10553,46 @@ export const POPULATION_TREND_SIGUNGU: PopulationTrendPoint[] = [
     "agingRate": 16.3
   },
   {
+    "sgisCode": "31240",
+    "name": "화성시",
+    "year": 2020,
+    "population": 880859,
+    "householdCount": 321871,
+    "agingRate": 8.4
+  },
+  {
+    "sgisCode": "31240",
+    "name": "화성시",
+    "year": 2021,
+    "population": 906381,
+    "householdCount": 341432,
+    "agingRate": 8.9
+  },
+  {
+    "sgisCode": "31240",
+    "name": "화성시",
+    "year": 2022,
+    "population": 931472,
+    "householdCount": 356542,
+    "agingRate": 9.4
+  },
+  {
+    "sgisCode": "31240",
+    "name": "화성시",
+    "year": 2023,
+    "population": 974156,
+    "householdCount": 375093,
+    "agingRate": 9.8
+  },
+  {
+    "sgisCode": "31240",
+    "name": "화성시",
+    "year": 2024,
+    "population": 1004079,
+    "householdCount": 388620,
+    "agingRate": 10.4
+  },
+  {
     "sgisCode": "33010",
     "name": "청주시",
     "year": 2020,
@@ -10471,326 +10791,6 @@ export const POPULATION_TREND_SIGUNGU: PopulationTrendPoint[] = [
     "population": 1001043,
     "householdCount": 430824,
     "agingRate": 19
-  },
-  {
-    "sgisCode": "23100",
-    "name": "제물포구",
-    "year": 2020,
-    "population": 107805,
-    "householdCount": 44773,
-    "agingRate": 23.1
-  },
-  {
-    "sgisCode": "23110",
-    "name": "영종구",
-    "year": 2020,
-    "population": 92066,
-    "householdCount": 39955,
-    "agingRate": 9.7
-  },
-  {
-    "sgisCode": "23120",
-    "name": "서해구",
-    "year": 2020,
-    "population": 383797,
-    "householdCount": 145068,
-    "agingRate": 10.7
-  },
-  {
-    "sgisCode": "23130",
-    "name": "검단구",
-    "year": 2020,
-    "population": 157737,
-    "householdCount": 55786,
-    "agingRate": 10.4
-  },
-  {
-    "sgisCode": "31241",
-    "name": "만세구",
-    "year": 2020,
-    "population": 246706,
-    "householdCount": 88682,
-    "agingRate": 11.4
-  },
-  {
-    "sgisCode": "31242",
-    "name": "효행구",
-    "year": 2020,
-    "population": 124571,
-    "householdCount": 45746,
-    "agingRate": 12.5
-  },
-  {
-    "sgisCode": "31243",
-    "name": "병점구",
-    "year": 2020,
-    "population": 152499,
-    "householdCount": 57250,
-    "agingRate": 9
-  },
-  {
-    "sgisCode": "31244",
-    "name": "동탄구",
-    "year": 2020,
-    "population": 357083,
-    "householdCount": 130193,
-    "agingRate": 4.7
-  },
-  {
-    "sgisCode": "23100",
-    "name": "제물포구",
-    "year": 2021,
-    "population": 106547,
-    "householdCount": 45723,
-    "agingRate": 24.4
-  },
-  {
-    "sgisCode": "23110",
-    "name": "영종구",
-    "year": 2021,
-    "population": 96264,
-    "householdCount": 42515,
-    "agingRate": 10.1
-  },
-  {
-    "sgisCode": "23120",
-    "name": "서해구",
-    "year": 2021,
-    "population": 380304,
-    "householdCount": 147770,
-    "agingRate": 11.7
-  },
-  {
-    "sgisCode": "23130",
-    "name": "검단구",
-    "year": 2021,
-    "population": 170722,
-    "householdCount": 62475,
-    "agingRate": 10.7
-  },
-  {
-    "sgisCode": "31241",
-    "name": "만세구",
-    "year": 2021,
-    "population": 251485,
-    "householdCount": 93489,
-    "agingRate": 12
-  },
-  {
-    "sgisCode": "31242",
-    "name": "효행구",
-    "year": 2021,
-    "population": 127427,
-    "householdCount": 48439,
-    "agingRate": 13.1
-  },
-  {
-    "sgisCode": "31243",
-    "name": "병점구",
-    "year": 2021,
-    "population": 158690,
-    "householdCount": 61522,
-    "agingRate": 9.5
-  },
-  {
-    "sgisCode": "31244",
-    "name": "동탄구",
-    "year": 2021,
-    "population": 368779,
-    "householdCount": 137982,
-    "agingRate": 5.1
-  },
-  {
-    "sgisCode": "23100",
-    "name": "제물포구",
-    "year": 2022,
-    "population": 103310,
-    "householdCount": 45077,
-    "agingRate": 25.5
-  },
-  {
-    "sgisCode": "23110",
-    "name": "영종구",
-    "year": 2022,
-    "population": 105438,
-    "householdCount": 47026,
-    "agingRate": 10.5
-  },
-  {
-    "sgisCode": "23120",
-    "name": "서해구",
-    "year": 2022,
-    "population": 384974,
-    "householdCount": 152965,
-    "agingRate": 12.5
-  },
-  {
-    "sgisCode": "23130",
-    "name": "검단구",
-    "year": 2022,
-    "population": 196095,
-    "householdCount": 72784,
-    "agingRate": 10.6
-  },
-  {
-    "sgisCode": "31241",
-    "name": "만세구",
-    "year": 2022,
-    "population": 258064,
-    "householdCount": 96252,
-    "agingRate": 12.5
-  },
-  {
-    "sgisCode": "31242",
-    "name": "효행구",
-    "year": 2022,
-    "population": 133953,
-    "householdCount": 51949,
-    "agingRate": 13.6
-  },
-  {
-    "sgisCode": "31243",
-    "name": "병점구",
-    "year": 2022,
-    "population": 158771,
-    "householdCount": 63262,
-    "agingRate": 10.1
-  },
-  {
-    "sgisCode": "31244",
-    "name": "동탄구",
-    "year": 2022,
-    "population": 380684,
-    "householdCount": 145079,
-    "agingRate": 5.5
-  },
-  {
-    "sgisCode": "23100",
-    "name": "제물포구",
-    "year": 2023,
-    "population": 104279,
-    "householdCount": 46209,
-    "agingRate": 26.3
-  },
-  {
-    "sgisCode": "23110",
-    "name": "영종구",
-    "year": 2023,
-    "population": 112411,
-    "householdCount": 50678,
-    "agingRate": 10.7
-  },
-  {
-    "sgisCode": "23120",
-    "name": "서해구",
-    "year": 2023,
-    "population": 393711,
-    "householdCount": 158539,
-    "agingRate": 13.3
-  },
-  {
-    "sgisCode": "23130",
-    "name": "검단구",
-    "year": 2023,
-    "population": 228137,
-    "householdCount": 86516,
-    "agingRate": 10.8
-  },
-  {
-    "sgisCode": "31241",
-    "name": "만세구",
-    "year": 2023,
-    "population": 271227,
-    "householdCount": 100440,
-    "agingRate": 12.9
-  },
-  {
-    "sgisCode": "31242",
-    "name": "효행구",
-    "year": 2023,
-    "population": 139921,
-    "householdCount": 54533,
-    "agingRate": 14.1
-  },
-  {
-    "sgisCode": "31243",
-    "name": "병점구",
-    "year": 2023,
-    "population": 174294,
-    "householdCount": 70126,
-    "agingRate": 10.2
-  },
-  {
-    "sgisCode": "31244",
-    "name": "동탄구",
-    "year": 2023,
-    "population": 388714,
-    "householdCount": 149994,
-    "agingRate": 5.9
-  },
-  {
-    "sgisCode": "23100",
-    "name": "제물포구",
-    "year": 2024,
-    "population": 101960,
-    "householdCount": 45705,
-    "agingRate": 27.8
-  },
-  {
-    "sgisCode": "23110",
-    "name": "영종구",
-    "year": 2024,
-    "population": 120921,
-    "householdCount": 55277,
-    "agingRate": 11
-  },
-  {
-    "sgisCode": "23120",
-    "name": "서해구",
-    "year": 2024,
-    "population": 393148,
-    "householdCount": 160135,
-    "agingRate": 14.4
-  },
-  {
-    "sgisCode": "23130",
-    "name": "검단구",
-    "year": 2024,
-    "population": 240918,
-    "householdCount": 91447,
-    "agingRate": 11.6
-  },
-  {
-    "sgisCode": "31241",
-    "name": "만세구",
-    "year": 2024,
-    "population": 279898,
-    "householdCount": 103516,
-    "agingRate": 13.7
-  },
-  {
-    "sgisCode": "31242",
-    "name": "효행구",
-    "year": 2024,
-    "population": 153544,
-    "householdCount": 60327,
-    "agingRate": 14.3
-  },
-  {
-    "sgisCode": "31243",
-    "name": "병점구",
-    "year": 2024,
-    "population": 173413,
-    "householdCount": 70187,
-    "agingRate": 11
-  },
-  {
-    "sgisCode": "31244",
-    "name": "동탄구",
-    "year": 2024,
-    "population": 397224,
-    "householdCount": 154590,
-    "agingRate": 6.4
   }
 ];
 

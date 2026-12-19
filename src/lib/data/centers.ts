@@ -104,9 +104,8 @@ export const CENTERS: Center[] = [
     sidoSlug: "gyeongbuk",
     category: "sido",
     name: "경상북도 귀농귀촌종합지원센터",
-    url: "https://www.gb.go.kr/Main/open_contents/section/refarm/index.html",
-    // 검증 2026-04-15: HTTP 200, title="귀농귀촌종합지원센터"
-    verifiedAt: "2026-10-06",
+    url: "https://www.gb.go.kr/page/13397/12158.do",
+    verifiedAt: "2026-12-19",
   },
   {
     id: "gyeongnam-sido",
