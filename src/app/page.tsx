@@ -245,7 +245,7 @@ export default async function HomePage() {
       </ScrollReveal>
 
       {/* ═══ 3+4. 트렌드 + 비용 통합 ═══
-          10/5 회장: 트렌드와 비용 사이에 고른 유형의 인터뷰만 담은 "정착한 사람" 띠(유형 수채화 배경).
+          10/5 회장: 트렌드와 비용 사이에 고른 유형의 인터뷰만 담은 "정착한 사람" 띠(히어로와 배경 공유).
           띠는 서버에서 유형별로 그려 넘기고 섹션은 고른 탭 것만 마운트한다(인터뷰 데이터는 클라이언트 번들 밖) */}
       <ScrollReveal trackId="trend_cost" variant="fade">
         <TrendCostSection interviewBands={buildTypeInterviewBands()} />

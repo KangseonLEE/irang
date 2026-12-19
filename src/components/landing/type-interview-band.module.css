@@ -38,6 +38,11 @@
   animation: bandFadeIn 0.5s ease both;
 }
 
+/* 가로로 긴 인터뷰 영역에서는 농부의 머리가 잘리지 않도록 위쪽을 담는다. */
+.band[data-type-interviews="youth"] .bg {
+  object-position: center 20%;
+}
+
 /* 스크림 — 밝은 하늘·과수원 위 흰 글씨 4.5:1 이상. 모바일은 글자가 전폭이라 균일하게,
    1024+ 는 제목·인용이 있는 왼쪽을 더 진하게(오른쪽 사람 목록은 자체 어두운 바탕이 있다). 장식 요소 */
 .scrim {

@@ -105,7 +105,7 @@ interface HeroSearchHubProps {
 
 /**
  * 장면 = 정착 유형 하나. 단어·배경·카드가 같은 id 로 묶인다.
- * 배경은 유형에 맞는 수채화(hero-youth 는 10/1 codex 생성, 나머지는 9/28 히어로 4장 재배치).
+ * 배경은 아래의 유형별 인터뷰 띠와 공유한다.
  */
 const SCENES = [
   { id: "guinong", word: "귀농", image: SETTLEMENT_SCENE_IMAGE.farming },
