@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useMemo, useCallback, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useMemo, useCallback, type ReactNode } from "react";
 import { MapPin } from "lucide-react";
 import { IrangSearch as Search } from "@/components/ui/irang-search";
 import { Icon } from "@/components/ui/icon";
@@ -170,7 +170,8 @@ export function PaginatedListModal<
     setPage((p) => p + 1);
   }, [items.length]);
 
-  useEffect(() => {
+  // 버튼이 보이기 전에 이전 응답의 포커스 처리를 끝낸다. 늦게 실행하면 빠른 클릭이 남긴 다음 요청의 위치까지 지워진다.
+  useLayoutEffect(() => {
     if (loading || pendingFocusRef.current === null) return;
     const from = pendingFocusRef.current;
     pendingFocusRef.current = null;
