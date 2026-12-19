@@ -13,7 +13,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { SIGUNGUS } from "@/lib/data/sigungus";
 import { GUS } from "@/lib/data/gus";
 import { getSgisComposite } from "@/lib/data/region-composites";
-import { fetchCompositePopulationTrend } from "@/lib/api/sgis";
+import { fetchCompositePopulation, fetchFromSGIS } from "@/lib/api/sgis";
 import { SGIS_POPULATION_YEAR } from "@/lib/data/population-year";
 import { getClientIp } from "@/lib/client-ip";
 
@@ -51,8 +51,6 @@ interface TrendItem {
 
 const AUTH_URL =
   "https://sgisapi.mods.go.kr/OpenAPI3/auth/authentication.json";
-const STATS_URL =
-  "https://sgisapi.mods.go.kr/OpenAPI3/stats/population.json";
 
 /**
  * 통계 데이터 최신 연도 — 카드·정적 추이와 같은 해 (lib/data/population-year).
@@ -110,45 +108,18 @@ async function getAccessToken(): Promise<string | null> {
 async function fetchYearData(
   accessToken: string,
   regionCode: string,
-  year: number
+  year: number,
+  attempt: "first" | "retry" = "first",
 ): Promise<TrendItem | null> {
-  const url = new URL(STATS_URL);
-  url.searchParams.set("accessToken", accessToken);
-  url.searchParams.set("adm_cd", regionCode);
-  url.searchParams.set("year", String(year));
-
-  try {
-    const res = await fetch(url.toString(), {
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!res.ok) return null;
-
-    const json = await res.json();
-    // SGIS 에러 응답
-    if (json.errCd && json.errCd !== 0 && json.errCd !== "0") return null;
-
-    const item = Array.isArray(json.result) ? json.result[0] : json.result;
-    if (!item) return null;
-
-    const population = parseInt(item.tot_ppltn, 10) || 0;
-    const householdCount = parseInt(item.tot_family, 10) || 0;
-
-    // 고령화율(65+/전체) 계산:
-    // SGIS는 직접 제공하지 않으므로 노인부양비 + 유소년부양비로 역산
-    // oldage_suprt_per = (65+) / (15~64) × 100
-    // juv_suprt_per = (0~14) / (15~64) × 100
-    // → agingRate = oldage / (100 + oldage + juv) × 100
-    const oldageDep = parseFloat(item.oldage_suprt_per) || 0;
-    const juvDep = parseFloat(item.juv_suprt_per) || 0;
-    const agingRate =
-      oldageDep + juvDep > 0
-        ? Math.round((oldageDep / (100 + oldageDep + juvDep)) * 1000) / 10
-        : 0;
-
-    return { year, population, householdCount, agingRate };
-  } catch {
-    return null;
+  let data = await fetchFromSGIS(accessToken, regionCode, year, { signal: AbortSignal.timeout(10_000) });
+  // 신설 구도 먼저 같은 코드로 재시도한다. 그래도 못 받은 해에만 개편 전 행정동을 합산한다.
+  if (!data && attempt === "retry") {
+    const composite = getSgisComposite(regionCode);
+    if (composite) data = await fetchCompositePopulation(accessToken, composite, year);
   }
+  if (!data) return null;
+  const { population, householdCount, agingRate } = data;
+  return { year, population, householdCount, agingRate };
 }
 
 /**
@@ -161,7 +132,7 @@ async function fetchYears(accessToken: string, regionCode: string, years: readon
   let retried: (TrendItem | null)[] = [];
   if (missing.length > 0) {
     await new Promise((r) => setTimeout(r, 400));
-    retried = await Promise.all(missing.map((year) => fetchYearData(accessToken, regionCode, year)));
+    retried = await Promise.all(missing.map((year) => fetchYearData(accessToken, regionCode, year, "retry")));
   }
   return [...first, ...retried].filter((v): v is TrendItem => v !== null).sort((a, b) => a.year - b.year);
 }
@@ -211,18 +182,6 @@ export async function GET(request: NextRequest) {
     { length: yearsParam },
     (_, i) => startYear + i
   );
-
-  // 신설 구(인천 2026 개편 — SGIS 미등재): 해마다 옛 구·행정동 값을 더한다 (region-composites.ts)
-  if (getSgisComposite(sgisCode)) {
-    const composite = await fetchCompositePopulationTrend(sgisCode, years);
-    if (!composite) {
-      return NextResponse.json({ error: "Failed to authenticate with SGIS" }, { status: 502 });
-    }
-    return NextResponse.json(
-      { data: composite.sort((a, b) => a.year - b.year) },
-      { headers: { "Cache-Control": trendCacheControl(composite.length, years.length) } },
-    );
-  }
 
   const accessToken = await getAccessToken();
   if (!accessToken) {

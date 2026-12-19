@@ -23,10 +23,7 @@ import {
 } from "@/lib/data/population-trend";
 import { sidoSigunguAverageByYear } from "@/lib/data/population-trend-average";
 import { getDimensionScores } from "@/lib/data/dimension-scores";
-import {
-  fetchGuMedicalFacilities,
-  fetchMedicalFacilities,
-} from "@/lib/api/hira";
+import { fetchGuMedicalFacilities } from "@/lib/api/hira";
 import {
   fetchSigunguSchoolCounts,
   fetchSchoolCounts,
@@ -70,57 +67,15 @@ export async function GuData({ province, sigungu, gu }: GuDataProps) {
   const guSchool =
     guSchoolResult.status === "fulfilled" ? guSchoolResult.value : null;
 
-  // -- Phase 2: 실패 시 시/도 폴백 --
-  const needsPopFallback = !guPop;
-  const needsMedicalFallback = !guMedical;
-  const needsSchoolFallback = !guSchool;
-
-  let sidoPop = null;
-  let sidoMedical = null;
-  let sidoSchool = null;
-
-  if (needsPopFallback || needsMedicalFallback || needsSchoolFallback) {
-    const fallbackPromises: Promise<unknown>[] = [];
-    const fallbackKeys: ("pop" | "medical" | "school")[] = [];
-
-    if (needsPopFallback) {
-      fallbackPromises.push(fetchPopulationData([province.sgisCode]));
-      fallbackKeys.push("pop");
-    }
-    if (needsMedicalFallback) {
-      fallbackPromises.push(fetchMedicalFacilities([province.hiraSidoCd]));
-      fallbackKeys.push("medical");
-    }
-    if (needsSchoolFallback) {
-      fallbackPromises.push(fetchSchoolCounts([province.eduCode]));
-      fallbackKeys.push("school");
-    }
-
-    const fallbackResults = await Promise.allSettled(fallbackPromises);
-
-    for (let i = 0; i < fallbackResults.length; i++) {
-      const result = fallbackResults[i];
-      if (result.status !== "fulfilled") continue;
-
-      const key = fallbackKeys[i];
-      const value = result.value;
-      const first = Array.isArray(value) ? value[0] ?? null : value;
-
-      if (key === "pop") sidoPop = first;
-      else if (key === "medical") sidoMedical = first;
-      else if (key === "school") sidoSchool = first;
-    }
-  }
-
-  // -- 최종 데이터 --
-  const population = guPop ?? sidoPop;
-  const isPopulationFallback = !guPop && !!sidoPop;
-
-  const medical = guMedical ?? sidoMedical;
-  const isMedicalFallback = !guMedical && !!sidoMedical;
-
-  const school = guSchool ?? sidoSchool;
-  const isSchoolFallback = !guSchool && !!sidoSchool;
+  // 인구·학교만 시·도 대체값을 허용한다. 의료기관은 해당 지역 목록에서 다시 조회한다.
+  const [popFallback, schoolFallback] = await Promise.allSettled([
+    !guPop ? fetchPopulationData([province.sgisCode]) : null,
+    !guSchool ? fetchSchoolCounts([province.eduCode]) : null,
+  ]);
+  const population = guPop ?? (popFallback.status === "fulfilled" ? popFallback.value?.[0] : null) ?? null;
+  const school = guSchool ?? (schoolFallback.status === "fulfilled" ? schoolFallback.value?.[0] : null) ?? null;
+  const isPopulationFallback = !guPop && !!population;
+  const isSchoolFallback = !guSchool && !!school;
 
   const climateData =
     climateResult.status === "fulfilled" ? climateResult.value : [];
@@ -133,7 +88,7 @@ export async function GuData({ province, sigungu, gu }: GuDataProps) {
   const returnFarm =
     returnFarmResult.status === "fulfilled" ? returnFarmResult.value : null;
 
-  const hasFallback = isPopulationFallback || isMedicalFallback || isSchoolFallback;
+  const hasFallback = isPopulationFallback || isSchoolFallback;
 
   // 농가 데이터 + 시도 평균 비교 — 2025 농림어업총조사 구 단위 값. 2026-02 신설된 화성 4구는 조사 기준일(2025-12-01)
   // 경계라 표에 없어, 시 전체 값을 범위를 밝혀(카드 '화성시 농가') 보여 준다 — 귀농·귀촌 카드와 같은 방식 (10/8)
@@ -168,14 +123,14 @@ export async function GuData({ province, sigungu, gu }: GuDataProps) {
 
   return (
     <SigunguStats
+      key={gu.sgisCode}
       provinceShortName={province.shortName}
       provinceName={province.name}
       sigunguName={gu.name}
       area={gu.area}
       population={population}
       isPopulationFallback={isPopulationFallback}
-      medical={medical}
-      isMedicalFallback={isMedicalFallback}
+      medical={guMedical}
       school={school}
       isSchoolFallback={isSchoolFallback}
       climate={

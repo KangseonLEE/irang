@@ -115,7 +115,8 @@ async function fetchHiraTotal(sidoCd: string, sgguCd?: string): Promise<number |
     if (totalCount == null) {
       throw new Error("totalCount not found in response");
     }
-    return Number(totalCount);
+    const count = Number(totalCount);
+    return Number.isSafeInteger(count) && count >= 0 ? count : null;
   } catch (error) {
     console.error(
       `Failed to fetch medical facility count for ${sidoCd}${sgguCd ? `/${sgguCd}` : ""}:`,
@@ -199,7 +200,7 @@ async function fetchSigunguMedicalCount(
 ): Promise<MedicalFacilityData | null> {
   const total = await fetchHiraTotal(sidoCd, sgguCd);
   // 시·군·구(구 포함)는 보건소가 있어 0 곳일 수 없다 — 심평원이 간헐적으로 resultCode 00 + totalCount 0 을 주면
-  // 그 0 이 하루 캐시(ISR)로 굳는다(11/2 안양 만안구 '0개' 22시간, #197). 0 은 실패로 보고 상위 대체값으로 넘긴다(T17)
+  // 그 0 이 하루 캐시(ISR)로 굳는다(11/2 안양 만안구 '0개' 22시간, #197). 목록에서 다시 확인한다.
   if (total === null || total === 0) return null;
   return {
     sidoCd: `${sidoCd}_${sgguCd}`,
@@ -211,7 +212,7 @@ async function fetchSigunguMedicalCount(
 /**
  * 시군구 단위 의료기관 수 조회.
  * 구 분할 시(성남시 등)는 각 구의 totalCount를 합산한다.
- * API 실패 시 null을 반환 (상위 시/도 데이터로 폴백 처리는 호출자가 담당).
+ * API 실패 시 null을 반환하고 지역 목록에서 다시 확인한다.
  */
 export async function fetchSigunguMedicalFacilities(
   sidoCd: string,

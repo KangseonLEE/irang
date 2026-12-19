@@ -5,8 +5,7 @@
  *   근거(10/6 QA·10/7 확인): 옛 중구청 누리집 종료 안내("영종구와 제물포구로 분구", 2026.7.1. 09:00),
  *   옛 동구청 주소 → 제물포구청, 옛 서구청 주소 → 서해구청, 검단구청은 별도 누리집.
  *   10/7 A안: 옛 3개 구 대신 신설 4개 구를 우리 지역 단위로 두었다(sigungus.ts). 심평원(220009~220012)·
- *   교육부 학교 주소는 이미 새 구 기준이라 그대로 세고, SGIS 에는 새 구가 아직 없어 인구는 행정동을 더한다
- *   (region-composites.ts). 옛 주소는 MOVED_REGION_PATHS 로 옮긴다.
+ *   교육부 학교 주소·SGIS 인구는 새 구 기준으로 센다. 옛 주소는 MOVED_REGION_PATHS 로 옮긴다.
  *
  * 2023-07-01 군위군 대구 편입: 10/7 A안으로 경북 → 대구 아래로 옮겼다(/regions/daegu/gunwi).
  */
@@ -37,10 +36,8 @@ export interface RegionReorganization {
   formerNames?: string[];
 }
 
-// 통계청 인구 자료(SGIS)에 새 구가 아직 없어 행정동 값을 더한다 — 그 사실만 밝힌다. 귀농·귀촌 통계는 원래 자치구
-// 단위로 나오지 않아(KOSIS 귀농어·귀촌인 통계는 시·군만) 새 구라서 없는 게 아니다
-// 연도는 인구 조회 연도(lib/data/population-year)와 같게 — 따로 두면 해가 바뀌는 날 문장과 값이 어긋난다 (10/7 QA·10/12)
-const NEW_DISTRICT_DETAIL = `인구는 통계청 ${SGIS_POPULATION_YEAR}년 행정동 통계를 새 구에 속한 동별로 더한 값이에요.`;
+// SGIS 신설 구 직접 조회와 개편 전 행정동 합산 모두에 쓰는 안내.
+const NEW_DISTRICT_DETAIL = `통계청 ${SGIS_POPULATION_YEAR}년 인구 통계를 지금의 구 경계에 맞춰 보여 드려요.`;
 
 /** 키 = sigungus.ts 의 시·군·구 id */
 export const REGION_REORGANIZATIONS: Readonly<Record<string, RegionReorganization>> = {
@@ -104,8 +101,7 @@ export function getRegionReorganization(sigunguId: string): RegionReorganization
 
 /**
  * 시 아래 신설 구 안내 (10/7) — 2026-02-01 화성시 만세·효행·병점·동탄구. 키 = gus.ts 의 구 id.
- * 화성시는 그대로 시·군·구 단위로 남아 시 화면엔 안내가 없고, 구 화면 상단에만 둔다. 통계청(SGIS)에 새 구가 아직 없어
- * 인구·농가는 행정동을 더한다(region-composites.ts) — 인천 신설 구와 같은 둘째 문장.
+ * 화성시는 그대로 시·군·구 단위로 남아 시 화면엔 안내가 없고, 구 화면 상단에만 둔다.
  * 근거: 「화성시 읍ㆍ면ㆍ동ㆍ리의 명칭 및 관할구역에 관한 조례」(제2494호) 부칙 시행일, 행정안전부 변경내역 알림(2026.2.1. 시행).
  */
 const HWASEONG_GU: RegionReorganization = {
@@ -129,7 +125,7 @@ export function getGuReorganization(guId: string): RegionReorganization | null {
 
 /**
  * 시·도 단위 개편 안내 (10/7) — 2026-07-01 광주광역시·전라남도 → 전남광주통합특별시.
- * 통계(통계청 2024 인구·2025 귀농 등)는 통합 전 기준으로 나오고 시·도 SSOT(PROVINCES)도 17개라 광주·전남을 나눠 둔다.
+ * SGIS 인구는 통합 코드 아래의 시·군·구를 이전 경계로 나눠 집계한다.
  * 심평원은 이미 통합 코드(360000) 아래로 옮겨 hira.ts 가 광주 5구와 전남을 갈라 센다.
  * 시·도 화면(공통 안내 자리)과 그 아래 시·군·구 화면 상단에 같은 문장을 둔다 — 상단 안내엔 밖으로 나가는 링크를 두지 않는다(9/28).
  * 근거: 위키백과 '전남광주통합특별시'·뉴스(2026-06-28 '대한민국 최초 광역통합'), 정부24 소관기관 표기 '전남광주통합특별시'.
@@ -147,7 +143,7 @@ interface SidoReorganization {
 const GWANGJU_JEONNAM: SidoReorganization = {
   effectiveDate: "2026-07-01",
   summary: "2026년 7월 1일 광주광역시와 전라남도가 합쳐져 전남광주통합특별시가 출범했어요.",
-  detail: "통계 자료는 아직 통합 전 기준으로 나와 광주와 전남을 나눠 보여 드려요.",
+  detail: "지역별 통계를 비교할 수 있도록 통합 전 기준으로 광주와 전남을 나눠 보여 드려요.",
   newNames: ["전남광주통합특별시", "전남광주특별시", "전남광주"],
 };
 /** 키 = regions.ts 의 시·도 id */

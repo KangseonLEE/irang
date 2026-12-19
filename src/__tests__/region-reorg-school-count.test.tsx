@@ -198,18 +198,18 @@ describe("행정구역 개편 SSOT — region-reorganizations (A안)", () => {
   it("상단 안내 문장 — 서술체, 밖으로 나가는 주소 없음, 자료 기준을 밝힌다", () => {
     const text = reorgNoticeText(REGION_REORGANIZATIONS.yeongjong, "영종구");
     expect(text).toContain("영종구가 됐어요");
-    expect(text).toContain(`${SGIS_POPULATION_YEAR}년 행정동 통계`);
+    expect(text).toContain(`${SGIS_POPULATION_YEAR}년 인구 통계를 지금의 구 경계`);
     expect(text).not.toMatch(/합니다|https?:|확인할 수 없어요/);
   });
 
-  it("화성 신설 4개 구 안내 (10/7) — 키는 화성의 구, 시행일·행정동 합 기준을 밝힌다", () => {
+  it("화성 신설 4개 구 안내 — 키는 화성의 구, 시행일과 인구 집계 기준을 밝힌다", () => {
     const ids = Object.keys(GU_REORGANIZATIONS).sort();
     expect(ids).toEqual(["byeongjeom-gu", "dongtan-gu", "hyohaeng-gu", "manse-gu"]);
     for (const id of ids) expect(GUS.find((g) => g.id === id)?.parentSigunguId, id).toBe("hwaseong");
     expect(getGuReorganization("jangan-gu")).toBeNull();
     const text = reorgNoticeText(GU_REORGANIZATIONS["manse-gu"], "만세구");
     expect(text).toContain("2026년 2월 1일 화성시에 만세구·효행구·병점구·동탄구가 생겼어요");
-    expect(text).toContain(`${SGIS_POPULATION_YEAR}년 행정동 통계`);
+    expect(text).toContain(`${SGIS_POPULATION_YEAR}년 인구 통계를 지금의 구 경계`);
     expect(text).not.toMatch(/합니다|https?:/);
   });
 
@@ -251,7 +251,7 @@ describe("SigunguStats — 원천만 바뀐 구는 '확인 불가' + 새 구청 
     admCode: "23010",
   };
 
-  it("의료기관·학교 카드가 '0개'가 아니라 '확인 불가'로 보이고, 누르면 새 구청 링크가 열린다", () => {
+  function stubModalBrowser() {
     // 공용 Modal 이 높이 계산에 matchMedia 를 쓴다 — jsdom 에는 없다
     vi.stubGlobal("matchMedia", (query: string) => ({
       matches: false,
@@ -263,6 +263,42 @@ describe("SigunguStats — 원천만 바뀐 구는 '확인 불가' + 새 구청 
       removeEventListener: () => {},
       dispatchEvent: () => false,
     }));
+  }
+
+  it("여수 의료기관 조회 실패 뒤 목록을 다시 받으면 시·도 합계 대신 여수의 전체 건수를 쓴다", async () => {
+    stubModalBrowser();
+    const fetchList = vi.fn()
+      .mockResolvedValueOnce(new Response(null, { status: 502 }))
+      .mockResolvedValueOnce(Response.json({
+        items: [{ name: "여수병원", type: "병원", address: "전남 여수시" }],
+        totalCount: 361,
+      }));
+    vi.stubGlobal("fetch", fetchList);
+    render(
+      <SigunguStats
+        {...base}
+        provinceShortName="전남"
+        sigunguName="여수시"
+        sgisCode="36020"
+        hiraSidoCd="360000"
+        hiraSgguCd="360500"
+        medical={{ totalCount: 2613 }}
+        isMedicalFallback
+      />,
+    );
+    const card = screen.getByRole("button", { name: /의료기관/ });
+    expect(card).not.toHaveTextContent("2,613");
+    fireEvent.click(card);
+    expect(screen.getByRole("dialog")).not.toHaveTextContent("2,613");
+    fireEvent.click(await screen.findByRole("button", { name: "다시 시도" }));
+    await screen.findByText("여수병원");
+    expect(fetchList).toHaveBeenLastCalledWith("/api/medical-list?sgguCd=360500&sidoCd=360000&page=1");
+    expect(screen.getByRole("dialog")).toHaveTextContent("여수시 지역에 등록된 의료기관 총 361개");
+    expect(card).toHaveTextContent("361개");
+  });
+
+  it("의료기관·학교 카드가 '0개'가 아니라 '확인 불가'로 보이고, 누르면 새 구청 링크가 열린다", () => {
+    stubModalBrowser();
     // 지금은 데이터에 '확인 불가' 지역이 없다 — 10/7 B안 당시의 모양으로 장치만 시험한다
     const unavailable: RegionReorganization = {
       effectiveDate: "2026-07-01",

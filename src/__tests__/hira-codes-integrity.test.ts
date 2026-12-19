@@ -210,6 +210,17 @@ describe("코드표 — 심평원 응답 지역명으로 확인한 값 (10/7)", 
 describe("/api/medical-list — 조회 단위 이어 붙이기", () => {
   const req = (q: string) => new NextRequest(`http://localhost/api/medical-list?${q}`, { headers: { "x-forwarded-for": `10.0.0.${Math.floor(Math.random() * 250)}` } });
 
+  it("여수시가 일시적으로 0건이면 빈 목록을 캐시하지 않고 재조회할 수 있다", async () => {
+    const query = "sidoCd=360000&sgguCd=360500&page=1";
+    stubHira({ "360000/360500": 0 });
+    const failed = await medicalList(req(query));
+    expect(failed.status).toBe(502);
+    expect(failed.headers.get("Cache-Control")).toBe("no-store");
+    stubHira({ "360000/360500": 361, "360000/": 2613 });
+    const recovered = await medicalList(req(query));
+    expect((await recovered.json()).totalCount).toBe(361);
+  });
+
   it("광주 시·도 목록은 광주 5구만 이어 붙여 전체 건수·30건씩", async () => {
     const counts: Record<string, number> = { "360000/": 9999 };
     GWANGJU.forEach((c) => (counts[`360000/${c}`] = 20));

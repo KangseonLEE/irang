@@ -258,7 +258,7 @@ type SgisJson<T> = { errCd?: number | string; errMsg?: string; result?: T };
 /** 앱(lib/api/sgis.ts)과 같은 연도 — 통계는 1~2년 늦게 나온다 */
 // 앱이 보여 주는 해(lib/data/population-year — 정적 추이 마지막 해). 연도 선택만 앱을 따르고 값은 원천에서 직접
 const SGIS_YEAR = SGIS_POPULATION_YEAR;
-const SGIS_BASE = "https://sgisapi.kostat.go.kr/OpenAPI3";
+const SGIS_BASE = "https://sgisapi.mods.go.kr/OpenAPI3";
 let sgisAccess: string | null | undefined;
 /** 인구 대조를 건너뛴 이유(키 없음·인증 실패) — null 이면 대조함 */
 let sgisSkip: string | null = null;
@@ -485,15 +485,36 @@ async function buildExpected() {
     );
   }
 
-  // 인구 — SGIS 키가 없으면 건너뛴다(요약에 이유). 신설 구는 행정동 합 + 네 구 합 = 옛 구 합
+  // 인구 — SGIS 키가 없으면 건너뛴다(요약에 이유). 개편 전 원천에만 행정동 합산을 적용한다.
   const popIssues: string[] = [];
   const token = await sgisToken();
   if (token) {
+    let mergedRows: SgisRow[] | undefined;
     for (const p of provinces) {
-      sido[p.id].population = await sgisTotal(token, p.sgisCode);
-      const rows = await sgisRows(token, p.sgisCode);
+      let rows: SgisRow[];
+      if (p.id === "gwangju" || p.id === "jeonnam") {
+        // 서비스의 분리 함수를 거치지 않고 통합 전체 인구와 27개 시·군·구 원표를 독립 대조한다.
+        if (!mergedRows) {
+          mergedRows = await sgisRows(token, "12");
+          const total = await sgisTotal(token, "12");
+          if (new Set(mergedRows.map((r) => r.adm_cd)).size !== 27 ||
+              new Set(mergedRows.map((r) => r.adm_nm)).size !== 27 ||
+              mergedRows.length !== 27 || popOf(mergedRows) !== total) {
+            throw new Error(`전남광주 SGIS ${SGIS_YEAR} 시·군·구 27곳 또는 통합 인구 ${total} 대조 실패`);
+          }
+        }
+        rows = SIGUNGUS.filter((s) => s.sidoId === p.id).map((s) => {
+          const row = mergedRows!.find((r) => r.adm_nm === s.name);
+          if (!row || !(Number(row.tot_ppltn) > 0)) throw new Error(`전남광주 SGIS ${s.name} 인구 없음`);
+          return { ...row, adm_cd: s.sgisCode };
+        });
+        sido[p.id].population = popOf(rows);
+      } else {
+        sido[p.id].population = await sgisTotal(token, p.sgisCode);
+        rows = await sgisRows(token, p.sgisCode);
+      }
       const byCode = new Map(rows.map((r) => [r.adm_cd, r]));
-      const composites = compositesInProvince(p.sgisCode);
+      const composites = compositesInProvince(p.sgisCode).filter((c) => !byCode.has(c.sgisCode));
       const dongRowsByGu = new Map<string, SgisRow[]>();
       for (const g of splitGuOf(composites)) dongRowsByGu.set(g, await sgisRows(token, g));
       // 경계 조정 집계구 이동(백석동 일대 서해 → 검단, 10/8) — 그 행정동은 집계구 단위로 받는다
@@ -508,8 +529,10 @@ async function buildExpected() {
       }
       for (const sg of SIGUNGUS.filter((s) => s.sidoId === p.id)) {
         const key = `${p.id}/${sg.id}`;
-        const composite = getSgisComposite(sg.sgisCode);
-        const cityGu = INTEGRATED_CITY_GU_CODES[sg.sgisCode];
+        const composite = composites.find((c) => c.sgisCode === sg.sgisCode);
+        const cityGu = sg.id === "hwaseong" && !byCode.has(sg.sgisCode)
+          ? GUS.filter((g) => g.parentSigunguId === sg.id).map((g) => g.sgisCode)
+          : INTEGRATED_CITY_GU_CODES[sg.sgisCode];
         const parts = composite
           ? compositePopulationRows(composite, rows, dongRowsByGu, oaRowsByDong)
           : cityGu
@@ -525,7 +548,7 @@ async function buildExpected() {
       for (const g of GUS.filter((x) => x.sidoId === p.id)) {
         const key = `${p.id}/${g.parentSigunguId}/${g.id}`;
         // 시 아래 신설 구(화성 2026 — SGIS 미등재)는 시의 행정동을 정의대로 더한다
-        const composite = getSgisComposite(g.sgisCode);
+        const composite = byCode.has(g.sgisCode) ? null : getSgisComposite(g.sgisCode);
         if (composite?.split && !dongRowsByGu.has(composite.split.gu)) dongRowsByGu.set(composite.split.gu, await sgisRows(token, composite.split.gu));
         const parts = composite ? compositePopulationRows(composite, rows, dongRowsByGu, oaRowsByDong) : byCode.has(g.sgisCode) ? [byCode.get(g.sgisCode)!] : null;
         if (parts) gu[key].population = popOf(parts);

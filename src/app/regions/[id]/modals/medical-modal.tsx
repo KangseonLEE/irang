@@ -17,7 +17,8 @@ interface MedicalItem {
 
 interface MedicalModalProps {
   provinceShortName: string;
-  totalCount: number;
+  totalCount: number | null;
+  onTotalCount?: (count: number) => void;
   hiraSidoCd: string;
   sgguCd?: string;
   /** 시 아래 구 상세 — 구 코드 하나만(시 대표 코드와 같아도 시 전체로 넓히지 않음, 10/7) */
@@ -39,6 +40,7 @@ const TYPE_FILTERS: readonly FilterOption[] = [
 export function MedicalModal({
   provinceShortName,
   totalCount,
+  onTotalCount,
   hiraSidoCd,
   sgguCd,
   single = false,
@@ -71,6 +73,7 @@ export function MedicalModal({
     <PaginatedListModal<MedicalItem>
       provinceShortName={provinceShortName}
       totalCount={totalCount}
+      onTotalCount={onTotalCount}
       endpoint="/api/medical-list"
       params={params}
       filters={TYPE_FILTERS}

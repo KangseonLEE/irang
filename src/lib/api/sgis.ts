@@ -28,6 +28,7 @@ import {
   POPULATION_TREND_YEARS,
 } from "@/lib/data/population-trend";
 import { SGIS_POPULATION_YEAR } from "@/lib/data/population-year";
+import { HWASEONG_GU_CODES, isGwangjuJeonnam, splitGwangjuJeonnamRows } from "@/lib/data/sgis-population";
 import { FETCH_TIMEOUT } from "./_build-phase";
 
 /**
@@ -135,60 +136,35 @@ interface SGISPopulationResult {
   juv_suprt_per?: string;    // 유소년부양비: (0~14) / (15~64) × 100
 }
 
-/**
- * SGIS API로 특정 지역(시도/시군구)의 인구 데이터를 조회한다.
- * admCd에 코드(2자리 시도 or 5자리 시군구)를 넣어 조회.
- */
-async function fetchFromSGIS(
+/** 카드와 연도별 추이가 같은 지역 단위로 원천을 조회한다. */
+export async function fetchFromSGIS(
   accessToken: string,
   regionCode: string,
-  year: number
+  year: number,
+  options: RequestInit = { next: { revalidate: 86400 }, signal: AbortSignal.timeout(FETCH_TIMEOUT) },
 ): Promise<PopulationData | null> {
+  const province = regionCode.slice(0, 2);
+  if (isGwangjuJeonnam(province)) {
+    const rows = await fetchPopulationRows(accessToken, province, year, options);
+    if (!rows) return null;
+    if (regionCode === province) {
+      return sumPopulationRows(rows, regionCode, province === "24" ? "광주광역시" : "전라남도");
+    }
+    const row = rows.find((r) => r.adm_cd === regionCode);
+    return row ? sumPopulationRows([row], regionCode, row.adm_nm) : null;
+  }
+
   const url = new URL(POPULATION_URL);
   url.searchParams.set("accessToken", accessToken);
   url.searchParams.set("adm_cd", regionCode);
   url.searchParams.set("year", String(year));
-
   try {
-    const res = await fetch(url.toString(), { next: { revalidate: 86400 }, signal: AbortSignal.timeout(FETCH_TIMEOUT) });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
+    const res = await fetch(url.toString(), options);
+    if (!res.ok) return null;
     const json = await res.json();
-
-    if (json.errCd !== 0 && json.errCd !== "0") {
-      throw new Error(`SGIS stats error: ${json.errMsg || json.errCd}`);
-    }
-
-    const result = json.result;
-    if (!result || (Array.isArray(result) && result.length === 0)) {
-      throw new Error("No result from SGIS");
-    }
-
-    // SGIS 응답 구조에 따라 파싱
-    const item: SGISPopulationResult = Array.isArray(result) ? result[0] : result;
-
-    const population = parseInt(item.tot_ppltn, 10) || 0;
-    const household = parseInt(item.tot_family, 10) || 0;
-
-    // 고령화율(65+/전체) 계산:
-    // SGIS population.json은 직접 제공하지 않으므로 부양비로 역산
-    // oldage_suprt_per = (65+) / (15~64) × 100
-    // juv_suprt_per = (0~14) / (15~64) × 100
-    // → agingRate = oldage / (100 + oldage + juv) × 100
-    const oldageDep = parseFloat(item.oldage_suprt_per || "0");
-    const juvDep = parseFloat(item.juv_suprt_per || "0");
-    const agingRate =
-      oldageDep + juvDep > 0
-        ? Math.round((oldageDep / (100 + oldageDep + juvDep)) * 1000) / 10
-        : 0;
-
-    return {
-      regionCode,
-      regionName: item.adm_nm || "",
-      population,
-      householdCount: household,
-      agingRate,
-    };
+    if (json.errCd != null && String(json.errCd) !== "0") return null;
+    const item = Array.isArray(json.result) ? json.result[0] : json.result;
+    return item ? sumPopulationRows([item], regionCode, item.adm_nm ?? "") : null;
   } catch {
     return null;
   }
@@ -212,18 +188,17 @@ export async function fetchSigunguPopulationData(
   // 토큰 발급 실패 → 정적 폴백 즉시 반환 (시도 폴백 안 거침)
   if (!accessToken) return getSigunguStaticPop(sgisCode);
 
-  // 신설 구(인천 2026 개편 — SGIS 미등재): 옛 구·행정동 값을 더한다. 더할 수 없으면 같은 코드로 직접
-  // (SGIS 가 새 구를 싣는 해부터는 직접 조회가 답한다), 그것도 없으면 정적 값
+  // 신설 구가 원천에 등재된 해에는 해당 구를 직접 조회한다.
   const composite = getSgisComposite(sgisCode);
   if (composite) {
     const result =
-      (await fetchCompositePopulation(accessToken, composite, year)) ??
-      (await fetchFromSGIS(accessToken, sgisCode, year));
+      (await fetchFromSGIS(accessToken, sgisCode, year)) ??
+      (await fetchCompositePopulation(accessToken, composite, year));
     return result ?? getSigunguStaticPop(sgisCode);
   }
 
   // 구 분할 시: 상위 시/도에서 low_search=1로 구 데이터를 받아 합산
-  const guCodes = GU_CODES_MAP[sgisCode];
+  const guCodes = sgisCode === "31240" ? HWASEONG_GU_CODES : GU_CODES_MAP[sgisCode];
   if (guCodes) {
     const result = await fetchMultiGuPopulation(accessToken, sgisCode, guCodes, year);
     return result ?? getSigunguStaticPop(sgisCode);
@@ -241,15 +216,16 @@ async function fetchPopulationRows(
   accessToken: string,
   admCd: string,
   year: number,
+  options: RequestInit = { next: { revalidate: 86400 }, signal: AbortSignal.timeout(FETCH_TIMEOUT) },
 ): Promise<SGISPopulationResult[] | null> {
   const url = new URL(POPULATION_URL);
   url.searchParams.set("accessToken", accessToken);
-  url.searchParams.set("adm_cd", admCd);
+  url.searchParams.set("adm_cd", isGwangjuJeonnam(admCd) ? "12" : admCd);
   url.searchParams.set("year", String(year));
   url.searchParams.set("low_search", "1");
 
   try {
-    const res = await fetch(url.toString(), { next: { revalidate: 86400 }, signal: AbortSignal.timeout(FETCH_TIMEOUT) });
+    const res = await fetch(url.toString(), options);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
     const json = await res.json();
@@ -258,7 +234,8 @@ async function fetchPopulationRows(
     }
 
     const results = json.result as SGISPopulationResult[] | undefined;
-    return Array.isArray(results) && results.length > 0 ? results : null;
+    if (!Array.isArray(results) || !results.length) return null;
+    return isGwangjuJeonnam(admCd) ? splitGwangjuJeonnamRows(results, admCd) : results;
   } catch {
     return null;
   }
@@ -311,12 +288,22 @@ async function fetchMultiGuPopulation(
 ): Promise<PopulationData | null> {
   const results = await fetchPopulationRows(accessToken, cityCode.substring(0, 2), year); // "31020" → "31"
   if (!results) return null;
+  return sumCityPopulation(results, cityCode, guCodes);
+}
+
+function sumCityPopulation(
+  results: SGISPopulationResult[],
+  cityCode: string,
+  guCodes: string[],
+): PopulationData | null {
+  const city = results.find((r) => r.adm_cd === cityCode);
+  if (city) return sumPopulationRows([city], cityCode, city.adm_nm);
 
   const guSet = new Set(guCodes);
   const matched = results.filter((r) => guSet.has(r.adm_cd));
-  if (matched.length !== guSet.size) return null;
-
-  // 시 이름 추출: "성남시 수정구" → "성남시"
+  if (!matched.length || matched.length !== guSet.size || new Set(matched.map((r) => r.adm_cd)).size !== guSet.size) {
+    return null;
+  }
   const cityName = matched[0].adm_nm?.split(" ")[0] || "";
   return sumPopulationRows(matched, cityCode, cityName);
 }
@@ -325,7 +312,7 @@ async function fetchMultiGuPopulation(
  * 신설 구(SGIS 미등재)의 인구 — 통째로 들어온 옛 구 + 나뉜 옛 구의 해당 행정동을 더하고, 경계 조정으로 옮겨 간
  * 집계구(서해 → 검단, 10/8)를 반영한다. 필요한 행이 하나라도 없으면 null (region-composites.ts).
  */
-async function fetchCompositePopulation(
+export async function fetchCompositePopulation(
   accessToken: string,
   composite: SgisComposite,
   year: number,
@@ -345,31 +332,6 @@ async function fetchCompositePopulation(
   const rows = compositePopulationRows(composite, guRows, dongRowsByGu, oaRowsByDong);
   if (!rows) return null;
   return sumPopulationRows(rows, composite.sgisCode, composite.name);
-}
-
-/**
- * 신설 구의 연도별 인구 (/api/population-trend 용) — SGIS 는 지난 연도도 지금의 행정동 코드로
- * 돌려줘 같은 묶음으로 더할 수 있다. 합을 못 낸 해는 뺀다. 신설 구가 아니거나 인증 실패면 null.
- */
-export async function fetchCompositePopulationTrend(
-  sgisCode: string,
-  years: readonly number[],
-): Promise<{ year: number; population: number; householdCount: number; agingRate: number }[] | null> {
-  const composite = getSgisComposite(sgisCode);
-  if (!composite) return null;
-  const accessToken = await getAccessToken();
-  if (!accessToken) return null;
-  const perYear = await Promise.all(
-    years.map(async (year) => {
-      const data =
-        (await fetchCompositePopulation(accessToken, composite, year)) ??
-        (await fetchFromSGIS(accessToken, sgisCode, year));
-      return data
-        ? { year, population: data.population, householdCount: data.householdCount, agingRate: data.agingRate }
-        : null;
-    }),
-  );
-  return perYear.filter((p): p is NonNullable<typeof p> => p !== null);
 }
 
 /**
@@ -402,50 +364,25 @@ export async function fetchSubRegionPopulations(
   const accessToken = await getAccessToken();
   if (!accessToken) return fallbackMap;
 
-  const url = new URL(POPULATION_URL);
-  url.searchParams.set("accessToken", accessToken);
-  url.searchParams.set("adm_cd", provinceSgisCode);
-  url.searchParams.set("year", String(year));
-  url.searchParams.set("low_search", "1"); // 하위 행정구역 일괄 조회
-
   try {
-    const res = await fetch(url.toString(), { next: { revalidate: 86400 }, signal: AbortSignal.timeout(FETCH_TIMEOUT) });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
-    const json = await res.json();
-    if (json.errCd !== 0 && json.errCd !== "0") {
-      throw new Error(`SGIS sub-region error: ${json.errMsg || json.errCd}`);
-    }
-
-    const results = json.result;
-    if (!results || !Array.isArray(results)) return fallbackMap;
+    const results = await fetchPopulationRows(accessToken, provinceSgisCode, year);
+    if (!results) return fallbackMap;
 
     // SGIS 응답을 fallbackMap 위에 덮어씌움 — 최신 데이터 우선, 누락 항목은 폴백 유지
     const map: Record<string, PopulationData> = { ...fallbackMap };
-    for (const item of results as SGISPopulationResult[]) {
-      const population = parseInt(item.tot_ppltn, 10) || 0;
-      const household = parseInt(item.tot_family, 10) || 0;
-
-      // 고령화율 역산: oldage / (100 + oldage + juv) × 100
-      const oldageDep = parseFloat(item.oldage_suprt_per || "0");
-      const juvDep = parseFloat(item.juv_suprt_per || "0");
-      const agingRate =
-        oldageDep + juvDep > 0
-          ? Math.round((oldageDep / (100 + oldageDep + juvDep)) * 1000) / 10
-          : 0;
-
-      map[item.adm_cd] = {
-        regionCode: item.adm_cd,
-        regionName: item.adm_nm || "",
-        population,
-        householdCount: household,
-        agingRate,
-      };
+    for (const item of results) {
+      map[item.adm_cd] = sumPopulationRows([item], item.adm_cd, item.adm_nm ?? "");
+    }
+    if (provinceSgisCode === "31") {
+      const hwaseong = sumCityPopulation(results, "31240", HWASEONG_GU_CODES);
+      if (hwaseong) map["31240"] = hwaseong;
     }
 
     // 신설 구(인천 2026 개편) — 나뉜 옛 구만 행정동으로, 경계 조정 집계구는 집계구로 한 번 더 받아 더한다.
     // 못 더하면 정적 값 유지
-    const composites = compositesInProvince(provinceSgisCode);
+    const composites = compositesInProvince(provinceSgisCode).filter(
+      (c) => !results.some((r) => r.adm_cd === c.sgisCode),
+    );
     if (composites.length > 0) {
       const splitGu = splitGuOf(composites);
       const oaDongs = oaDongsOf(composites);

@@ -117,7 +117,8 @@ async function fetchHiraBody(unit: HiraUnit, pageNo: number, numOfRows: number) 
     try {
       const res = await fetch(req.url, {
         signal: AbortSignal.timeout(HIRA_LIST_TIMEOUT_MS),
-        next: { revalidate: 86400 },
+        // 목록은 아래에서 검증한 성공 응답만 CDN에 저장한다. 오류 본문(HTTP 200)도 재시도할 수 있어야 한다.
+        ...(numOfRows === 1 ? { next: { revalidate: 86400 } } : { cache: "no-store" as const }),
         headers: req.headers,
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -234,6 +235,10 @@ export async function GET(request: NextRequest) {
       ...(extra.slice(Math.max(0, start - baseTotal), Math.max(0, start + PAGE_SIZE - baseTotal)) as Record<string, string>[]),
     ];
     const totalCount = baseTotal + extra.length;
+    // 심평원이 일시적으로 정상 코드와 0건을 함께 보내기도 한다. 지역 합계는 보건소를 포함한다.
+    if (!Number.isSafeInteger(totalCount) || totalCount <= 0) {
+      throw new Error("Invalid medical facility count");
+    }
 
     const items: MedicalItem[] = rawItems
       .map((item) => ({

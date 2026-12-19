@@ -17,8 +17,9 @@ export interface FilterOption {
 export interface PaginatedListModalProps<T> {
   /** 지역 요약 텍스트에 들어갈 이름 */
   provinceShortName: string;
-  /** 전체 건수 (서버에서 받은 totalCount) */
-  totalCount: number;
+  /** 같은 지역의 초기 건수. 목록을 받아야 알 수 있으면 null */
+  totalCount: number | null;
+  onTotalCount?: (count: number) => void;
   /** API endpoint (예: "/api/medical-list") */
   endpoint: string;
   /** API 쿼리 파라미터 (page 제외) */
@@ -69,7 +70,8 @@ export function PaginatedListModal<
   T extends { name: string; type: string; address: string },
 >({
   provinceShortName,
-  totalCount,
+  totalCount: initialTotal,
+  onTotalCount,
   endpoint,
   params,
   filters,
@@ -87,7 +89,9 @@ export function PaginatedListModal<
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [page, setPage] = useState(1);
-  const [hasMore, setHasMore] = useState(true);
+  const [listTotal, setListTotal] = useState<number | null>(null);
+  const totalCount = listTotal ?? initialTotal;
+  const hasMore = listTotal !== null && items.length < listTotal;
   /** "다시 시도" 횟수 — 같은 page 를 다시 요청하는 트리거 (10/16 QA1 🟡-2) */
   const [retryCount, setRetryCount] = useState(0);
 
@@ -120,12 +124,15 @@ export function PaginatedListModal<
         if (!res.ok) throw new Error("Failed");
         const json = await res.json();
         if (!cancelled) {
-          const newItems: T[] = json.items || [];
-          setItems((prev) => {
-            const next = page === 1 ? newItems : [...prev, ...newItems];
-            setHasMore(next.length < (json.totalCount || 0));
-            return next;
-          });
+          const count = typeof json.totalCount === "string" && /^\d+$/.test(json.totalCount)
+            ? Number(json.totalCount)
+            : json.totalCount;
+          if (!Array.isArray(json.items) || !Number.isSafeInteger(count) || count < 0) {
+            throw new Error("Invalid list response");
+          }
+          setItems((prev) => page === 1 ? json.items : [...prev, ...json.items]);
+          setListTotal(count);
+          onTotalCount?.(count);
         }
       } catch {
         if (!cancelled) setError(true);
@@ -138,7 +145,7 @@ export function PaginatedListModal<
     return () => {
       cancelled = true;
     };
-  }, [endpoint, paramString, page, retryCount]);
+  }, [endpoint, paramString, page, retryCount, onTotalCount]);
 
   // 심평원·교육부 첫 호출이 끊기면(502) 창을 닫았다 다시 열어야만 재요청됐다 — 같은 쪽을 다시 받는다
   // ── 포커스 유지 (10/16 QA2) ──
@@ -222,10 +229,12 @@ export function PaginatedListModal<
 
   return (
     <div className={s.modalContent}>
-      <p className={s.summary}>
-        {provinceShortName} 지역에 등록된 {itemLabel} 총{" "}
-        <strong>{totalCount.toLocaleString()}개</strong>
-      </p>
+      {totalCount !== null && (
+        <p className={s.summary}>
+          {provinceShortName} 지역에 등록된 {itemLabel} 총{" "}
+          <strong>{totalCount.toLocaleString("ko-KR")}개</strong>
+        </p>
+      )}
 
       {/* ── 검색 ── */}
       {!isInitialLoad && items.length > 0 && (
@@ -257,9 +266,9 @@ export function PaginatedListModal<
           <div className={s.loadingBanner}>
             <div className={s.spinner} />
             <p className={s.loadingBannerTitle}>
-              {itemLabel} {totalCount.toLocaleString()}건을 불러오고 있어요
+              {itemLabel} {totalCount === null ? "목록" : `${totalCount.toLocaleString("ko-KR")}건`}을 불러오고 있어요
             </p>
-            {totalCount > loadingThreshold && (
+            {totalCount !== null && totalCount > loadingThreshold && (
               <p className={s.loadingBannerDesc}>
                 데이터가 많아 조회에 시간이 걸릴 수 있어요
               </p>
