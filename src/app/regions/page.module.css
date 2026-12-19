@@ -423,7 +423,7 @@
 
 .rankingBannerDesc {
   font-size: 13px;
-  color: var(--muted-foreground);
+  color: var(--muted-foreground-strong);
   line-height: 1.5;
 }
 

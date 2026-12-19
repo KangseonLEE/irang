@@ -219,8 +219,8 @@ export default function MethodologyPage() {
                     key={label}
                     className={s.weightCell}
                     style={{
-                      background: `color-mix(in srgb, var(--primary) ${Math.round(v * 1.8)}%, transparent)`,
-                      color: v >= 30 ? "#fff" : "var(--foreground)",
+                      // 진한 칸도 어두운 글자로 읽히도록 지도와 같은 65% 상한을 둔다.
+                      background: `color-mix(in srgb, var(--primary) ${Math.min(65, Math.round(v * 1.6))}%, white)`,
                     }}
                     aria-label={`${p.label} ${label} ${v}%`}
                   >

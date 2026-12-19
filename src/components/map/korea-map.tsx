@@ -80,12 +80,6 @@ export function KoreaMap({ selectedProvinceId, onHover, densityMap, showLegend =
     return colors;
   }, [densityMap]);
 
-  // 배경이 진한 광역시 — 라벨을 흰색으로 표시
-  const darkLabelIds = useMemo(
-    () => new Set(["seoul", "busan", "daegu", "daejeon", "gwangju"]),
-    [],
-  );
-
   // 면적이 작은 광역시 — 라벨 폰트 축소
   const smallLabelIds = useMemo(
     () => new Set(["seoul", "busan", "daegu"]),
@@ -207,7 +201,6 @@ export function KoreaMap({ selectedProvinceId, onHover, densityMap, showLegend =
           const pos = LABEL_POSITIONS[loc.svgId];
           if (!pos) return null;
           const isHighlighted = highlightedSvgIds.has(loc.svgId);
-          const isDark = darkLabelIds.has(loc.svgId);
           const isSmall = smallLabelIds.has(loc.svgId);
           return (
             <text
@@ -215,7 +208,7 @@ export function KoreaMap({ selectedProvinceId, onHover, densityMap, showLegend =
               aria-hidden="true"
               x={pos.x}
               y={pos.y}
-              className={`${s.label} ${isHighlighted ? s.labelActive : ""} ${!isHighlighted && isDark ? s.labelDark : ""} ${isSmall ? s.labelSmall : ""}`}
+              className={`${s.label} ${isHighlighted ? s.labelActive : ""} ${isSmall ? s.labelSmall : ""}`}
               pointerEvents="none"
             >
               {SVG_ID_LABELS[loc.svgId]}

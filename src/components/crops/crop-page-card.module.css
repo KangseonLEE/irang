@@ -69,7 +69,7 @@
   font-weight: 600;
   letter-spacing: 0.03em;
   color: var(--primary-foreground);
-  background: rgba(0, 0, 0, 0.48);
+  background: var(--image-label-bg);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   border-radius: 4px;

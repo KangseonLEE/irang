@@ -155,13 +155,13 @@ export default function SmartfarmTrendChart({ data }: Props) {
               domain={["dataMin", "dataMax"]}
               ticks={view.years}
               allowDecimals={false}
-              tick={{ fontSize: 12, fill: "#9ca3af" }}
+              tick={{ fontSize: 12, fill: "var(--muted-foreground-strong)" }}
               tickLine={false}
               axisLine={{ stroke: "#e5e7eb" }}
             />
 
             <YAxis
-              tick={{ fontSize: 11, fill: "#9ca3af" }}
+              tick={{ fontSize: 11, fill: "var(--muted-foreground-strong)" }}
               tickLine={false}
               axisLine={false}
               tickFormatter={(v: number) => `${(v / 1000).toFixed(0)}천ha`}
@@ -179,7 +179,7 @@ export default function SmartfarmTrendChart({ data }: Props) {
                   value: "확산 방안 발표",
                   position: "top",
                   fontSize: 10,
-                  fill: "#9ca3af",
+                  fill: "var(--muted-foreground-strong)",
                 }}
               />
             )}

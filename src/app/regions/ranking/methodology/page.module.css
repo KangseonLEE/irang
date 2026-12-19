@@ -172,6 +172,7 @@
 }
 
 .weightCell {
+  color: var(--foreground);
   text-align: center;
   padding: 10px 4px;
   border-radius: 4px;

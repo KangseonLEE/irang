@@ -16,6 +16,8 @@
   --secondary-foreground: #1b6b5a;
   --muted: #F9FAFB;
   --muted-foreground: #6B7280;
+  --muted-foreground-strong: #4B5563; /* 색이 있는 밝은 배경과 작은 차트 눈금 */
+  --image-label-bg: rgba(0, 0, 0, 0.6); /* 흰 이미지 위에서도 흰 글자 대비 5.74:1 */
   --accent: #D4EDE6;
   --accent-foreground: #0F4035;
   --destructive: #DC2626;

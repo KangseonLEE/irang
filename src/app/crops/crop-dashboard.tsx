@@ -559,7 +559,7 @@ export function CropDashboard({
                 interval={0}
               />
               <YAxis
-                tick={{ fontSize: 11, fill: "#9ca3af" }}
+                tick={{ fontSize: 11, fill: "var(--muted-foreground-strong)" }}
                 tickLine={false}
                 axisLine={false}
                 allowDecimals={false}

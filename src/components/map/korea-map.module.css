@@ -57,20 +57,20 @@
 .label {
   font-size: 14px;
   font-weight: 600;
-  fill: var(--muted-foreground, #6b7280);
+  /* 밀도색은 최대 65% 초록. 경계를 걸치는 글자는 외곽선으로 배경을 분리한다. */
+  fill: var(--foreground);
+  paint-order: stroke fill;
+  stroke: var(--background);
+  stroke-width: 0.14em;
+  stroke-linejoin: round;
   text-anchor: middle;
   dominant-baseline: central;
   user-select: none;
-  transition: fill 0.2s;
 }
 
 .labelActive {
   fill: var(--primary-foreground);
-  font-weight: 700;
-}
-
-.labelDark {
-  fill: #fff;
+  stroke: var(--primary);
   font-weight: 700;
 }
 

@@ -89,7 +89,7 @@ export default function CropIncomeVarietiesChart({ varieties }: Props) {
         >
           <XAxis
             type="number"
-            tick={{ fontSize: 11, fill: "#9ca3af" }}
+            tick={{ fontSize: 11, fill: "var(--muted-foreground-strong)" }}
             tickLine={false}
             axisLine={false}
             tickFormatter={(v) => `${Number(v).toLocaleString()}만`}

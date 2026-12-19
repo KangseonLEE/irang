@@ -123,7 +123,7 @@
   gap: 5px;
   font-size: var(--fs-caption);
   font-weight: 600;
-  color: var(--muted-foreground, #6b7280);
+  color: var(--muted-foreground-strong);
   margin: 0;
 }
 
@@ -140,7 +140,7 @@
 .metricUnit {
   font-size: 10px;
   font-weight: 600;
-  color: var(--muted-foreground, #9ca3af);
+  color: var(--muted-foreground-strong);
 }
 
 .plainValue {

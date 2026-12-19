@@ -18,7 +18,7 @@ import s from "./lane-trend-chart.module.css";
 
 /* ── 브랜드 색상 (charts/ 래퍼와 같은 상수) ── */
 const COLOR_PRIMARY = "#1B6B5A";
-const COLOR_MUTED = "#9ca3af";
+const COLOR_MUTED = "var(--muted-foreground-strong)";
 
 interface Point {
   year: number;

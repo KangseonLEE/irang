@@ -149,7 +149,7 @@
 
 .fitMarginal {
   background: color-mix(in srgb, #d97706 12%, transparent);
-  color: #b45309;
+  color: var(--warning-fg-strong);
 }
 
 .fitPoor {
