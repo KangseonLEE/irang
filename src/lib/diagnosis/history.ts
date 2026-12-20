@@ -1,7 +1,7 @@
 /**
  * 진단 결과 히스토리 — 이 브라우저(localStorage)에만 남기는 최근 결과 5건 (2026-10-06 QA Q4-W11).
  *
- * 예전엔 정착 유형 진단(10문항)만 저장해서, 빠른 점검·적합도 진단(14문항)을 마친 사람은 "이전 진단 결과"에서
+ * 예전엔 정착 유형 진단(10문항)만 저장해서, 빠른 점검·적합도 진단(15문항)을 마친 사람은 "이전 진단 결과"에서
  * 다시 볼 수 없었다. 재방문은 M7 판정 지표라 세 진단을 같은 목록에 같은 방식으로 남긴다.
  *
  * - 저장 키는 예전 그대로(`irang_assess_history`) — 이미 쌓인 기록을 잃지 않는다. 예전 항목은 `kind` 가 없고
@@ -36,6 +36,7 @@ interface HistoryBase {
 /** 정착 유형 진단(10문항) — 2026-10-06 이전 항목은 kind 가 없다 */
 interface MatchHistoryItem extends HistoryBase {
   kind?: "match";
+  ageGroup?: string;
   farmTypeId: FarmTypeId;
   farmTypeLabel: string;
   /** 표시용 시·도 짧은 이름 */
@@ -50,7 +51,7 @@ interface QuickHistoryItem extends HistoryBase {
   answers: QuickAnswers;
 }
 
-/** 적합도 진단(14문항) — 결과 화면을 그대로 다시 그릴 수 있게 세 단계 답을 모두 남긴다 */
+/** 적합도 진단(15문항) — 결과 화면을 그대로 다시 그릴 수 있게 세 단계 답을 모두 남긴다 */
 interface AssessHistoryItem extends HistoryBase {
   kind: "assess";
   /** 적합도 문항 id → 점수 */
@@ -136,6 +137,7 @@ function toHistoryItem(v: unknown): DiagnosisHistoryItem | null {
   return {
     ...base,
     kind: "match",
+    ...(typeof v.ageGroup === "string" ? { ageGroup: v.ageGroup } : {}),
     farmTypeId: v.farmTypeId,
     farmTypeLabel: v.farmTypeLabel,
     topRegions: v.topRegions,
@@ -182,7 +184,7 @@ function sameResult(a: DiagnosisHistoryItem, b: NewHistoryItem): boolean {
     );
   }
   if (isMatchItem(a) && isMatchItem(b)) {
-    return a.farmTypeId === b.farmTypeId && sameIds(a.topRegionIds, b.topRegionIds) && sameIds(a.topCropIds, b.topCropIds);
+    return a.ageGroup === b.ageGroup && a.farmTypeId === b.farmTypeId && sameIds(a.topRegionIds, b.topRegionIds) && sameIds(a.topCropIds, b.topCropIds);
   }
   return false;
 }

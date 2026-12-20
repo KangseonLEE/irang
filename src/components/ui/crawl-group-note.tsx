@@ -1,33 +1,19 @@
 import Link from "@/components/ui/app-link";
-import { MapPin } from "lucide-react";
+import { ChevronDown, MapPin } from "lucide-react";
 import type { CrawlGroupInfo } from "@/lib/crawl-grouping";
 import s from "./crawl-group-note.module.css";
 
-/**
- * 칩 구분 값 — 같은 지역 공고가 여러 건이면 지역 이름만으로는 칩이 똑같다(10/6 QA: "서울특별시"×4·"전국"×6).
- * 그룹 멤버가 구분 값을 실어 오면(시·군·구 / 일정 / 마감일) 그걸 붙이고, 없으면 같은 지역 안 순번을 붙인다.
- * 멤버 모양(lib/crawl-grouping CrawlGroupMember)은 지금 id·region·status 뿐 — 구분 값이 추가되면 그대로 읽는다.
- */
-type Member = CrawlGroupInfo["others"][number] & {
-  sigungu?: string | null;
-  /** 교육 일정 시작일 등 사람이 읽는 짧은 구분 문구 */
-  detail?: string | null;
-  applicationEnd?: string | null;
-};
+type Member = CrawlGroupInfo["others"][number];
 
-const ALWAYS_OPEN = "9999-12-31";
-
-/** "2026-10-12" → "10.12" */
-function mmdd(date: string): string {
-  const [, m, d] = date.split("-").map(Number);
-  return Number.isFinite(m) && Number.isFinite(d) ? `${m}.${d}` : date;
+function memberLabel(m: Member): string {
+  if (m.sigungu && m.sigungu !== m.region) return `${m.region} ${m.sigungu}`;
+  return m.region;
 }
 
-function memberDetail(m: Member): string | null {
-  if (m.sigungu) return m.sigungu;
-  if (m.detail) return m.detail;
-  if (m.applicationEnd && m.applicationEnd !== ALWAYS_OPEN) return `~${mmdd(m.applicationEnd)}`;
-  return null;
+function deadline(date?: string): string {
+  if (!date || date === "9999-12-31" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return "";
+  const [, month, day] = date.split("-").map(Number);
+  return ` · ${month}.${day} 마감`;
 }
 
 /**
@@ -43,41 +29,60 @@ export function CrawlGroupNote({
   group: CrawlGroupInfo;
   basePath: string;
 }) {
-  const others = group.others as Member[];
-  const count = others.length;
-  if (count === 0) return null;
+  const { others } = group;
+  if (!others.length) return null;
 
-  const perRegion = new Map<string, number>();
-  for (const m of others) perRegion.set(m.region, (perRegion.get(m.region) ?? 0) + 1);
+  const isProgram = basePath === "/programs";
+  // 같은 시군구가 두 번 나오면 마감일로 구분하고, 그래도 같은 공고만 순번을 붙인다.
+  const places = others.map((m) => isProgram ? memberLabel(m) : m.region);
+  const labels = places.map((place, i) =>
+    isProgram && places.indexOf(place) !== places.lastIndexOf(place)
+      ? place + deadline(others[i].applicationEnd) : place,
+  );
   const seen = new Map<string, number>();
+  const chips = (
+    <div className={s.chips}>
+      {others.map((m, i) => {
+        const label = labels[i];
+        const repeated = labels.indexOf(label) !== labels.lastIndexOf(label);
+        const nth = (seen.get(label) ?? 0) + 1;
+        seen.set(label, nth);
+        const closed = m.status === "마감";
+        return (
+          <Link
+            key={m.id}
+            href={`${basePath}/${m.id}`}
+            className={closed ? `${s.chip} ${s.chipClosed}` : s.chip}
+          >
+            {label}
+            {repeated && <span className={s.chipDetail}>{nth}</span>}
+            {closed && <span className={s.closedTag}>마감</span>}
+          </Link>
+        );
+      })}
+    </div>
+  );
+
+  if (isProgram) {
+    return (
+      <details className={s.disclosure}>
+        <summary>
+          <MapPin size={15} aria-hidden="true" />
+          같은 사업의 다른 공고 {others.length}건
+          <ChevronDown size={16} aria-hidden="true" />
+        </summary>
+        {chips}
+      </details>
+    );
+  }
 
   return (
     <div className={s.note}>
       <span className={s.label}>
         <MapPin size={13} aria-hidden="true" />
-        같은 사업, 다른 지역 {count}곳
+        같은 사업, 다른 지역 {others.length}곳
       </span>
-      <div className={s.chips}>
-        {others.map((m) => {
-          const nth = (seen.get(m.region) ?? 0) + 1;
-          seen.set(m.region, nth);
-          const repeated = (perRegion.get(m.region) ?? 0) > 1;
-          // 같은 지역이 겹칠 때만 구분 값 — 데이터 값이 없으면 지역 안 순번
-          const detail = repeated ? (memberDetail(m) ?? `${nth}`) : null;
-          const closed = m.status === "마감";
-          return (
-            <Link
-              key={m.id}
-              href={`${basePath}/${m.id}`}
-              className={closed ? `${s.chip} ${s.chipClosed}` : s.chip}
-            >
-              {m.region}
-              {detail && <span className={s.chipDetail}>{detail}</span>}
-              {closed && <span className={s.closedTag}>마감</span>}
-            </Link>
-          );
-        })}
-      </div>
+      {chips}
     </div>
   );
 }

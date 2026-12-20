@@ -30,6 +30,7 @@ import {
   TRACK_QUESTIONS,
   type Answers as MatchAnswers,
 } from "@/lib/data/match-questions";
+import { assessmentMatchHref } from "@/lib/diagnosis/match-prefill";
 import { classifyFarmType } from "@/lib/match-scoring";
 import { analytics } from "@/lib/analytics";
 import { saveAssessmentResult, generateResultId } from "@/lib/assess-result";
@@ -360,11 +361,7 @@ export function AssessmentWizard({ onBack, review, onRestart }: AssessmentWizard
     // 인구통계 기반 맞춤 지원 힌트
     const demoHints = getDemographicHints(demoAnswers);
 
-    // matchParams → URL (인구통계 + 차원 점수 전달)
-    const demoParams = demoAnswers.ageGroup ? `&ageGroup=${demoAnswers.ageGroup}` : "";
-    const genderParam = demoAnswers.gender === "female" ? "&gender=female" : "";
-    const dimParams = dimensions.map((d) => `${d.id}=${d.percent}`).join("&");
-    const matchUrl = `/match?experience=${tier.matchParams.experience}&lifestyle=${tier.matchParams.lifestyle}${demoParams}${genderParam}&${dimParams}`;
+    const matchUrl = assessmentMatchHref(answers, trackAnswers, dimensions, demoAnswers.ageGroup);
 
     return (
       <div className={s.resultPage} data-assess-result="assess">
@@ -479,7 +476,10 @@ export function AssessmentWizard({ onBack, review, onRestart }: AssessmentWizard
         )}
 
         {/* 페르소나 추천 — 시군구 deep link + 추천 picks (작물 + 사업) */}
-        <PersonaRecommendationSection ageGroup={demoAnswers.ageGroup} />
+        <PersonaRecommendationSection
+          ageGroup={demoAnswers.ageGroup}
+          rankingOnly={demoAnswers.ageGroup === "youth" && farmType?.id !== "cheongnyeon" && farmType?.id !== "smartfarm" && farmType?.id !== "guinong"}
+        />
 
         {/* 보강 가이드 — 약한 차원(≤50%)에 대해 구체적 행동 안내 */}
         {(() => {
@@ -676,7 +676,7 @@ export function AssessmentWizard({ onBack, review, onRestart }: AssessmentWizard
 
         <div className={s.questionWrap}>
           <span className={s.dimensionTag}>국가지원 트랙</span>
-          <h1 className={s.questionTitle}>{currentTrack.title}</h1>
+          <h1 aria-live="polite" className={s.questionTitle}>{currentTrack.title}</h1>
           <p className={s.demoSubtitle}>{currentTrack.subtitle}</p>
 
           <div className={s.trackOptionsGrid}>
@@ -686,6 +686,7 @@ export function AssessmentWizard({ onBack, review, onRestart }: AssessmentWizard
               return (
                 <button
                   key={opt.id}
+                  aria-pressed={isSelected}
                   className={`${s.trackOptionCard} ${isSelected ? s.trackOptionSelected : ""}`}
                   onClick={() => handleTrackSelect(opt.id)}
                   type="button"
@@ -763,9 +764,9 @@ export function AssessmentWizard({ onBack, review, onRestart }: AssessmentWizard
 
         <div className={s.questionWrap}>
           <span className={s.dimensionTag}>기본 정보</span>
-          <h1 className={s.questionTitle}>{currentDemo.question}</h1>
+          <h1 aria-live="polite" className={s.questionTitle}>{currentDemo.question}</h1>
           <p className={s.demoSubtitle}>
-            맞춤 지원사업 추천에만 쓰이고, 진단 점수에는 반영되지 않아요.
+            기본 정보는 준비도 점수에 포함되지 않아요. 연령대는 추천 유형과 지원사업에 반영해요.
           </p>
 
           <div className={s.optionsList}>
@@ -774,6 +775,7 @@ export function AssessmentWizard({ onBack, review, onRestart }: AssessmentWizard
               return (
                 <button
                   key={i}
+                  aria-pressed={isSelected}
                   className={`${s.optionCard} ${isSelected ? s.optionSelected : ""}`}
                   onClick={() => handleDemoSelect(opt.value)}
                   type="button"
@@ -855,7 +857,7 @@ export function AssessmentWizard({ onBack, review, onRestart }: AssessmentWizard
         <span className={s.dimensionTag}>
           {currentQuestion.dimensionLabel}
         </span>
-        <h1 className={s.questionTitle}>{currentQuestion.question}</h1>
+        <h1 aria-live="polite" className={s.questionTitle}>{currentQuestion.question}</h1>
 
         <div className={s.optionsList}>
           {currentQuestion.options.map((opt, i) => {
@@ -863,6 +865,7 @@ export function AssessmentWizard({ onBack, review, onRestart }: AssessmentWizard
             return (
               <button
                 key={i}
+                aria-pressed={isSelected}
                 className={`${s.optionCard} ${isSelected ? s.optionSelected : ""}`}
                 onClick={() => handleSelect(opt.score)}
                 type="button"

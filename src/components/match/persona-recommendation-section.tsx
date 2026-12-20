@@ -18,7 +18,8 @@ import { CROPS } from "@/lib/data/crops";
 import { PROGRAMS } from "@/lib/data/programs";
 import { displaySupportType } from "@/lib/programs/display";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { programStatusLabel } from "@/lib/program-status";
+import { matchesProgramAge } from "@/lib/match-scoring";
+import { deriveStatus, programStatusLabel } from "@/lib/program-status";
 import { mapDemographicToPersona } from "@/lib/data/personas";
 import {
   rankCropsForPersona,
@@ -34,6 +35,8 @@ import s from "./persona-recommendation-section.module.css";
 interface PersonaRecommendationSectionProps {
   /** 위저드 demoAnswers.ageGroup ('youth' | '30s' | '40s' | '50s' | '60plus' | undefined) */
   ageGroup: string | undefined;
+  /** 유형 진단에는 응답을 반영한 작물과 지원사업이 이미 있다. */
+  rankingOnly?: boolean;
 }
 
 const PERSONA_DIM_LABELS: Record<string, string> = {
@@ -46,12 +49,13 @@ const PERSONA_DIM_LABELS: Record<string, string> = {
 
 export function PersonaRecommendationSection({
   ageGroup,
+  rankingOnly = false,
 }: PersonaRecommendationSectionProps) {
   const recommendedPersona = mapDemographicToPersona(ageGroup);
   const isBalanced = recommendedPersona.id === "balanced";
 
   // balanced(연령 미응답·매칭 실패) → 안내 카드만 노출하고 picks는 생략
-  if (isBalanced) {
+  if (isBalanced || rankingOnly) {
     return (
       <Link
         href={`/regions/ranking?persona=balanced`}
@@ -62,10 +66,10 @@ export function PersonaRecommendationSection({
           <Users size={20} />
         </div>
         <div className={s.personaCardBody}>
-          <span className={s.personaCardLabel}>당신과 어울리는 정착 스타일</span>
-          <h3 className={s.personaCardTitle}>기본 균등</h3>
+          <span className={s.personaCardLabel}>지역 비교 기준</span>
+          <h3 className={s.personaCardTitle}>시군구별 생활·영농 여건</h3>
           <p className={s.personaCardDesc}>
-            스타일을 정하지 않으셨네요. 5차원을 똑같이 보고 싶을 때 좋아요.
+            인구와 농가 활동, 의료, 학교, 농촌 정착 지표를 같은 비중으로 비교해요.
           </p>
         </div>
         <span className={s.personaCardCta}>
@@ -84,7 +88,12 @@ export function PersonaRecommendationSection({
     .filter((r) => r.score >= 4)
     .slice(0, 4);
 
-  const personaPrograms = rankProgramsForPersona(PROGRAMS, recommendedPersona.id)
+  const personaPrograms = rankProgramsForPersona(
+    PROGRAMS.filter((p) => matchesProgramAge(p, ageGroup))
+      .map((p) => ({ ...p, status: deriveStatus(p.applicationStart, p.applicationEnd) }))
+      .filter((p) => p.status !== "마감"),
+    recommendedPersona.id,
+  )
     .filter((r) => r.score >= 4)
     .sort((a, b) => {
       const aOpen = a.program.status === "모집중" ? 1 : 0;
@@ -106,7 +115,7 @@ export function PersonaRecommendationSection({
           <Users size={20} />
         </div>
         <div className={s.personaCardBody}>
-          <span className={s.personaCardLabel}>당신과 어울리는 정착 스타일</span>
+          <span className={s.personaCardLabel}>연령대를 참고한 지역 비교 예시</span>
           <h3 className={s.personaCardTitle}>{recommendedPersona.label}</h3>
           <p className={s.personaCardDesc}>{recommendedPersona.desc}</p>
           <p className={s.personaCardWeights}>
@@ -123,7 +132,7 @@ export function PersonaRecommendationSection({
         <section className={s.personaPicksSection}>
           <h2 className={s.personaPicksTitle}>
             <Sparkles size={16} />
-            {recommendedPersona.label} 유형이 자주 선택하는
+            {recommendedPersona.label} 기준으로 살펴볼 항목
           </h2>
 
           {personaCrops.length > 0 && (

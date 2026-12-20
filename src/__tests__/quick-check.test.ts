@@ -26,14 +26,12 @@ import { PERSONA_INDEX } from "@/lib/data/personas";
 
 describe("Quick Check — 4문항 페르소나 매핑", () => {
   describe("mapToPersona 우선순위", () => {
-    it("farming=main → farmYouth (자본·연령 무관)", () => {
-      const cases: QuickAnswers[] = [
-        { ageGroup: "youth", family: "alone", farming: "main", capital: "low" },
-        { ageGroup: "60plus", family: "children", farming: "main", capital: "high" },
-        { ageGroup: "40s", family: "couple", farming: "main", capital: "mid" },
-      ];
-      for (const c of cases) {
-        expect(mapToPersona(c)).toBe("farmYouth");
+    it("전업 영농 선택자는 만 39세 이하일 때만 청년 영농으로 분류한다", () => {
+      for (const ageGroup of ["youth", "30s"] as const) {
+        expect(mapToPersona({ ageGroup, farming: "main" })).toBe("farmYouth");
+      }
+      for (const ageGroup of ["40s", "50s", "60plus", undefined] as const) {
+        expect(mapToPersona({ ageGroup, farming: "main" })).toBe("balanced");
       }
     });
 
@@ -85,8 +83,8 @@ describe("Quick Check — 4문항 페르소나 매핑", () => {
     });
 
     it("일부 답변만 있어도 안전하게 매핑됨", () => {
-      // farming만 있어도 우선 매핑
-      expect(mapToPersona({ farming: "main" })).toBe("farmYouth");
+      // 연령을 모르면 청년으로 가정하지 않음
+      expect(mapToPersona({ farming: "main" })).toBe("balanced");
       // family만 있을 때 (farming 미응답)
       expect(mapToPersona({ family: "children" })).toBe("family");
       // ageGroup만 있을 때 (farming/family 미응답)

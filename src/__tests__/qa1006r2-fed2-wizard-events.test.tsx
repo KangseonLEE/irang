@@ -87,14 +87,14 @@ describe("빠른 점검 — 완료 이벤트·저장은 같은 답이면 한 번
 
     // 마지막 답만 바꾼다 → 새 결과
     fireEvent.click(screen.getByRole("button", { name: "이전 단계로" }));
-    await pick("1~3억");
+    await pick("1억 이상 3억 미만");
     expect(count("quickCheckComplete")).toBe(2);
     expect(saved).toHaveLength(2);
     expect(historyIds()).toHaveLength(2);
 
     // 다시 점검하기 → 같은 답으로 마쳐도 새로 센다(의도한 재진단). 목록은 같은 결과 한 칸
     fireEvent.click(screen.getByText("다시 점검하기"));
-    await answerAll("1~3억");
+    await answerAll("1억 이상 3억 미만");
     expect(count("quickCheckComplete")).toBe(3);
     expect(saved).toHaveLength(3);
     expect(historyIds()).toHaveLength(2);
@@ -113,7 +113,7 @@ describe("정착 유형 진단 — 다시 시작·답 변경이 새 결과로 �
     await act(async () => {});
     await pick("도시 근교");
     await pick("경험 없음");
-    await pick("3천만 원 이하");
+    await pick("3천만 원 미만");
     await pick("혼자");
     await pick("1년 이내");
     await pick("직접 농사");

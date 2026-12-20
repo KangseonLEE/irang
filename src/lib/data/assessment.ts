@@ -50,7 +50,6 @@ export interface ResultTier {
   summary: string;
   description: string;
   tips: string[];
-  matchParams: { experience: string; lifestyle: string };
 }
 
 export interface DimensionScore {
@@ -127,9 +126,9 @@ export const QUESTIONS: AssessmentQuestion[] = [
     options: [
       { label: "아직 구체적으로 모아둔 자금이 없어요", score: 1 },
       { label: "1억 원 미만이지만 조금씩 준비하고 있어요", score: 2 },
-      { label: "1~3억 원 정도 준비되어 있어요", score: 3 },
+      { label: "1억 원 이상 3억 원 미만을 준비했어요", score: 3 },
       {
-        label: "3억 원 이상 확보했고, 자금 계획도 세워두었어요",
+        label: "3억 원 이상 준비했어요",
         score: 4,
       },
     ],
@@ -363,7 +362,7 @@ export function getDemographicHints(demo: DemographicAnswers): string[] {
 
   if (demo.ageGroup === "youth") {
     // 10/10: 두 문장이 같은 사업(SP-002)을 다른 이름으로 두 번 안내했다 — 금액은 policy-facts 에서
-    hints.push(`청년농업인 영농정착지원금(${POLICY_TEXT.youthMonthlyMax}, 최장 ${YOUTH_SETTLEMENT.monthlyManwonByYear.value.length}년)을 신청할 수 있어요.`);
+    hints.push(`청년농업인 영농정착지원금(${POLICY_TEXT.youthMonthlyMax}, 최장 ${YOUTH_SETTLEMENT.monthlyManwonByYear.value.length}년)의 모집 시기와 영농 경력 요건을 확인해 보세요.`);
     hints.push("스마트팜 청년창업 보육센터 교육도 확인해 보세요.");
   }
 
@@ -400,7 +399,6 @@ export const RESULT_TIERS: ResultTier[] = [
       "주말에 가까운 체험 농장을 방문해서 농사의 현실을 느껴보세요",
       "이랑의 정착 선배 인터뷰를 읽으며 다양한 정착 이야기를 만나보세요",
     ],
-    matchParams: { experience: "none", lifestyle: "near-city" },
   },
   {
     id: "sprout",
@@ -416,7 +414,6 @@ export const RESULT_TIERS: ResultTier[] = [
       "주말농장을 1년 이상 운영하며 작물 재배의 전 과정을 경험해보세요",
       "가족과 진지하게 정착 계획을 논의하고, 조건과 타임라인을 합의해보세요",
     ],
-    matchParams: { experience: "none", lifestyle: "near-city" },
   },
   {
     id: "seedling",
@@ -432,7 +429,6 @@ export const RESULT_TIERS: ResultTier[] = [
       "농촌 정착 지원사업 신청 자격을 미리 확인하고, 필요한 서류를 준비해두세요",
       "처음부터 토지 구매보다 임대로 시작하는 전략을 고려해보세요",
     ],
-    matchParams: { experience: "some", lifestyle: "moderate" },
   },
   {
     id: "ready",
@@ -442,13 +438,12 @@ export const RESULT_TIERS: ResultTier[] = [
     summary:
       "충분한 준비를 마치셨어요! 이제 나만의 이랑을 만들어갈 차례예요.",
     description:
-      "축하해요! 동기, 자금, 가족 합의, 경험, 적응력 모두 높은 준비 상태예요. 이 정도 준비를 갖추고 시작하는 정착자는 성공률이 훨씬 높아요. 이제 이랑에서 나에게 딱 맞는 지역과 작물을 찾아볼까요?",
+      "전체적으로 정착 준비가 잘 되어 있어요. 영역별 점수를 비교해 보완할 점을 확인하고, 후보 지역을 방문해 생활 여건과 영농 환경을 살펴보세요.",
     tips: [
       "이랑의 맞춤 추천으로 나에게 최적인 지역과 작물을 확인해보세요",
       "정착 초기 1년은 소규모로 시작하고, 경험을 쌓으며 규모를 늘려가세요",
       "지역 농업기술센터와 연결하여 초기 정착 지원을 받아보세요",
     ],
-    matchParams: { experience: "experienced", lifestyle: "rural" },
   },
 ];
 
@@ -807,7 +802,7 @@ export type Answers = Record<string, number>; // questionId → score
  */
 export function calculateResult(answers: Answers): AssessmentResult {
   // 총점
-  const totalScore = Object.values(answers).reduce((sum, v) => sum + v, 0);
+  const totalScore = QUESTIONS.reduce((sum, q) => sum + (answers[q.id] ?? 0), 0);
 
   // 차원별 점수
   const dimensions: DimensionScore[] = DIMENSIONS.map((dim) => {

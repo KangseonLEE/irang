@@ -11,7 +11,7 @@ import { useDialog } from "@/components/ui/confirm-dialog";
 import { calculateResult } from "@/lib/data/assessment";
 import { FARM_TYPES, migrateFarmTypeId } from "@/lib/data/match-questions";
 import { getPersona } from "@/lib/data/personas";
-import { mapToPersona } from "@/lib/data/quick-check";
+import { quickResult } from "@/lib/data/quick-check";
 import type { DiagnosisHistoryItem } from "@/lib/diagnosis/history";
 import { useDiagnosisHistory } from "@/lib/diagnosis/use-diagnosis-history";
 import s from "./service-gateway.module.css";
@@ -32,7 +32,9 @@ interface HistoryRow {
 /** 목록 한 줄 — 답을 다시 계산해 지금 기준의 결과 이름을 보여 준다 */
 function describe(item: DiagnosisHistoryItem): HistoryRow {
   if (item.kind === "quick") {
-    const persona = getPersona(mapToPersona(item.answers));
+    const result = quickResult(item.answers);
+    if (result.farming) return { emoji: "🌾", label: "전업 귀농", sub: "빠른 점검 · 농업을 본업으로 시작" };
+    const persona = getPersona(result.persona);
     return {
       emoji: "⚡",
       label: persona?.label ?? "빠른 점검",

@@ -579,14 +579,6 @@
   overflow: hidden;
 }
 
-.programClosedHint {
-  font-size: var(--fs-overline);
-  line-height: var(--lh-snug);
-  color: var(--muted-foreground, #6b7280);
-  margin: 0;
-  font-style: italic;
-}
-
 .programCardDesc {
   font-size: var(--fs-caption);
   line-height: var(--lh-normal);
@@ -788,4 +780,61 @@
     box-shadow: none;
     border: 1px solid #ccc;
   }
+}
+
+.modeTitle {
+  color: var(--primary);
+  font-size: var(--fs-body-sm);
+  font-weight: 700;
+  margin-bottom: -12px;
+}
+
+.controls, .ageLabel {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.controls {
+  justify-content: space-between;
+}
+
+.ageLabel, .ageNote {
+  font-size: var(--fs-caption);
+  color: var(--muted-foreground);
+}
+
+.ageLabel select {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--foreground);
+  background: var(--card);
+  font-size: var(--fs-body-sm);
+}
+
+.ageNote {
+  margin: -12px 0 12px;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+
+@media (max-width: 479px) {
+  .page:has(.modeTitle) { gap: 18px; padding-top: 18px; }
+  .modeTitle { margin-bottom: -6px; }
+  .ageNote { margin-top: -6px; }
+  .controls .navBtnBack { align-self: center; min-height: 44px; }
+  .optionCard {
+    display: grid;
+    grid-template-columns: 40px 1fr;
+    text-align: left;
+    column-gap: 14px;
+    row-gap: 2px;
+    padding: 14px 30px 14px 14px;
+    min-height: 82px;
+  }
+  .optionIcon { grid-row: 1 / 3; width: 40px; height: 40px; }
+  .optionDesc { grid-column: 2; }
 }

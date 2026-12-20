@@ -60,7 +60,7 @@ export function ServiceGateway({ intro, cards }: ServiceGatewayProps) {
   // key — 같은 컴포넌트라도 새 진단·다시 보기는 상태를 새로 시작한다
   if (mode === "quick") return <QuickWizard key="quick" onBack={exitToSelect} />;
   if (mode === "assess") return <AssessmentWizard key="assess" onBack={exitToSelect} />;
-  if (mode === "match") return <MatchWizard key="match" onBack={exitToSelect} />;
+  if (mode === "match") return <MatchWizard key={searchParams.toString()} onBack={exitToSelect} />;
 
   if (viewing?.kind === "quick") {
     return (
@@ -86,6 +86,7 @@ export function ServiceGateway({ intro, cards }: ServiceGatewayProps) {
     return (
       <HistoryResult
         farmTypeId={viewing.farmTypeId}
+        ageGroup={viewing.ageGroup}
         regionIds={viewing.topRegionIds ?? []}
         cropIds={viewing.topCropIds ?? []}
         onBack={closeViewing}
@@ -97,8 +98,8 @@ export function ServiceGateway({ intro, cards }: ServiceGatewayProps) {
   return (
     <div className={s.page}>
       {intro}
-      <GatewayHistory onOpen={setViewing} />
       {cards}
+      <GatewayHistory onOpen={setViewing} />
     </div>
   );
 }

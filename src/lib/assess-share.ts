@@ -10,7 +10,7 @@
  *
  * 포맷 v2 (Phase 6 옵션 A, 8 tokens, ageGroup 추가):
  *   {tierNum}-{totalScore}-{dim1}-{dim2}-{dim3}-{dim4}-{dim5}-{ageCode}
- *   예: 2-22-50-38-75-63-25-2
+ *   예: 2-20-50-38-75-63-25-2
  *
  * ageCode: 0=balanced/none, 1=youth, 2=30s, 3=40s, 4=50s, 5=60plus
  * (mapDemographicToPersona 와 동일 도메인)
@@ -59,11 +59,12 @@ export interface DecodedAssessScore {
  * @returns 복원된 결과 or null (잘못된 데이터)
  */
 export function decodeAssessScore(data: string): DecodedAssessScore | null {
-  const parts = data.split("-").map(Number);
+  const tokens = data.split("-");
+  if (tokens.some((value) => !/^\d{1,3}$/.test(value))) return null;
+  const parts = tokens.map(Number);
 
   // 7 tokens (legacy v1) 또는 8 tokens (v2 with ageGroup)
   if (parts.length !== 7 && parts.length !== 8) return null;
-  if (parts.some((n) => isNaN(n))) return null;
 
   const [tierIdx, totalScore, ...rest] = parts;
   const dimPercents = rest.slice(0, 5);
@@ -77,7 +78,7 @@ export function decodeAssessScore(data: string): DecodedAssessScore | null {
 
   const tierId = TIER_IDS[tierIdx - 1];
   const tier = RESULT_TIERS.find((t) => t.id === tierId);
-  if (!tier) return null;
+  if (!tier || totalScore < tier.range[0] || totalScore > tier.range[1]) return null;
 
   const dimensions: DimensionScore[] = DIMENSIONS.map((d, i) => ({
     id: d.id as DimensionId,
@@ -85,6 +86,12 @@ export function decodeAssessScore(data: string): DecodedAssessScore | null {
     score: Math.round((dimPercents[i] / 100) * 8), // percent → raw score 복원
     percent: dimPercents[i],
   }));
+
+  // 현재 형식은 2문항(각 1~4점)씩 5개 영역이다. 과거 7칸 주소는 기존 비율 표기를 허용한다.
+  if (ageCodeRaw !== undefined) {
+    if (dimensions.some((d) => d.score < 2 || Math.round(d.score / 8 * 100) !== d.percent)) return null;
+    if (dimensions.reduce((sum, d) => sum + d.score, 0) !== totalScore) return null;
+  }
 
   const ageGroup = ageCodeRaw !== undefined ? AGE_GROUP_BY_CODE[ageCodeRaw] : undefined;
 
