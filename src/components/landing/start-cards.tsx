@@ -20,7 +20,6 @@ export interface StartCard {
   title: string;
   desc: string;
   image: string;
-  alt: string;
 }
 
 export function StartCards({ cards }: { cards: readonly StartCard[] }) {
@@ -38,13 +37,13 @@ export function StartCards({ cards }: { cards: readonly StartCard[] }) {
               prefetch={false}
             >
               {/* 아이템 내부 3단 등장 (9/29) — 일러스트(1) → 태그·제목(2) → 설명(3) */}
-              <span className={s.art} aria-hidden="true" data-reveal-part="1">
+              <span className={s.art} data-card={card.id} aria-hidden="true" data-reveal-part="1">
                 <Image
                   src={card.image}
                   alt=""
-                  width={480}
-                  height={360}
-                  sizes="(min-width: 768px) 33vw, 84vw"
+                  width={768}
+                  height={512}
+                  sizes="(min-width: 1280px) 282px, (min-width: 768px) 24vw, 234px"
                   className={s.image}
                 />
               </span>
@@ -56,7 +55,6 @@ export function StartCards({ cards }: { cards: readonly StartCard[] }) {
               <span className={s.corner} aria-hidden="true">
                 <ArrowUpRight size={18} />
               </span>
-              <span className={s.srOnly}>{card.alt}</span>
             </Link>
           </li>
         ))}

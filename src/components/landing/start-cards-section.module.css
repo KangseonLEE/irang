@@ -25,6 +25,8 @@
 
 .desc {
   margin: 0;
+  word-break: keep-all;
+  text-wrap: balance;
   font-size: var(--fs-body-sm, 0.9375rem);
   /* muted-foreground(#6b7280)는 연그린 띠(#edf5f3) 위 4.36:1 로 미달 — 같은 회색을 20% 어둡게 6.14:1 (10/4 axe) */
   color: color-mix(in srgb, var(--muted-foreground, #6b7280) 80%, #000);

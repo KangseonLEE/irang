@@ -72,7 +72,11 @@ describe("브레드크럼 — 화면과 JSON-LD 가 같은 경로", () => {
     "regions/[id]", "regions/[id]/[sigungu]", "regions/[id]/[sigungu]/[gu]", "start/[lane]",
   ])("%s 상세는 공통 경로를 한 번만 그린다", (route) => {
     const text = readFileSync(join(SRC, "app", route, "page.tsx"), "utf8");
-    expect(text).toMatch(/<DetailPage\s+className=\{s.page\}\s+trail=/);
+    // 작물의 간략 화면 등 분기마다 공통 폭을 유지하고 유형별 스타일은 추가할 수 있다.
+    const pages = [...text.matchAll(/<DetailPage\s+className=\{(.+?)\}\s+trail=/g)];
+    expect(pages.length).toBeGreaterThan(0);
+    expect(pages).toHaveLength(text.match(/<DetailPage\s/g)!.length);
+    for (const [, pageClass] of pages) expect(pageClass).toMatch(/\bs\.page\b/);
     expect(text).not.toMatch(/<Breadcrumb(?:JsonLd)?\s/);
   });
 

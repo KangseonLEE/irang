@@ -3,7 +3,7 @@
  *
  * - 카드 전체가 <Link>(버튼 없음, 회장 지시). SSR HTML 에 내부 링크 3개가 항상 남는다.
  * - 데스크탑(768+) 3열 그리드, 모바일은 스와이프 캐러셀(scroll-snap + 위치 점) — 점만 client 상태.
- * - 일러스트: public/landing/personas/*.webp (수채화·흰 배경, 9/6 codex 생성분 재사용).
+ * - 일러스트: public/landing/start/*.webp (정착 유형과 같은 점토 미니어처).
  * - 지원사업 카드의 숫자는 page.tsx 가 서버에서 집계해 넘긴다(핵심 숫자 + 컨텍스트).
  * - 계측: data-track="start_card:{id}" → LandingClickTracker. 섹션 노출은 ScrollReveal trackId="start_cards".
  */
@@ -37,8 +37,7 @@ export function StartCardsSection({ openProgramCount, dueSoonProgramCount }: Pro
       tag: "적합도 진단",
       title: "나의 정착 준비도는?",
       desc: `${ASSESSMENT_INFO} · 준비 상태와 맞춤 지원을 확인해요`,
-      image: "/landing/personas/farm-youth.webp",
-      alt: "온실 앞에서 모종 트레이를 든 청년 농부",
+      image: "/landing/start/readiness.webp",
     },
     {
       id: "ranking",
@@ -47,8 +46,7 @@ export function StartCardsSection({ openProgramCount, dueSoonProgramCount }: Pro
       title: "어디에 정착할까?",
       // 10/10: "229곳" 하드코딩 → 순위 화면과 같은 배열 길이(인천 개편 뒤 230)
       desc: `자녀·통근·의료 같은 내 조건으로 ${DIMENSION_SCORES.length}곳 순위를 봐요`,
-      image: "/landing/personas/commuter.webp",
-      alt: "시골 간이역에서 출근 준비 중인 직장인",
+      image: "/landing/start/location.webp",
     },
     {
       id: "programs",
@@ -59,8 +57,7 @@ export function StartCardsSection({ openProgramCount, dueSoonProgramCount }: Pro
       tag: "지원사업",
       title: "지금 받을 수 있는 지원은?",
       desc: programDesc,
-      image: "/landing/personas/family.webp",
-      alt: "텃밭에서 아이와 함께 방울토마토를 따는 젊은 부부",
+      image: "/landing/start/support.webp",
     },
   ];
 
@@ -70,7 +67,7 @@ export function StartCardsSection({ openProgramCount, dueSoonProgramCount }: Pro
         <h2 id="start-cards-title" className={s.title}>
           어디서부터 시작할까요?
         </h2>
-        <p className={s.desc}>세 가지만 해 봐도 내 귀농의 윤곽이 잡혀요</p>
+        <p className={s.desc}>정착 준비도, 지역, 지원사업 중 궁금한 것부터 살펴보세요.</p>
       </div>
       <StartCards cards={cards} />
     </section>

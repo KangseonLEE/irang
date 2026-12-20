@@ -753,3 +753,304 @@
     height: 120px;
   }
 }
+
+/* 귀농·귀촌은 풍경에 소개와 첫 동작만 남기고 지표는 본문 폭에 맞춰 읽는다. */
+.page:not(.guide) .tileValue {
+  order: -1;
+}
+
+.guide {
+  --guide-gap: 32px;
+  --guide-secondary: #536361;
+}
+
+.guide[data-detail-body] {
+  gap: var(--guide-gap);
+}
+
+.guide .strip {
+  margin-bottom: calc(-1 * var(--guide-gap));
+  padding-block: 32px 34px;
+}
+
+.guide .strip::after {
+  background: linear-gradient(86deg, rgb(4 29 22 / 87%), rgb(5 29 22 / 66%) 63%, rgb(5 29 22 / 54%));
+}
+
+.guide .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.875rem;
+  letter-spacing: -0.01em;
+  font-weight: 650;
+  color: #c6f4db;
+}
+
+.guide .title {
+  margin-top: 10px;
+  font-size: clamp(1.75rem, 6vw, 3rem);
+  letter-spacing: -0.045em;
+  line-height: 1.2;
+}
+
+.guide .intro {
+  max-width: 31em;
+  margin-top: 12px;
+  font-size: 0.9375rem;
+  line-height: 1.7;
+  color: white;
+  word-break: keep-all;
+  text-wrap: balance;
+}
+
+.firstStep {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 44px;
+  padding: 10px 17px;
+  margin-top: 20px;
+  background: #fffdf5;
+  color: #124d3e;
+  border-radius: 8px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.firstStep:hover {
+  background: #e1f5e8;
+}
+
+.firstStep:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 4px;
+}
+
+.guide .tiles {
+  gap: 18px 0;
+  padding: 22px 0;
+  margin: 0 0 calc(-1 * var(--guide-gap));
+  border-bottom: 1px solid var(--border);
+}
+
+.guide .tile {
+  padding: 0 12px 0 0;
+  gap: 5px;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.guide .tile:nth-child(even) {
+  border-left: 1px solid var(--border);
+  padding-inline: 14px 0;
+}
+
+.guide .tileLabel {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: #364946;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.guide .tileLabel svg {
+  flex-shrink: 0;
+  color: var(--primary);
+}
+
+.guide .tileValue {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  font-size: 1.375rem;
+  line-height: 1.25;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  color: var(--primary);
+}
+
+.guide .tileSource,
+.changeBasis {
+  color: var(--guide-secondary);
+  font-size: 0.75rem;
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+  font-weight: 400;
+}
+
+.guide .section {
+  border: 0;
+  border-radius: 0;
+}
+
+.guide .sectionHeader {
+  padding: 0;
+}
+
+.guide .sectionBody {
+  gap: 16px;
+  padding: 16px 0 0;
+}
+
+.guide .sectionTitle {
+  font-size: clamp(1.25rem, 2vw, 1.625rem);
+  letter-spacing: -0.03em;
+  font-weight: 750;
+}
+
+.guide .subTitle {
+  margin: 0;
+  font-size: var(--fs-body);
+}
+
+.guide .subHead {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+
+@media (max-width: 767px) {
+  /* 귀촌 첫 화면에서 통계 링크가 우측 하단 피드백 버튼과 겹치지 않게 한다. */
+  .guide .subHead { justify-content: flex-start; }
+  .guide .subtitleText { padding-right: 52px; word-break: keep-all; }
+}
+
+.guide .subtitleText {
+  margin-top: -8px;
+  font-size: var(--fs-body-sm);
+  color: var(--guide-secondary);
+}
+
+.guide .costSource,
+.guide .costSourceNote,
+.guide .source {
+  color: var(--guide-secondary);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.guide .costGrid {
+  margin-bottom: 10px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+.guide .interviewCard {
+  padding: 22px;
+  gap: 16px;
+  background: #f3f8f6;
+  border-color: transparent;
+}
+
+.guide .interviewMeta {
+  color: var(--guide-secondary);
+  margin-top: auto;
+}
+
+.guide .interviewQuote {
+  line-height: 1.65;
+  font-size: 1rem;
+  word-break: keep-all;
+}
+
+.guide .interviewCard:hover {
+  border-color: var(--primary);
+}
+
+.guide .barTrack {
+  height: 10px;
+}
+
+.guide .bars {
+  gap: 12px;
+}
+
+.guide .trendGrid {
+  margin-bottom: 12px;
+}
+
+@media (max-width: 359px) {
+  .guide .tileLabel svg { display: none; }
+  .guide .tileValue { font-size: 1.25rem; }
+}
+
+@media (min-width: 640px) and (max-width: 799px) {
+  .guide .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 640px) {
+  .guide .strip::after {
+    background: linear-gradient(90deg, rgb(4 30 21 / 90%), rgb(5 30 22 / 68%) 56%, rgb(5 30 22 / 15%) 90%);
+  }
+
+  .guide .strip {
+    padding-block: 44px;
+  }
+
+  .guide .intro {
+    max-width: min(30em, 62vw);
+    font-size: 1rem;
+  }
+
+  .guide .tileValue {
+    font-size: 1.75rem;
+  }
+}
+
+@media (min-width: 800px) {
+  .guide { --guide-gap: 44px; }
+
+  .guide .tile:not(:first-child) {
+    padding-inline: clamp(16px, 2vw, 34px) 10px;
+    border-left: 1px solid var(--border);
+  }
+
+  .guide .tile:last-child { padding-right: 0; }
+
+  .guide .tiles {
+    padding-block: 26px;
+  }
+
+  .guide .tileLabel {
+    font-size: 0.9375rem;
+    gap: 8px;
+  }
+
+  .guide .intro { max-width: min(30em, 52vw); }
+
+  .guide .sectionBody { padding-top: 22px; }
+  .guide .subTitle { font-size: 1.125rem; }
+  .guide .cardGrid, .guide .nextGrid { gap: 16px; }
+}
+
+@media (min-width: 1024px) {
+  .guide .strip {
+    padding-block: 52px;
+  }
+
+  .guide .strip::after {
+    background: linear-gradient(90deg, rgb(3 27 20 / 90%), rgb(5 30 22 / 73%) 38%, rgb(5 30 22 / 12%) 75%);
+  }
+
+  .guide .intro {
+    font-size: 1.0625rem;
+  }
+
+  .guide .title { margin-top: 12px; }
+  .guide .eyebrow { font-size: 0.9375rem; }
+  .guide .tileValue { font-size: 2rem; }
+
+  .firstStep {
+    min-height: 46px;
+    margin-top: 26px;
+    padding-inline: 21px;
+    font-size: 1rem;
+  }
+}
