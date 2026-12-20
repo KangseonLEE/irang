@@ -1,0 +1,57 @@
+.bar { display: none; }
+
+@media (max-width: 767px) {
+  /* 앵커 이동·키보드 포커스 시에도 제목 줄 아래에서 본문을 읽도록 한다. */
+  :global(html):has(.bar) {
+    scroll-padding-top: 36px;
+  }
+
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    position: fixed;
+    inset-inline: 0;
+    top: var(--sticky-top);
+    height: 36px;
+    padding-inline: inherit;
+    z-index: calc(var(--z-header) - 1);
+    background: var(--background);
+    color: var(--foreground);
+    border-bottom: 1px solid var(--border);
+    pointer-events: none;
+    visibility: hidden;
+    opacity: 0;
+    transition: top 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.15s ease;
+  }
+
+  .bar[data-mobile-detail-title="true"] {
+    visibility: visible;
+    opacity: 1;
+  }
+
+  .bar::before {
+    content: "";
+    width: 3px;
+    height: 13px;
+    flex: none;
+    border-radius: 2px;
+    background: var(--primary);
+  }
+
+  .bar span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: var(--fs-caption);
+    font-weight: 650;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar { transition: none; }
+}
+
+@media print {
+  .bar { display: none; }
+}

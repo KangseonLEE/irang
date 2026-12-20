@@ -219,68 +219,122 @@
   padding: 24px 16px 100px;
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 18px;
 }
 
 @media (min-width: 640px) {
   .resultPage {
     padding: 40px 24px 80px;
-    gap: 36px;
+    gap: 24px;
   }
 }
 
 /* ── 결과 히어로 ── */
 .resultHero {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 12px;
-  padding: 24px 0;
+  display: grid;
+  gap: 14px;
+  padding: clamp(16px, 4vw, 28px);
+  background: linear-gradient(140deg, #fffbf2, var(--card) 65%);
+  border: 1px solid #e8d9bf;
+  border-radius: 16px;
+  word-break: keep-all;
 }
 
-.resultEmoji {
-  font-size: 64px;
-  line-height: 1;
+.scoreHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .resultTierLabel {
+  color: var(--readiness-strong, #92400e);
   font-size: var(--fs-caption);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--readiness-strong, #b45309);
 }
 
 .resultTitle {
-  font-size: var(--fs-h2);
-  font-weight: 800;
   color: var(--foreground);
-  margin: 0;
-  word-break: keep-all;
-  letter-spacing: -0.02em;
+  font-size: clamp(1.25rem, 5.5vw, 1.75rem);
+  font-weight: 800;
+  margin: 4px 0 0;
+  letter-spacing: -0.025em;
+  line-height: 1.35;
 }
 
 .resultScore {
-  display: inline-flex;
+  flex-shrink: 0;
+  display: grid;
+  width: clamp(82px, 21vw, 100px);
+  aspect-ratio: 1;
+  padding: 7px;
+  background: conic-gradient(#b6570b var(--score), #f3e8d7 var(--score));
+  border-radius: 50%;
+}
+
+.resultScore span {
+  background: var(--card);
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 6px 16px;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--readiness, #d97706) 10%, transparent);
-  color: var(--readiness-strong, #b45309);
-  font-size: var(--fs-body-sm);
-  font-weight: 700;
+  justify-content: center;
+  color: var(--muted-foreground);
+  font-size: var(--fs-overline);
+  line-height: 1.25;
+}
+
+.resultScore b {
+  color: var(--foreground);
+  font-size: clamp(0.8125rem, 3.5vw, 1rem);
 }
 
 .resultSummary {
-  font-size: var(--fs-body);
-  line-height: var(--lh-relaxed);
+  font-size: var(--fs-body-sm);
+  line-height: 1.65;
+  color: var(--foreground);
+  margin: 0;
+}
+
+.nextStep {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: var(--fs-caption);
+  color: #85420e;
+  font-weight: 600;
+  background: #fff4e2;
+  line-height: 1.55;
+}
+
+.actionLink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--foreground);
+  font-weight: 700;
+  font-size: var(--fs-body-sm);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  min-height: 36px;
+}
+
+.actionLink svg { flex-shrink: 0; }
+
+.nextNote, .scoreNote, .programPicks p {
+  font-size: var(--fs-caption);
   color: var(--muted-foreground);
-  max-width: 480px;
+  line-height: 1.55;
   margin: 0;
   word-break: keep-all;
 }
+
+.nextNote { text-align: center; margin-top: -5px; }
+.scoreNote { margin-bottom: 16px; }
+.dimensionList + .resultDescription { margin-top: 20px; }
 
 /* ── 공통 카드 ── */
 .card {
@@ -323,6 +377,8 @@
 }
 
 .dimensionMeta {
+  flex-wrap: wrap;
+  gap: 4px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -358,14 +414,13 @@
 .dimensionBarFill {
   height: 100%;
   border-radius: 4px;
-  background: var(--readiness, #d97706);
+  background: var(--primary);
   transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* 낮은 점수 강조 색상 — 주황 톤 내에서 더 밝은 앰버로 구분 */
+/* 보완할 영역은 주황색으로 구분한다. */
 .dimensionBarLow {
-  background: #f59e0b;
-  opacity: 0.75;
+  background: #b45309;
 }
 
 /* ── 설명 텍스트 ── */
@@ -416,32 +471,9 @@
   word-break: keep-all;
 }
 
-/* ── CTA 버튼 영역 (2단 그리드) ── */
 .resultActions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
-.matchCta {
-  display: inline-flex;
-  align-items: center;
+  display: flex;
   justify-content: center;
-  gap: 8px;
-  padding: 14px 24px;
-  font-size: var(--fs-body);
-  font-weight: 700;
-  color: var(--primary-foreground);
-  background: var(--primary, #1b6b5a);
-  border-radius: 4px;
-  text-decoration: none;
-  transition: opacity 0.15s;
-}
-
-@media (hover: hover) {
-  .matchCta:hover {
-    opacity: 0.9;
-  }
 }
 
 .retryBtn {
@@ -468,7 +500,6 @@
   }
 }
 
-/* ── 보강 가이드 섹션 ── */
 /* ── 보강 가이드 ── */
 
 .reinforceSection {
@@ -498,25 +529,24 @@
 }
 
 .reinforceCard {
-  background: var(--card, #fff);
-  border: 1px solid var(--border, #e5e7eb);
-  border-radius: 8px;
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding-inline: 16px;
 }
 
+.reinforceCard[open] { padding-bottom: 16px; }
+.reinforceCard[open] summary svg { transform: rotate(180deg); }
 .reinforceCardTop {
   display: flex;
   align-items: center;
+  cursor: pointer;
+  min-height: 54px;
   gap: 8px;
+  list-style: none;
 }
 
-.reinforceCardIcon {
-  font-size: 20px;
-  line-height: 1;
-}
+.reinforceCardTop::-webkit-details-marker { display: none; }
 
 .reinforceCardLabel {
   font-size: var(--fs-body-sm);
@@ -531,20 +561,6 @@
   color: #b45309;
 }
 
-.reinforceBarWrap {
-  height: 4px;
-  border-radius: 2px;
-  background: var(--muted, #f3f4f6);
-  overflow: hidden;
-}
-
-.reinforceBarFill {
-  height: 100%;
-  border-radius: 2px;
-  background: #f59e0b;
-  transition: width 0.5s ease;
-}
-
 .reinforceCardMessage {
   font-size: var(--fs-caption);
   line-height: var(--lh-normal);
@@ -556,7 +572,7 @@
 .reinforceActionList {
   list-style: none;
   padding: 0;
-  margin: 4px 0 0;
+  margin: 12px 0 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -664,23 +680,6 @@
   line-height: var(--lh-normal);
   margin: 0;
   word-break: keep-all;
-}
-
-.demoHintsLink {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: var(--fs-body-sm);
-  font-weight: 600;
-  color: var(--primary, #1b6b5a);
-  text-decoration: none;
-  align-self: flex-start;
-}
-
-@media (hover: hover) {
-  .demoHintsLink:hover {
-    text-decoration: underline;
-  }
 }
 
 /* ═══════════════════════════════════════
@@ -836,4 +835,29 @@
   .trackCardLink:hover {
     text-decoration: underline;
   }
+}
+
+.programPicks { margin-top: 8px; }
+.programPicks h3 { margin: 0 0 6px; font-size: 1rem; font-weight: 700; }
+.programPicks p { margin-bottom: 10px; }
+.programPicks a {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 8px;
+  color: var(--foreground);
+  font-size: var(--fs-body-sm);
+  font-weight: 600;
+  padding-block: 14px;
+  border-top: 1px solid var(--border);
+  text-decoration: none;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.programPicks a:hover { color: var(--primary); }
+@media (max-width: 379px) {
+  .cardHeader { padding: 18px 16px 0; }
+  .cardContent { padding: 12px 16px 18px; }
+  .programPicks a { grid-template-columns: 1fr auto; }
+  .programPicks a > span:first-child { grid-column: 1 / -1; }
 }

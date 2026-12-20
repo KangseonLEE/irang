@@ -10,6 +10,7 @@
  */
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
+import type { Continuation } from "./continue-link";
 import { clearDetailEntry } from "@/lib/assess-entry";
 import { AssessmentWizard } from "./assessment-wizard";
 import { GatewayHistory } from "./gateway-history";
@@ -34,6 +35,20 @@ export function ServiceGateway({ intro, cards }: ServiceGatewayProps) {
   const [viewing, setViewing] = useState<DiagnosisHistoryItem | null>(null);
 
   const [expanded, setExpanded] = useState(false);
+  const [continuation, setContinuation] = useState<Continuation | null>(null);
+
+  // 다음 진단을 벗어나면 답을 버린다. 뒤로 가기와 직접 열기에서 이전 값이 섞이지 않게 한다.
+  const [previousMode, setPreviousMode] = useState(mode);
+  if (mode !== previousMode) {
+    setPreviousMode(mode);
+    if (continuation && continuation.mode !== mode) setContinuation(null);
+  }
+
+  const continueDiagnosis = useCallback((next: Continuation) => {
+    setViewing(null);
+    setContinuation(next);
+    window.history.pushState(null, "", gatewayModeHref(next.mode));
+  }, []);
 
   useEffect(() => {
     clearDetailEntry(mode);
@@ -65,9 +80,15 @@ export function ServiceGateway({ intro, cards }: ServiceGatewayProps) {
   const closeViewing = useCallback(() => setViewing(null), []);
 
   // key — 같은 컴포넌트라도 새 진단·다시 보기는 상태를 새로 시작한다
-  if (mode === "quick") return <QuickWizard key="quick" onBack={exitToSelect} />;
-  if (mode === "assess") return <AssessmentWizard key="assess" onBack={exitToSelect} />;
-  if (mode === "match") return <MatchWizard key={searchParams.toString()} onBack={exitToSelect} />;
+  if (mode === "quick") return <QuickWizard key="quick" onBack={exitToSelect} onContinue={continueDiagnosis} />;
+  if (mode === "assess") {
+    return <AssessmentWizard key="assess" onBack={exitToSelect} onContinue={continueDiagnosis}
+      initialQuick={continuation?.mode === "assess" ? continuation.quick : undefined} />;
+  }
+  if (mode === "match") {
+    return <MatchWizard key={searchParams.toString()} onBack={exitToSelect}
+      initial={continuation?.mode === "match" ? continuation : undefined} />;
+  }
 
   if (viewing?.kind === "quick") {
     return (
@@ -75,6 +96,7 @@ export function ServiceGateway({ intro, cards }: ServiceGatewayProps) {
         key={`review-${viewing.resultId}`}
         review={viewing.answers}
         onBack={closeViewing}
+        onContinue={continueDiagnosis}
         onRestart={() => restart("quick")}
       />
     );
@@ -85,6 +107,7 @@ export function ServiceGateway({ intro, cards }: ServiceGatewayProps) {
         key={`review-${viewing.resultId}`}
         review={{ answers: viewing.answers, demo: viewing.demo, track: viewing.track }}
         onBack={closeViewing}
+        onContinue={continueDiagnosis}
         onRestart={() => restart("assess")}
       />
     );
@@ -92,10 +115,7 @@ export function ServiceGateway({ intro, cards }: ServiceGatewayProps) {
   if (viewing) {
     return (
       <HistoryResult
-        farmTypeId={viewing.farmTypeId}
-        ageGroup={viewing.ageGroup}
-        regionIds={viewing.topRegionIds ?? []}
-        cropIds={viewing.topCropIds ?? []}
+        item={viewing}
         onBack={closeViewing}
       />
     );

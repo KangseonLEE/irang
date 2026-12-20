@@ -7,7 +7,9 @@
 
 import Link from "@/components/ui/app-link";
 import {
+  ArrowLeft,
   ArrowRight,
+  Calculator,
   ChevronRight,
   MapPin,
   RotateCcw,
@@ -20,6 +22,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { programStatusLabel } from "@/lib/program-status";
 import { CropLinkCard } from "@/components/crops/crop-link-card";
 import { ShareButtons } from "@/components/share/share-buttons";
+import { ResultHeading } from "./result-heading";
 import { ResultFollowUp } from "./result-follow-up";
 import { ReferenceNotice } from "@/components/ui/reference-notice";
 import type { FarmType } from "@/lib/data/match-questions";
@@ -27,17 +30,19 @@ import { PersonalizedRoadmap } from "@/components/match/personalized-roadmap";
 import { PersonaRecommendationSection } from "@/components/match/persona-recommendation-section";
 import type { ScoredProvince, RecommendedCrop } from "@/lib/match-scoring";
 import s from "./match-wizard.module.css";
+import path from "./result-path.module.css";
 
 interface MatchResultProps {
   farmType: FarmType;
-  topProvinces: ScoredProvince[];
+  topProvinces: Pick<ScoredProvince, "province" | "matchReasons">[];
   recommendedCrops: RecommendedCrop[];
   recommendedPrograms: SupportProgram[];
   resultId: string | null;
   saveStatus: "idle" | "saving" | "saved" | "error";
   ageGroup?: string;
-  onReset: () => void;
 }
+
+type ResultActions = { onBack: () => void; onReset?: never } | { onReset: () => void; onBack?: never };
 
 export function MatchResult({
   farmType,
@@ -48,14 +53,19 @@ export function MatchResult({
   saveStatus,
   ageGroup,
   onReset,
-}: MatchResultProps) {
+  onBack,
+}: MatchResultProps & ResultActions) {
   return (
     <div className={s.page} data-assess-result="match">
-      {/* 유형 카드 — 최상단 */}
+      {onBack && (
+        <button type="button" onClick={onBack} className={s.navBtnBack}>
+          <ArrowLeft size={16} aria-hidden="true" /> 이전 진단 목록
+        </button>
+      )}
       <div className={s.farmTypeCard}>
-        <span className={s.farmTypeEmoji}>{farmType.emoji}</span>
+        <span aria-hidden="true" className={s.farmTypeEmoji}>{farmType.emoji}</span>
         <span className={s.farmTypeOverline}>나의 정착 유형</span>
-        <h1 className={s.farmTypeLabel}>{farmType.label}</h1>
+        <ResultHeading className={s.farmTypeLabel}>{farmType.label}</ResultHeading>
         <p className={s.farmTypeTagline}>{farmType.tagline}</p>
         <p className={s.farmTypeDesc}>{farmType.description}</p>
         <div className={s.farmTypeTraits}>
@@ -63,72 +73,88 @@ export function MatchResult({
             <span key={t} className={s.farmTypeTrait}>#{t}</span>
           ))}
         </div>
+        {topProvinces.length >= 2 && (
+          <div className={s.compare}>
+            <p>{topProvinces.map(({ province }) => province.shortName).join(" · ")}</p>
+            <Link
+              href={`/regions/compare?regions=${topProvinces.map(({ province }) => province.id).join(",")}`}
+              className={path.primary}
+            >
+              <MapPin size={17} aria-hidden="true" />
+              추천 지역 {topProvinces.length}곳 비교하기 <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
+        )}
       </div>
 
-      <ResultFollowUp mode="match" resultId={resultId} />
+      {!onBack && <ResultFollowUp mode="match" resultId={resultId} />}
 
       <ReferenceNotice text="유형 분류와 추천 정보는 공공데이터 기반 참고 가이드예요. 최종 결정은 현지 방문과 전문가 상담을 권장해요." />
 
       {/* 추천 지역 */}
-      <section className={s.resultSection}>
-        <h2 className={s.resultSectionTitle}>
-          <MapPin size={18} />
-          {farmType.label}에 어울리는 지역
-        </h2>
-        <div className={s.resultCards}>
-          {topProvinces.map((sp, i) => (
-            <Link
-              key={sp.province.id}
-              href={`/regions/${sp.province.id}`}
-              className={s.resultCard}
-            >
-              <div className={s.resultCardRank}>
-                {i + 1}
-              </div>
-              <div className={s.resultCardBody}>
-                <h3 className={s.resultCardTitle}>{sp.province.shortName}</h3>
-                <p className={s.resultCardDesc}>
-                  {sp.province.description}
-                </p>
-                {sp.matchReasons.length > 0 && (
-                  <div className={s.resultCardTags}>
-                    {sp.matchReasons.slice(0, 4).map((r) => (
-                      <span key={r} className={s.resultCardTag}>
-                        {r}
-                      </span>
-                    ))}
-                  </div>
-                )}
-                <span className={s.resultCardLink}>
-                  상세 보기 <ChevronRight size={14} />
-                </span>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
+      {topProvinces.length > 0 && (
+        <section className={s.resultSection}>
+          <h2 className={s.resultSectionTitle}>
+            <MapPin size={18} />
+            {farmType.label}에 어울리는 지역
+          </h2>
+          <div className={s.resultCards}>
+            {topProvinces.map((sp, i) => (
+              <Link
+                key={sp.province.id}
+                href={`/regions/${sp.province.id}`}
+                className={s.resultCard}
+              >
+                <div className={s.resultCardRank}>
+                  {i + 1}
+                </div>
+                <div className={s.resultCardBody}>
+                  <h3 className={s.resultCardTitle}>{sp.province.shortName}</h3>
+                  {sp.matchReasons.length > 0 && (
+                    <div className={s.resultCardTags} role="group" aria-label="추천 이유">
+                      {sp.matchReasons.slice(0, 4).map((r) => (
+                        <span key={r} className={s.resultCardTag}>
+                          {r}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  <p className={s.resultCardDesc}>
+                    {sp.province.description}
+                  </p>
+                  <span className={s.resultCardLink}>
+                    상세 보기 <ChevronRight size={14} />
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
-      {/* 페르소나 추천 — 시군구 deep link + 추천 picks (작물 + 사업) */}
+      {/* 시군구별 생활·영농 여건 비교 */}
       <PersonaRecommendationSection ageGroup={ageGroup} rankingOnly />
 
       {/* 추천 작물 */}
-      <section className={s.resultSection}>
-        <h2 className={s.resultSectionTitle}>
-          <Sprout size={18} />
-          {farmType.label}에 적합한 작물
-        </h2>
-        <div className={s.cropCards}>
-          {recommendedCrops.map((rc) => (
-            <CropLinkCard
-              key={rc.crop.id}
-              cropId={rc.crop.id}
-              name={rc.crop.name}
-              href={`/crops/${rc.crop.id}`}
-              meta={`${rc.crop.category} · 난이도 ${rc.crop.difficulty}${rc.reasons.length > 0 ? ` · ${rc.reasons.join(" · ")}` : ""}`}
-            />
-          ))}
-        </div>
-      </section>
+      {recommendedCrops.length > 0 && (
+        <section className={s.resultSection}>
+          <h2 className={s.resultSectionTitle}>
+            <Sprout size={18} />
+            {farmType.label}에 적합한 작물
+          </h2>
+          <div className={s.cropCards}>
+            {recommendedCrops.map((rc) => (
+              <CropLinkCard
+                key={rc.crop.id}
+                cropId={rc.crop.id}
+                name={rc.crop.name}
+                href={`/crops/${rc.crop.id}`}
+                meta={`${rc.crop.category} · 난이도 ${rc.crop.difficulty}${rc.reasons.length > 0 ? ` · ${rc.reasons.join(" · ")}` : ""}`}
+              />
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* 추천 지원사업 */}
       {recommendedPrograms.length > 0 && (
@@ -170,12 +196,25 @@ export function MatchResult({
         </section>
       )}
 
-      {/* 공유 버튼 */}
       {/* 맞춤 로드맵 */}
       <PersonalizedRoadmap
         farmTypeId={farmType.id}
         farmTypeLabel={farmType.label}
       />
+
+      {/* 비용 계산 바로가기 */}
+      <Link href="/costs#simulator" className={s.costCtaCard}>
+        <div className={s.costCtaIcon}>
+          <Calculator size={20} />
+        </div>
+        <div className={s.costCtaBody}>
+          <h3 className={s.costCtaTitle}>정착 비용, 얼마나 들까?</h3>
+          <p className={s.costCtaDesc}>
+            연령·작물·규모별 예상 비용을 바로 계산해 보세요
+          </p>
+        </div>
+        <ArrowRight size={16} className={s.costCtaArrow} />
+      </Link>
 
       {resultId && saveStatus === "saved" && (
         <ShareButtons resultId={resultId} farmTypeLabel={farmType.label} />
@@ -186,9 +225,9 @@ export function MatchResult({
 
       {/* 액션 버튼 */}
       <div className={s.resultActions}>
-        <button onClick={onReset} className={s.resetBtn}>
-          <RotateCcw size={16} />
-          다시 시작하기
+        <button type="button" onClick={onBack ?? onReset} className={s.resetBtn}>
+          <RotateCcw size={16} aria-hidden="true" />
+          {onBack ? "목록으로 돌아가기" : "다시 시작하기"}
         </button>
         <Link href="/regions" className={s.exploreBtn}>
           전체 지역 탐색

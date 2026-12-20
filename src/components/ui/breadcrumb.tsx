@@ -8,19 +8,22 @@ export interface BreadcrumbTrailItem {
   href?: string;
 }
 
-export function BreadcrumbSkeleton() {
+export function BreadcrumbSkeleton({ pageClassName }: { pageClassName: string }) {
   return (
-    <div className={s.breadcrumb} aria-hidden="true">
+    <div className={`${pageClassName} ${s.breadcrumb}`} aria-hidden="true">
       <div className={s.placeholder} />
     </div>
   );
 }
 
 /** 홈을 앞에 붙이고 마지막 항목은 링크 없이 현재 위치로 읽힌다. */
-export function Breadcrumb({ items }: { items: BreadcrumbTrailItem[] }) {
+export function Breadcrumb({ items, pageClassName }: {
+  items: BreadcrumbTrailItem[];
+  pageClassName: string;
+}) {
   const all: BreadcrumbTrailItem[] = [{ name: "이랑", href: "/" }, ...items];
   return (
-    <nav className={s.breadcrumb} aria-label="현재 위치">
+    <nav className={`${pageClassName} ${s.breadcrumb}`} aria-label="현재 위치">
       <ol className={s.list}>
         {all.map((item, i) => {
           const last = i === all.length - 1;

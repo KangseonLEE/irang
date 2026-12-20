@@ -14,6 +14,8 @@ import {
   getRecommendedPrograms,
 } from "@/lib/match-scoring";
 import { AGE_OPTIONS, readMatchPrefill } from "@/lib/diagnosis/match-prefill";
+import { quickMatchAnswers } from "@/lib/diagnosis/quick-prefill";
+import type { Continuation } from "./continue-link";
 import { analytics } from "@/lib/analytics";
 import {
   generateResultId,
@@ -28,13 +30,22 @@ import s from "./match-wizard.module.css";
 /* ── 컴포넌트 ── */
 
 interface MatchWizardProps {
+  initial?: Extract<Continuation, { mode: "match" }>;
   onBack?: () => void;
 }
 
-export function MatchWizard({ onBack }: MatchWizardProps) {
+export function MatchWizard({ onBack, initial }: MatchWizardProps) {
   const searchParams = useSearchParams();
   const [step, setStep] = useState(0);
-  const [prefill, setPrefill] = useState(() => readMatchPrefill(searchParams));
+  const [prefill, setPrefill] = useState(() => {
+    const base = initial?.assessment ?? readMatchPrefill(searchParams);
+    const quick = initial?.quick;
+    return {
+      ...base,
+      ageGroup: base.ageGroup ?? quick?.ageGroup,
+      answers: { ...(quick && quickMatchAnswers(quick)), ...base.answers },
+    };
+  });
   const [answers, setAnswers] = useState<Answers>(prefill.answers);
   const [showResult, setShowResult] = useState(false);
   const [resultId, setResultId] = useState<string | null>(null);
@@ -145,57 +156,6 @@ export function MatchWizard({ onBack }: MatchWizardProps) {
   // 브라우저 뒤로가기 = 한 문항 뒤로 (결과 → 마지막 문항 → … → 첫 문항, 2026-10-06 QA Q4-W11)
   useWizardBackGuard(showResult ? totalSteps : step, handleBack);
 
-  // 결과 화면 진입 시 완료 이벤트 + Supabase 저장 + localStorage 저장 — 결과 한 건(키)에 한 번
-  useEffect(() => {
-    if (!showResult) return;
-    const key = JSON.stringify([answers, ageGroup ?? null, dimScores ?? null]);
-    if (savedKeyRef.current === key) return;
-    savedKeyRef.current = key;
-
-    analytics.matchComplete();
-    complete();
-
-    const id = generateResultId();
-    currentIdRef.current = id;
-    setSaveStatus("saving");
-    setResultId(id);
-
-    const ft = classifyFarmType(answers, ageGroup);
-    const provinces = scoreProvinces(answers, dimScores);
-    const crops = recommendCrops(answers, provinces);
-
-    // localStorage 히스토리 저장
-    addResult({
-      kind: "match",
-      resultId: id,
-      farmTypeId: ft.id,
-      ageGroup,
-      farmTypeLabel: ft.label,
-      topRegions: provinces.slice(0, 3).map((p) => p.province.shortName),
-      topRegionIds: provinces.slice(0, 3).map((p) => p.province.id),
-      topCropIds: crops.slice(0, 4).map((c) => c.crop.id),
-    });
-
-    // Supabase 저장 (fire-and-forget, 실패해도 결과는 표시)
-    saveAssessmentResult({
-      id,
-      answers,
-      farm_type_id: ft.id,
-      top_regions: provinces.slice(0, 3).map((p) => p.province.id),
-      top_crops: crops.slice(0, 4).map((c) => c.crop.id),
-      recommended_programs: getRecommendedPrograms(ft, ageGroup).map((program) => program.id),
-      // 바깥 유입 주소는 저장 때 document.referrer 로, utm 은 첫 방문 꼬리표(utm_source 컬럼)로 따로 남는다 (10/20)
-      referrer: null,
-      age_group: ageGroup ?? null,
-    })
-      .then((res) => {
-        if (currentIdRef.current === id) setSaveStatus(res.success ? "saved" : "error");
-      })
-      .catch(() => {
-        if (currentIdRef.current === id) setSaveStatus("error");
-      });
-  }, [showResult, answers, ageGroup, dimScores, addResult, searchParams, complete]);
-
   // 결과 계산
   const topProvinces = useMemo(
     () => (showResult ? scoreProvinces(answers, dimScores) : []),
@@ -217,6 +177,58 @@ export function MatchWizard({ onBack }: MatchWizardProps) {
     () => (farmType ? getRecommendedPrograms(farmType, ageGroup) : []),
     [farmType, ageGroup]
   );
+
+  // 결과 화면 진입 시 완료 이벤트 + Supabase 저장 + localStorage 저장 — 결과 한 건(키)에 한 번
+  useEffect(() => {
+    if (!showResult || !farmType) return;
+    const key = JSON.stringify([answers, ageGroup ?? null, dimScores ?? null]);
+    if (savedKeyRef.current === key) return;
+    savedKeyRef.current = key;
+
+    analytics.matchComplete();
+    complete();
+
+    const id = generateResultId();
+    currentIdRef.current = id;
+    setSaveStatus("saving");
+    setResultId(id);
+
+    const topRegionIds = topProvinces.map(({ province }) => province.id);
+    const topCropIds = recommendedCrops.map(({ crop }) => crop.id);
+
+    // localStorage 히스토리 저장
+    addResult({
+      kind: "match",
+      resultId: id,
+      farmTypeId: farmType.id,
+      ageGroup,
+      farmTypeLabel: farmType.label,
+      topRegions: topProvinces.map(({ province }) => province.shortName),
+      topRegionIds,
+      topCropIds,
+      regionReasons: Object.fromEntries(topProvinces.map(({ province, matchReasons }) => [province.id, matchReasons])),
+      cropReasons: Object.fromEntries(recommendedCrops.map(({ crop, reasons }) => [crop.id, reasons])),
+    });
+
+    // Supabase 저장 (fire-and-forget, 실패해도 결과는 표시)
+    saveAssessmentResult({
+      id,
+      answers,
+      farm_type_id: farmType.id,
+      top_regions: topRegionIds,
+      top_crops: topCropIds,
+      recommended_programs: recommendedPrograms.map((program) => program.id),
+      // 바깥 유입 주소는 저장 때 document.referrer 로, utm 은 첫 방문 꼬리표(utm_source 컬럼)로 따로 남는다 (10/20)
+      referrer: null,
+      age_group: ageGroup ?? null,
+    })
+      .then((res) => {
+        if (currentIdRef.current === id) setSaveStatus(res.success ? "saved" : "error");
+      })
+      .catch(() => {
+        if (currentIdRef.current === id) setSaveStatus("error");
+      });
+  }, [showResult, answers, ageGroup, dimScores, addResult, farmType, topProvinces, recommendedCrops, recommendedPrograms, complete]);
 
   const selectedForCurrent = answers[currentQuestion?.id] || [];
   const isPrefilled = selectedForCurrent.length > 0 &&
@@ -289,14 +301,16 @@ export function MatchWizard({ onBack }: MatchWizardProps) {
 
       {/* 질문 */}
       <div className={s.questionWrap}>
-        {step === 0 && <p className={s.ageNote}>연령은 선택 사항이에요. 만 39세 이하를 선택하면 청년농형도 함께 검토해요.</p>}
+        {step === 0 && <p className={s.ageNote}>{prefill.ageGroup && prefill.ageGroup === ageGroup
+          ? "앞서 선택한 연령대예요. 바꾸거나 선택을 해제할 수 있어요."
+          : "연령은 선택 사항이에요. 만 39세 이하를 선택하면 청년농형도 함께 검토해요."}</p>}
         <h1 aria-live="polite" className={s.questionTitle}>{currentQuestion.title}</h1>
         <p className={s.questionSubtitle}>{currentQuestion.subtitle}{currentQuestion.multiple && " · 복수 선택 가능"}</p>
 
         {/* pre-fill 안내 */}
         {isPrefilled && (
           <p className={s.prefillHint}>
-            적합도 진단에서 답한 내용을 미리 선택했어요. 바꿔도 돼요.
+            {currentQuestion.id === "household" ? "빠른 점검" : "적합도 진단"}에서 답한 내용을 미리 선택했어요. 바꿔도 돼요.
           </p>
         )}
 
@@ -332,7 +346,7 @@ export function MatchWizard({ onBack }: MatchWizardProps) {
 
       {/* 하단 네비게이션 (다음/건너뛰기) */}
       <div className={s.navBar}>
-        {/* 적합도 진단에서 답한 문항은 그대로 확정할 수 있다. */}
+        {/* 앞서 답한 문항은 그대로 확정할 수 있다. */}
         {!currentQuestion.multiple &&
           isPrefilled && (
             <button

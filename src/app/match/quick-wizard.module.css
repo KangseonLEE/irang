@@ -218,28 +218,6 @@
   }
 }
 
-.personaChip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 14px;
-  border-radius: 4px;
-  background: var(--card, #fff);
-  border: 1px solid color-mix(in srgb, var(--primary, #1b6b5a) 30%, transparent);
-  align-self: flex-start;
-}
-
-.personaLabel {
-  font-size: var(--fs-body-sm);
-  font-weight: 700;
-  color: var(--primary, #1b6b5a);
-}
-
-.personaDesc {
-  font-size: var(--fs-caption);
-  color: var(--muted-foreground);
-}
-
 .resultDesc {
   font-size: var(--fs-body-sm);
   color: var(--foreground);
@@ -329,90 +307,11 @@
   }
 }
 
-/* ── 15문항 업그레이드 박스 ── */
-.upgradeBox {
-  display: flex;
-  gap: 14px;
-  padding: 18px 20px;
-  border-radius: 8px;
-  background: color-mix(in srgb, #d4730d 6%, transparent);
-  border: 1px solid color-mix(in srgb, #d4730d 22%, transparent);
-}
-
-@media (min-width: 640px) {
-  .upgradeBox {
-    padding: 20px 24px;
-    gap: 16px;
-  }
-}
-
-.upgradeIcon {
-  flex-shrink: 0;
-  color: #d4730d;
-  margin-top: 2px;
-}
-
-.upgradeBody {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.upgradeTitle {
-  font-size: var(--fs-body);
-  font-weight: 700;
-  color: var(--foreground);
-  margin: 0;
-}
-
-.upgradeDesc {
-  font-size: var(--fs-body-sm);
-  color: var(--foreground);
-  margin: 0;
-  line-height: var(--lh-normal, 1.5);
-  word-break: keep-all;
-}
-
-.upgradeActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 6px;
-}
-
-.upgradePrimary {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 8px 14px;
-  font-size: var(--fs-body-sm);
-  font-weight: 700;
-  color: #fff;
-  /* 흰 글자 대비 — #d4730d 3.35:1 미달 → #b45309 5.0:1 (10/6 QA) */
-  background: #b45309;
-  border: none;
-  border-radius: 4px;
-  text-decoration: none;
-  transition: opacity 0.15s, box-shadow 0.15s;
-  font-family: inherit;
-  cursor: pointer;
-}
-
-@media (hover: hover) {
-  .upgradePrimary:hover {
-    opacity: 0.92;
-    box-shadow: 0 2px 8px rgba(212, 115, 13, 0.25);
-  }
-}
-
-.upgradePrimary:focus-visible {
-  outline: 2px solid #d4730d;
-  outline-offset: 2px;
-}
-
+/* 다시 점검하기 */
 .upgradeSecondary {
+  justify-content: center;
+  align-self: center;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   gap: 4px;

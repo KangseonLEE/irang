@@ -34,7 +34,7 @@ interface HistoryBase {
 }
 
 /** 정착 유형 진단(10문항) — 2026-10-06 이전 항목은 kind 가 없다 */
-interface MatchHistoryItem extends HistoryBase {
+export interface MatchHistoryItem extends HistoryBase {
   kind?: "match";
   ageGroup?: string;
   farmTypeId: FarmTypeId;
@@ -43,6 +43,9 @@ interface MatchHistoryItem extends HistoryBase {
   topRegions: string[];
   topRegionIds?: string[];
   topCropIds?: string[];
+  /** 원래 문항의 답 대신 결과에 표시한 추천 근거만 남긴다. */
+  regionReasons?: Record<string, string[]>;
+  cropReasons?: Record<string, string[]>;
 }
 
 /** 빠른 점검(4문항) */
@@ -142,6 +145,8 @@ function toHistoryItem(v: unknown): DiagnosisHistoryItem | null {
     farmTypeLabel: v.farmTypeLabel,
     topRegions: v.topRegions,
     ...(isStringArray(v.topRegionIds) ? { topRegionIds: v.topRegionIds } : {}),
+    ...(isStringArrayRecord(v.regionReasons) ? { regionReasons: v.regionReasons } : {}),
+    ...(isStringArrayRecord(v.cropReasons) ? { cropReasons: v.cropReasons } : {}),
     ...(isStringArray(v.topCropIds) ? { topCropIds: v.topCropIds } : {}),
   };
 }

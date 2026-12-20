@@ -5,7 +5,7 @@ import type { MatchDimensionScores } from "@/lib/match-scoring";
 export const AGE_OPTIONS = DEMOGRAPHIC_QUESTIONS.find((q) => q.id === "ageGroup")!.options;
 
 /** 총점으로 생활 방식이나 영농 경력을 추측하지 않고, 실제로 고른 답만 넘긴다. */
-export function assessmentMatchHref(
+function assessmentParams(
   answers: Answers,
   track: MatchAnswers,
   dimensions: DimensionScore[],
@@ -23,7 +23,18 @@ export function assessmentMatchHref(
   for (const { id, percent } of dimensions) {
     params.set(id === "experience" ? "experienceScore" : id, String(percent));
   }
-  return `/match?${params}`;
+  return params;
+}
+
+export function assessmentMatchPrefill(...args: Parameters<typeof assessmentParams>) {
+  return readMatchPrefill(assessmentParams(...args));
+}
+
+export type MatchPrefill = ReturnType<typeof readMatchPrefill>;
+
+/** 구 버전에서 공유된 진단 주소와의 호환성을 확인하는 데 사용한다. */
+export function assessmentMatchHref(...args: Parameters<typeof assessmentMatchPrefill>) {
+  return `/match?${assessmentParams(...args)}`;
 }
 
 export function readMatchPrefill(params: Pick<URLSearchParams, "get" | "getAll">) {
