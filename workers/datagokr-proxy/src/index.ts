@@ -17,6 +17,7 @@
  *   원본이고 deploy-datagokr-proxy.yml 이 Worker 에 넣는다.
  */
 
+import { parseHiraPage, type HiraResponse } from "../../../src/lib/api/hira-response";
 import WARM_LIST from "./hira-warm-list.json";
 
 interface Env {
@@ -60,6 +61,7 @@ const KEEP_TTL: Record<string, number> = {
 };
 
 const WARM_BATCH = 40; // Free 플랜 서브요청 50/호출 — 여유 두고 40
+const WARM_CONCURRENCY = 4; // 연결 풀 과부하 방지. 20초씩 10묶음이어도 다음 5분 주기 전에 끝난다.
 const WARM_CURSOR_KEY = "__warm_cursor";
 
 const BROWSER_UA =
@@ -86,10 +88,14 @@ function secretMatches(given: string | null, expected: string): boolean {
  * 상태 코드만 보고 이 오류 본문을 KV 에 7일 저장했다 → 서울·경기·오산 등 의료기관 카드가 원천 회복 뒤에도 사라져 있었다.
  * 저장·재사용·성공 응답 모두 이 판정을 거친다.
  */
-function isUpstreamSuccess(body: string): boolean {
+function isUpstreamSuccess(body: string, path: string, params: URLSearchParams): boolean {
   try {
-    const rc = (JSON.parse(body) as { response?: { header?: { resultCode?: unknown } } })?.response?.header?.resultCode;
-    return rc != null && String(rc).padStart(2, "0") === "00";
+    const json = JSON.parse(body) as HiraResponse;
+    const rc = json?.response?.header?.resultCode;
+    if (rc == null || String(rc).padStart(2, "0") !== "00") return false;
+    return path !== HIRA_PATH || parseHiraPage(
+      json, params.get("sgguCd"), Number(params.get("pageNo")), Number(params.get("numOfRows")),
+    ) !== null;
   } catch {
     return false;
   }
@@ -159,7 +165,7 @@ async function fetchAndStore(
 ): Promise<{ status: number; body: string; ok: boolean }> {
   const res = await fetchUpstream(env, path, params);
   const body = await res.text();
-  const ok = res.ok && isUpstreamSuccess(body);
+  const ok = res.ok && isUpstreamSuccess(body, path, params);
   if (ok) {
     const key = cacheKeyFor(path, params);
     const same = opts.skipIfSame ? (await readCache(env, key)) === body : false;
@@ -181,7 +187,7 @@ async function handleProxy(request: Request, env: Env, upstreamPath: string, ctx
   const entry = fresh ? { value: null, storedAt: null } : await readCacheEntry(env, key);
   const hit = entry.value;
   // 예전에 저장된 오류 본문(위 isUpstreamSuccess 이전)은 저장분 없음으로 보고 원천에서 다시 받는다 — 성공하면 덮어쓴다
-  if (hit !== null && isUpstreamSuccess(hit)) {
+  if (hit !== null && isUpstreamSuccess(hit, upstreamPath, params)) {
     const ageSec = entry.storedAt === null ? 0 : (Date.now() - entry.storedAt) / 1000;
     const stale = ageSec > PATH_TTL[upstreamPath];
     if (stale) {
@@ -205,7 +211,10 @@ async function handleProxy(request: Request, env: Env, upstreamPath: string, ctx
 
   let result: { status: number; body: string; ok: boolean };
   try {
-    result = await fetchAndStore(env, upstreamPath, params, { skipIfSame: fresh });
+    const pending = fetchAndStore(env, upstreamPath, params, { skipIfSame: fresh });
+    // 앱이 먼저 대기를 끝내도 이미 시작한 심평원 조회는 KV 저장까지 마친다. 추가 요청은 보내지 않는다.
+    if (ctx && upstreamPath === HIRA_PATH && !fresh) ctx.waitUntil(pending.catch(() => undefined));
+    result = await pending;
   } catch (err) {
     return json(502, { error: "upstream fetch failed", detail: err instanceof Error ? err.message : String(err) });
   }
@@ -225,8 +234,8 @@ async function warmBatch(env: Env, offset: number): Promise<{ done: number; fail
   const slice = list.slice(offset, offset + WARM_BATCH);
   let done = 0;
   let failed = 0;
-  for (let i = 0; i < slice.length; i += 8) {
-    const chunk = slice.slice(i, i + 8);
+  for (let i = 0; i < slice.length; i += WARM_CONCURRENCY) {
+    const chunk = slice.slice(i, i + WARM_CONCURRENCY);
     const results = await Promise.allSettled(
       chunk.map((e) => {
         const p = new URLSearchParams({ sidoCd: e.sidoCd, pageNo: "1", numOfRows: "1", _type: "json" });
@@ -243,7 +252,7 @@ async function warmBatch(env: Env, offset: number): Promise<{ done: number; fail
   return { done, failed, next, total: list.length };
 }
 
-export default {
+const worker = {
   async fetch(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
     if (request.method !== "GET") return json(405, { error: "GET only" });
     if (!env.PROXY_SECRET || !env.DATA_GO_KR_API_KEY) {
@@ -279,3 +288,5 @@ export default {
     await storeBestEffort(env, WARM_CURSOR_KEY, String(r.next), 30 * 24 * 60 * 60);
   },
 };
+
+export default worker;

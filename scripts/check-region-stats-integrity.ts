@@ -33,6 +33,7 @@
  *   - --json 은 요약(건수·불일치 목록·코드↔지역명·시·도 합계·학교 포착률·접근 점검)을 쓴다. 대조를 끝내지
  *     못해도 fatal 과 함께 쓴다. 공개 저장소라 키·프록시 주소는 메시지에서 가린다.
  */
+import { createHiraAuditLookup } from "./lib/hira-audit";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { buildDataGoKrRequest, isDataGoKrProxied } from "@/lib/api/_datagokr";
@@ -146,16 +147,21 @@ async function getJson<T>(
     }
     if (attempt < attempts - 1) {
       const wait = backoff > 1 ? delayMs * backoff ** attempt : delayMs * (attempt + 1);
-      await new Promise((r) => setTimeout(r, wait));
+      // 같은 순간 실패한 여러 구가 매번 동시에 다시 요청하지 않도록 심평원만 분산한다.
+      const delay = backoff > 1 ? wait + Math.floor(Math.random() * 1000) : wait;
+      if (Date.now() + delay >= RETRY_DEADLINE) break;
+      await new Promise((r) => setTimeout(r, delay));
     }
   }
   throw new Error(mask(`원천 응답 실패 (${last}): ${url}`));
 }
 
 /** 심평원 호출 재시도 — 6회, 4·8·16·32·64초 간격. resultCode ≠ 00 본문도 다시 시도 */
-const hiraHeaderError = (j: { response?: { header?: { resultCode?: string | number; resultMsg?: string } } }) => {
+const hiraHeaderError = (j: { response?: { header?: { resultCode?: string | number; resultMsg?: string }; body?: { totalCount?: number | string } } }) => {
   const rc = j?.response?.header?.resultCode;
-  return rc != null && String(rc).padStart(2, "0") !== "00" ? `resultCode ${rc} ${snippet(j.response?.header?.resultMsg ?? "")}` : null;
+  if (rc == null || !/^0+$/.test(String(rc))) return `resultCode ${rc} ${snippet(j?.response?.header?.resultMsg ?? "")}`;
+  const total = j.response?.body?.totalCount;
+  return /^\d+$/.test(String(total)) && Number.isSafeInteger(Number(total)) ? null : "totalCount 오류";
 };
 const HIRA_RETRY = { attempts: 6, delayMs: 4000, backoff: 2, reject: hiraHeaderError } as const;
 
@@ -207,12 +213,12 @@ const inDistrict = (addr: string | undefined, name: string) => !!addr && addr.sp
 type HiraItem = { sidoCdNm?: string; sgguCdNm?: string };
 type HiraJson = {
   response?: {
-    header?: { resultCode?: string; resultMsg?: string };
+    header?: { resultCode?: string | number; resultMsg?: string };
     body?: { totalCount?: number | string; items?: { item?: HiraItem | HiraItem[] } };
   };
 };
 const HIRA_PATH = "B551182/hospInfoServicev2/getHospBasisList";
-async function hira(sidoCd: string, sgguCd?: string) {
+const hira = createHiraAuditLookup(async (sidoCd, sgguCd) => {
   // 앱(hira.ts)과 같은 파라미터. 프록시 경로(CI)도 저장분(KV)을 건너뛰고 원천에서 새로 받는다(fresh) —
   // 기준값은 우리 경로를 거치지 않고 원천에서 만든다. 저장분끼리 비교하면 시·도 합계와 구별 건수의 저장 시점이 달라
   // 1~2개 차이가 '불일치'로 잡혔다(10/7 대구 4,236 ≠ 4,235). 받은 새 값은 Worker 가 KV 에도 다시 써 앱도 최신이 된다
@@ -220,14 +226,14 @@ async function hira(sidoCd: string, sgguCd?: string) {
   if (sgguCd) params.sgguCd = sgguCd;
   const req = buildDataGoKrRequest(HIRA_PATH, params, env, { fresh: true });
   if (!req) throw new Error("심평원 키 없음 — DATA_GO_KR_API_KEY 또는 DATA_GO_KR_PROXY_URL·SECRET");
-  const j = await getJson<HiraJson>(req.url, req.headers, HIRA_RETRY);
-  const head = j?.response?.header;
-  if (head?.resultCode && head.resultCode !== "00")
-    throw new Error(mask(`심평원 resultCode ${head.resultCode} ${head.resultMsg ?? ""}: ${req.url}`));
+  const j = await getJson<HiraJson>(req.url, req.headers, {
+    ...HIRA_RETRY,
+    reject: (r) => hiraHeaderError(r) ?? (Number(r.response?.body?.totalCount) === 0 && sgguCd !== "312500" ? "의료기관 0건" : null),
+  });
   const body = j?.response?.body;
   const item = Array.isArray(body?.items?.item) ? body.items.item[0] : body?.items?.item;
   return { total: Number(body?.totalCount ?? NaN), name: item ? `${item.sidoCdNm} ${item.sgguCdNm}` : null };
-}
+});
 
 /** 코드 하나의 목록 전부(시 단위로 남은 코드처럼 몇 건뿐인 목록용) — 주소로 구를 정한다 */
 type HiraRow = { yadmNm?: string; addr?: string; emdongNm?: string };
@@ -421,7 +427,7 @@ async function buildExpected() {
       const codes = GU_HIRA_CODES_MAP[sg.hiraSgguCd] ?? [sg.hiraSgguCd];
       const parts = await Promise.all(codes.map((c) => hira(toHiraSidoCd(p.hiraSidoCd), c)));
       Object.assign(sigungu[`${p.id}/${sg.id}`], {
-        medical: parts.reduce((a, b) => a + (Number.isFinite(b.total) ? b.total : 0), 0),
+        medical: parts.reduce((a, b) => a + b.total, 0),
         // 구가 생긴 시의 시 단위 코드(화성 312500)는 기관이 구 코드로 다 옮겨 가면 0건이 되는 게 정상 종착(T18, 11/2 #197
         // '화성시 → 결과 없음') — 코드가 여럿일 때 0건 코드엔 이름을 묻지 않는다. 전부 0건이면 medical 0 이 화면 대조에서 걸린다
         hiraNames: parts.filter((x) => codes.length === 1 || x.total !== 0).map((x) => x.name),
@@ -471,7 +477,9 @@ async function buildExpected() {
 
   // 시·도 의료기관 — 광주 = 통합 코드 아래 광주 5구 합, 전남 = 통합 전체 − 광주, 그 밖 = 시·도 전체
   const GWANGJU = ["360801", "360802", "360803", "360804", "360805"];
-  const gwangju = (await Promise.all(GWANGJU.map((c) => hira("360000", c)))).reduce((a, b) => a + b.total, 0);
+  const gwangju = provinces.some((p) => p.id === "gwangju" || p.id === "jeonnam")
+    ? (await Promise.all(GWANGJU.map((c) => hira("360000", c)))).reduce((a, b) => a + b.total, 0)
+    : 0;
   for (const p of provinces) {
     sido[p.id].medical =
       p.hiraSidoCd === "240000"

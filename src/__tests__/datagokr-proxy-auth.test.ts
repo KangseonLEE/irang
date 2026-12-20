@@ -158,6 +158,22 @@ describe("data.go.kr 프록시 Worker — KV 쓰기 실패·한도", () => {
     expect([...store.values()]).toEqual([ok(2)]);
   });
 
+  it("예열은 40개 중 한 번에 최대 4개씩만 원천을 조회한다", async () => {
+    let active = 0;
+    let peak = 0;
+    const upstream = vi.fn(async () => {
+      peak = Math.max(peak, ++active);
+      await Promise.resolve();
+      active--;
+      return new Response(ok(100));
+    });
+    vi.stubGlobal("fetch", upstream);
+    const result = await call("/warm?offset=0", APP);
+    expect(await result.json()).toMatchObject({ done: 40, failed: 0, next: 40 });
+    expect(peak).toBe(4);
+    expect(upstream).toHaveBeenCalledTimes(40);
+  });
+
   it("cron 예열은 커서 저장이 실패해도 예외를 던지지 않는다", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(ok(0), { status: 200 })));
     const kv = {
@@ -268,6 +284,42 @@ describe("data.go.kr 프록시 Worker — 마지막 정상 값(신선 7일·보�
     const e = [...store.values()][0];
     expect(e.ttl).toBe(60 * DAY);
     expect(typeof (e.meta as { storedAt?: unknown }).storedAt).toBe("number");
+  });
+
+  it("저장분이 없으면 원천을 한 번만 부르고 응답 종료 뒤에도 저장을 마칠 수 있게 한다", async () => {
+    const upstream = vi.fn(async () => new Response(ok(42)));
+    vi.stubGlobal("fetch", upstream);
+    const store = new Map<string, Entry>();
+    const k = mkKv(store);
+    waits.length = 0;
+    await req(k);
+    expect(waits).toHaveLength(1);
+    await Promise.all(waits.splice(0));
+    expect((await req(k)).headers.get("x-irang-proxy")).toBe("kv-hit");
+    expect(upstream).toHaveBeenCalledTimes(1);
+  });
+
+  it("정상 코드가 와도 0건·잘못된 건수는 마지막 정상 값을 덮지 않는다", async () => {
+    const store = new Map<string, Entry>();
+    const k = mkKv(store);
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(ok(123))));
+    await req(k);
+    age(store, 9);
+    for (const n of [0, -1, 2.5]) {
+      vi.stubGlobal("fetch", vi.fn(async () => new Response(ok(n))));
+      expect(await (await req(k)).text()).toBe(ok(123));
+      await Promise.all(waits.splice(0));
+      expect((await req(k, true)).status).toBe(502);
+      expect([...store.values()][0].v).toBe(ok(123));
+    }
+  });
+
+  it("건수에 못 미치는 목록은 캐시하지 않는다", async () => {
+    const store = new Map<string, Entry>();
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(ok(30))));
+    const response = await call(HIRA.replace("numOfRows=1", "numOfRows=30"), APP, env({ DATAGOKR_CACHE: mkKv(store) }));
+    expect(response.status).toBe(502);
+    expect(store.size).toBe(0);
   });
 
   it("7일 안 저장분은 원천을 부르지 않는다(kv-hit)", async () => {
