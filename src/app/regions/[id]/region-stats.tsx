@@ -61,9 +61,9 @@ export function RegionStats({
 }: RegionStatsProps) {
   const [activeModal, setActiveModal] = useState<ModalType>(null);
 
-  // 최초 집계가 지연된 경우에도 목록에서 확인한 해당 시·도 전체 건수를 반영한다.
+  // 비교와 같은 집계를 유지한다. 집계가 없을 때만 목록으로 보완한다.
   const [listMedicalCount, setListMedicalCount] = useState<number | null>(null);
-  const medicalCount = listMedicalCount ?? medical?.totalCount ?? null;
+  const medicalCount = medical?.totalCount ?? listMedicalCount;
   const closeModal = () => setActiveModal(null);
 
   // 서울 대비 면적 비교

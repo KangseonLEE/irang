@@ -1,16 +1,20 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 
 /** 일반 경로 이동만 맨 위로 보낸다. 해시가 있으면 브라우저와 Next의 목적지 이동을 보존한다. */
 export function ScrollToTop() {
   const pathname = usePathname();
+  const previousPath = useRef(pathname);
 
   useEffect(() => {
+    const navigated = previousPath.current !== pathname;
+    previousPath.current = pathname;
     const hash = window.location.hash;
     if (!hash) {
-      window.scrollTo(0, 0);
+      // 첫 렌더를 기다리는 동안 사용자가 이미 내린 위치나 브라우저가 복원한 위치를 보존한다.
+      if (navigated) window.scrollTo(0, 0);
       return;
     }
 

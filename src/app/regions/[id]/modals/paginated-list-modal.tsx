@@ -234,6 +234,12 @@ export function PaginatedListModal<
         <p className={s.summary}>
           {provinceShortName} 지역에 등록된 {itemLabel} 총{" "}
           <strong>{totalCount.toLocaleString("ko-KR")}개</strong>
+          {listTotal !== null && initialTotal !== null && listTotal !== initialTotal && (
+            <>
+              <br />
+              지역 통계는 {initialTotal.toLocaleString("ko-KR")}개예요. 집계 시점에 따라 목록과 차이가 날 수 있어요.
+            </>
+          )}
         </p>
       )}
 

@@ -13,29 +13,35 @@
   padding: 24px 16px 0;
   display: flex;
   flex-direction: column;
-  gap: 64px;
+  --section-gap: 64px;
+  gap: var(--section-gap);
   min-height: 100%;
 }
 
 @media (min-width: 640px) {
   .page {
     padding: 32px 24px 0;
-    gap: 88px;
+    --section-gap: 88px;
   }
 }
 
 @media (min-width: 768px) {
   .page {
     padding: 36px 28px 0;
-    gap: 100px;
+    --section-gap: 100px;
   }
 }
 
 @media (min-width: 1024px) {
   .page {
     padding: 40px 32px 0;
-    gap: 120px;
+    --section-gap: 120px;
   }
+}
+
+/* 내 지역 찾기 배너는 이어지는 체험 또는 유형 제목과 기본 간격의 절반만 띄운다. */
+.mapSlot {
+  margin-bottom: calc(var(--section-gap) / -2);
 }
 
 /* 자주 찾는 서비스 → 지금 열린 기회 (10/5 회장 "간격이 너무 크다, 지금의 절반으로").

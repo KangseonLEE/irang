@@ -14,12 +14,11 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import {
-  GU_HIRA_CODES_MAP, HIRA_LIST_PAGE_SIZE as PAGE_SIZE, fetchGuResidualItems, fetchHiraPage, hiraDeadline, hiraListUnits,
+  provinceGuCodes, HIRA_LIST_PAGE_SIZE as PAGE_SIZE, fetchGuResidualItems, fetchHiraPage, hiraDeadline, hiraListUnits,
   type HiraListItem, type HiraUnit,
 } from "@/lib/api/hira";
 import { GUS } from "@/lib/data/gus";
 import { PROVINCES } from "@/lib/data/regions";
-import { SIGUNGUS } from "@/lib/data/sigungus";
 import { getClientIp } from "@/lib/client-ip";
 
 // ── Rate Limiter (인메모리, Serverless 인스턴스 단위) ──
@@ -75,18 +74,6 @@ function getTypePriority(type: string): number {
     if (type.includes(key)) return priority;
   }
   return 99;
-}
-
-/**
- * 시·도 목록을 시·군 코드로 이어 붙여야 할 때(전남 — 심평원 통합 코드에서 광주를 빼야 함)
- * 그 시·도에 속한 우리 시·군 코드.
- */
-function provinceGuCodes(sidoCd: string): string[] {
-  const province = PROVINCES.find((p) => p.hiraSidoCd === sidoCd);
-  if (!province) return [];
-  return SIGUNGUS.filter((sg) => sg.sidoId === province.id && sg.hiraSgguCd).flatMap(
-    (sg) => GU_HIRA_CODES_MAP[sg.hiraSgguCd] ?? [sg.hiraSgguCd]
-  );
 }
 
 /**

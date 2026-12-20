@@ -1,3 +1,4 @@
+import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import { PROVINCES } from "@/lib/data/regions";
 import { getEventImage, posterCoverFactor, scaleSizes } from "@/lib/events/event-image";
 import { ALWAYS_OPEN, daysUntilDeadline, type ProgramStatus } from "@/lib/program-status";
@@ -357,21 +358,24 @@ export function OpportunitySection({ activePrograms, ongoingPrograms, courses }:
     },
   ].filter((t) => t.cards.length > 0);
 
+  // 비어 있으면 노출 추적과 페이지의 flex 간격도 남기지 않는다.
   if (tabs.length === 0) return null;
 
   return (
-    <section className={s.section} aria-label="지금 열린 기회">
-      {/* 제목 블록까지 DiscoverTabs 안에 있다 — 이유는 그 파일 주석(9/30 SSR 실측) */}
-      <DiscoverTabs
-        tabs={tabs}
-        variant="text"
-        heading={{
-          titleLead: "지금 열린",
-          titleEm: "기회",
-          sub: "지원금과 교육, 탭으로 골라 보세요",
-        }}
-      />
-    </section>
+    <ScrollReveal trackId="discover" variant="fade" stagger>
+      <section className={s.section} aria-label="지금 열린 기회">
+        {/* 제목 블록까지 DiscoverTabs 안에 있다 — 이유는 그 파일 주석(9/30 SSR 실측) */}
+        <DiscoverTabs
+          tabs={tabs}
+          variant="text"
+          heading={{
+            titleLead: "지금 열린",
+            titleEm: "기회",
+            sub: "지원금과 교육, 탭으로 골라 보세요",
+          }}
+        />
+      </section>
+    </ScrollReveal>
   );
 }
 
@@ -407,16 +411,18 @@ export function ExperienceSection({ events }: { events: FarmEvent[] }) {
   if (tabs.length === 0) return null;
 
   return (
-    <section className={s.section} aria-label="직접 가 보는 농촌">
-      <DiscoverTabs
-        tabs={tabs}
-        variant="photo"
-        heading={{
-          titleLead: "직접 가 보는",
-          titleEm: "농촌",
-          sub: "살아보기·체험부터 박람회까지",
-        }}
-      />
-    </section>
+    <ScrollReveal trackId="experience" variant="fade" stagger>
+      <section className={s.section} aria-label="직접 가 보는 농촌">
+        <DiscoverTabs
+          tabs={tabs}
+          variant="photo"
+          heading={{
+            titleLead: "직접 가 보는",
+            titleEm: "농촌",
+            sub: "살아보기·체험부터 박람회까지",
+          }}
+        />
+      </section>
+    </ScrollReveal>
   );
 }

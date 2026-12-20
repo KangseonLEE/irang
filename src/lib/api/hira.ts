@@ -6,7 +6,7 @@
 
 import { FETCH_TIMEOUT, IS_BUILD_PHASE } from "./_build-phase";
 import { buildDataGoKrRequest, isDataGoKrProxied } from "./_datagokr";
-import { parseHiraPage, type HiraListItem, type HiraResponse } from "./hira-response";
+import { HIRA_LIST_PAGE_SIZE, isHiraCount, parseHiraPage, type HiraListItem, type HiraResponse } from "./hira-response";
 import { GUS, getGusOfCity, type GuDistrict } from "@/lib/data/gus";
 import { PROVINCES } from "@/lib/data/regions";
 import { SIGUNGUS } from "@/lib/data/sigungus";
@@ -22,7 +22,7 @@ export function hiraDeadline(mode: "card" | "list" = "card"): AbortSignal {
   return AbortSignal.timeout(IS_BUILD_PHASE || (mode === "card" && isDataGoKrProxied()) ? FETCH_TIMEOUT : 12_000);
 }
 
-export const HIRA_LIST_PAGE_SIZE = 30;
+export { HIRA_LIST_PAGE_SIZE };
 export type HiraUnit = { sidoCd: string; sgguCd?: string };
 
 /** 카드와 목록 공통. 실패를 빈 목록·부분 합계로 바꾸지 않는다. */
@@ -133,6 +133,64 @@ export function hiraCountRequests(
   return codes.map((c) => ({ sidoCd: sido, sgguCd: c }));
 }
 
+/** 시 단위 대표 코드 대신 실제 구 코드를 사용한다. 전남은 통합 코드 아래의 광주 5구를 포함하지 않는다. */
+export function provinceGuCodes(sidoCd: string): string[] {
+  const province = PROVINCES.find((p) => p.hiraSidoCd === sidoCd);
+  if (!province) return [];
+  return SIGUNGUS.filter((sg) => sg.sidoId === province.id && sg.hiraSgguCd).flatMap(
+    (sg) => GU_HIRA_CODES_MAP[sg.hiraSgguCd] ?? [sg.hiraSgguCd]
+  );
+}
+
+// 같은 심평원 시·도의 시·도/시·군·구/구 카드가 한 URL과 Next 데이터 캐시를 공유한다.
+// 시·도 총계를 따로 예열한 시점과 하위 지역 갱신 시점이 달라 생기는 차이를 막는다.
+type HiraSnapshot = { counts: Map<string, number>; total: number };
+const pendingSnapshots = new Map<string, Promise<HiraSnapshot | null>>();
+
+async function readHiraSnapshot(sidoCd: string, signal: AbortSignal) {
+  const req = buildDataGoKrRequest("hira-counts", { sidoCd });
+  if (!req) return null;
+  const res = await fetch(req.url, {
+    headers: req.headers,
+    next: { revalidate: 86400 },
+    signal: AbortSignal.any([signal, AbortSignal.timeout(1500)]),
+  });
+  if (!res.ok) return null;
+  const data = await res.json();
+  if (data?.sidoCd !== sidoCd || !data.counts) return null;
+  // Worker와 앱의 코드표가 어긋난 배포 중에도 일부 지역만 더한 값을 쓰지 않는다.
+  const codes = PROVINCES.filter((p) => toHiraSidoCd(p.hiraSidoCd) === sidoCd)
+    .flatMap((p) => provinceGuCodes(p.hiraSidoCd));
+  if (!codes.length || Object.keys(data.counts).length !== codes.length) return null;
+  const counts = new Map<string, number>();
+  let total = 0;
+  for (const code of codes) {
+    const n = data.counts[code];
+    if (!isHiraCount(n, code) || counts.has(code)) return null;
+    counts.set(code, n);
+    total += n;
+  }
+  return isHiraCount(total) ? { counts, total } : null;
+}
+
+async function cardCount(unit: HiraUnit, signal: AbortSignal) {
+  if (isDataGoKrProxied()) {
+    const { sidoCd } = unit;
+    let pending = pendingSnapshots.get(sidoCd);
+    if (!pending) {
+      pending = readHiraSnapshot(sidoCd, signal)
+        .catch(() => null)
+        .finally(() => pendingSnapshots.delete(sidoCd));
+      pendingSnapshots.set(sidoCd, pending);
+    }
+    const snapshot = await pending;
+    const count = unit.sgguCd ? snapshot?.counts.get(unit.sgguCd) : snapshot?.total;
+    if (count !== undefined) return count;
+  }
+  // 구버전 Worker·예열 누락·직접 조회는 기존 단위의 전체 건수만 사용한다. 최초 대기 한도를 유지한다.
+  return (await fetchHiraPage(unit, 1, 1, signal)).totalCount;
+}
+
 // 광주·전남 비교나 시·구 동시 조회에서 같은 공개 통계를 여러 번 요청하지 않는다.
 // 진행 중인 요청만 공유한다. 실패를 포함해 완료된 값은 다음 호출로 넘기지 않는다.
 const pendingCounts = new Map<string, Promise<number | null>>();
@@ -142,8 +200,7 @@ function fetchHiraTotal(sidoCd: string, sgguCd?: string): Promise<number | null>
   const key = `${unit.sidoCd}/${sgguCd ?? ""}`;
   const pending = pendingCounts.get(key);
   if (pending) return pending;
-  const result = fetchHiraPage(unit, 1, 1, hiraDeadline())
-    .then((body) => body.totalCount)
+  const result = cardCount(unit, hiraDeadline())
     .catch((error) => {
       console.error(`Failed to fetch medical facility count for ${key}:`, error);
       return null;
@@ -193,7 +250,7 @@ export interface MedicalFacilityData {
 
 /**
  * 특정 시도의 의료기관 총 수를 조회한다.
- * numOfRows=1 로 호출하여 totalCount만 추출한다.
+ * 통합 시·도(전남광주)는 같은 묶음의 전체에서 광주 5구를 제외한다.
  */
 async function fetchSidoMedicalCount(
   sidoCd: string
