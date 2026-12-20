@@ -36,9 +36,8 @@
   pointer-events: none;
 }
 
-/* 랜딩 첫 화면 — 히어로가 버튼 밑에 깔려 있는 동안 숨는다(10/6 QA ⚪: 마감 카드·유형 카드 수치를 덮었다).
-   버튼 자체에 키보드 포커스가 오면 보인다 */
-.fab[data-over-hero]:not(:focus-visible) {
+/* 히어로와 주요 버튼을 가리지 않되 키보드로 포커스를 받으면 보인다. */
+.fab[data-over-actions]:not(:focus-visible) {
   opacity: 0;
   pointer-events: none;
 }

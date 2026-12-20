@@ -8,6 +8,7 @@ import { InterviewContextSection } from "@/components/interview/interview-contex
 import { CropLinkCard } from "@/components/crops/crop-link-card";
 import { SidebarTabs } from "@/components/ui/sidebar-tabs";
 import st from "@/components/ui/sidebar-tabs.module.css";
+import { DetailDiagnosisEntry } from "@/components/persona/detail-diagnosis-entry";
 import { PersonaCta } from "@/components/persona/persona-cta";
 import { ShareButton } from "@/components/ui/share-button";
 import { KakaoShareButton } from "@/components/ui/kakao-share-button";
@@ -429,6 +430,8 @@ export default async function CropDetailPage({
         </div>
       </section>
 
+      <DetailDiagnosisEntry from="crop_detail_top" cropName={data.name} />
+
       {sourceBadge && <div className={s.sourceBar}><DataSource source={sourceBadge} variant="badge" /></div>}
 
       <div className={s.referenceWrap}>
@@ -548,11 +551,6 @@ export default async function CropDetailPage({
                   </p>
                 </div>
               </div>
-              {/* 진단 진입 위쪽 배치 (10/14 회장 — 11/1 M7 판정까지 2주 반 테스트). 작물 상세가 유입 1위인데
-                  하단 배너는 문서 77%(모바일 6.6화면)라 28일 2명만 눌렀다. 하단 crop_detail 은 그대로 두고 라벨로 가른다 */}
-              <div className={s.overviewCta}>
-                <PersonaCta from="crop_detail_top" copy="이 작물이 내 조건에 맞을까요?" />
-              </div>
             </div>
           </section>
 
@@ -604,7 +602,7 @@ export default async function CropDetailPage({
           <InterviewContextSection context={{ kind: "crop", cropId: id }} />
 
           {/* 커뮤니티 1단계 — 한 줄 의견 (사전 승인제, 2026-09-02) */}
-          <PersonaCta from="crop_detail" copy="이 작물이 내 조건에 맞을까요?" />
+          <PersonaCta from="crop_detail" copy="농촌 정착을 위해 무엇을 더 준비할까요?" />
           <CommunityNotes targetType="crop" targetId={id} targetLabel={data.name} moreHref={`/crops/${id}/stories`} />
         </div>
 

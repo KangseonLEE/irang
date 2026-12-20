@@ -57,7 +57,7 @@
 .historySection {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 4px;
 }
 
 .historyHeader {
@@ -67,6 +67,7 @@
 }
 
 .historyTitle {
+  scroll-margin-top: 90px;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -77,6 +78,7 @@
 }
 
 .historyClear {
+  min-height: 40px;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -108,11 +110,11 @@
 .historyItem {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 14px 16px;
+  gap: 10px;
+  padding: 14px 12px;
   border-radius: var(--radius-lg, 12px);
-  background: var(--card, #fff);
-  border: 1px solid var(--border, #e5e7eb);
+  background: color-mix(in srgb, var(--primary) 5%, var(--card));
+  border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--border));
   text-decoration: none;
   text-align: left;
   color: inherit;
@@ -154,8 +156,8 @@
 .historyTopRow {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 2px 8px;
 }
 
 .historyLabel {
@@ -175,24 +177,46 @@
   color: var(--muted-foreground);
 }
 
-.historyArrow {
+.historyArrow,
+.historyToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
   flex-shrink: 0;
-  color: var(--muted-foreground);
-  transition: color 0.15s;
+  font-size: var(--fs-caption);
+  font-weight: 700;
+  color: var(--primary);
 }
 
-@media (hover: hover) {
-  .historyItem:hover .historyArrow {
-    color: var(--primary, #1b6b5a);
-  }
+.historyFooter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 8px;
+}
+
+.historyToggle {
+  min-height: 44px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+
+.historyToggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
 }
 
 .historyHint {
   font-size: var(--fs-caption);
   color: var(--muted-foreground);
-  margin: 0;
-  text-align: center;
+  margin: 4px 0;
   line-height: var(--lh-normal);
+}
+
+@media (max-width: 359px) {
+  .historyEmoji { display: none; }
 }
 
 /* 빠른 점검은 한 줄 전체를 쓰고, 두 진단은 같은 기준으로 비교한다. */

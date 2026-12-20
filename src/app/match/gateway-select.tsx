@@ -1,5 +1,5 @@
 /** 제목과 진단 링크는 서버에서 렌더하고 모드 전환만 ModeCardLink가 맡는다. */
-import { ASSESSMENT_INFO } from "@/lib/diagnosis/assessment-info";
+import { ASSESSMENT_INFO, QUICK_INFO } from "@/lib/diagnosis/assessment-info";
 import Link from "@/components/ui/app-link";
 import { ArrowRight, Calculator, ClipboardCheck, MapPinned, Zap } from "lucide-react";
 import { ModeCardLink } from "./mode-card-link";
@@ -20,7 +20,7 @@ export function GatewayCards() {
       <div className={s.cards}>
         <ModeCardLink mode="quick" className={s.quick}>
           <div className={s.quickBody}>
-            <span className={s.quickMeta}><Zap size={16} aria-hidden="true" />4문항 · 약 1분</span>
+            <span className={s.quickMeta}><Zap size={16} aria-hidden="true" />{QUICK_INFO}</span>
             <h2>빠른 점검</h2>
             <p>어디서부터 시작할지 막막하다면 <br />내게 맞는 방향부터 찾아보세요.</p>
             <span className={s.start}>바로 시작하기 <ArrowRight size={17} aria-hidden="true" /></span>

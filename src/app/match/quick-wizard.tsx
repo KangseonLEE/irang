@@ -51,6 +51,8 @@ import {
   saveAssessmentResult,
 } from "@/lib/assess-result";
 import { quickRecommendationLinks } from "./quick-links";
+import { ResultFollowUp } from "./result-follow-up";
+import { useDiagnosisFlow } from "./use-diagnosis-flow";
 import { useDiagnosisHistory } from "@/lib/diagnosis/use-diagnosis-history";
 import { useWizardBackGuard } from "@/lib/diagnosis/use-wizard-back-guard";
 import s from "./match-wizard.module.css";
@@ -73,7 +75,9 @@ export function QuickWizard({ onBack, review, onRestart }: QuickWizardProps) {
   const [step, setStep] = useState(isReview ? totalSteps - 1 : 0);
   const [answers, setAnswers] = useState<QuickAnswers>(review ?? {});
   const [showResult, setShowResult] = useState(isReview);
+  const [resultId, setResultId] = useState<string | null>(null);
   const { addResult } = useDiagnosisHistory();
+  const { firstAnswer, complete, resetFlow } = useDiagnosisFlow("quick");
 
   // 빠른 연타 클릭 방어
   const transitionRef = useRef(false);
@@ -100,6 +104,7 @@ export function QuickWizard({ onBack, review, onRestart }: QuickWizardProps) {
     (optionId: string) => {
       if (transitionRef.current) return;
 
+      firstAnswer();
       const qId = currentQuestion.id;
       setAnswers((prev) => ({ ...prev, [qId]: optionId } as QuickAnswers));
 
@@ -113,7 +118,7 @@ export function QuickWizard({ onBack, review, onRestart }: QuickWizardProps) {
         }
       }, 400);
     },
-    [currentQuestion, step, totalSteps],
+    [currentQuestion, step, totalSteps, firstAnswer],
   );
 
   const handleBack = useCallback(() => {
@@ -133,13 +138,15 @@ export function QuickWizard({ onBack, review, onRestart }: QuickWizardProps) {
       onRestart?.();
       return;
     }
+    resetFlow();
+    setResultId(null);
     transitionRef.current = false;
     savedAnswersRef.current = null;
     setStep(0);
     setAnswers({});
     setShowResult(false);
     window.scrollTo(0, 0);
-  }, [isReview, onRestart]);
+  }, [isReview, onRestart, resetFlow]);
 
   // 브라우저 뒤로가기 = 한 단계 뒤로 (결과 → 마지막 문항 → … → 첫 문항). 다시 보기는 게이트웨이 몫이라 끈다
   useWizardBackGuard(isReview ? 0 : showResult ? totalSteps : step, handleBack);
@@ -154,8 +161,10 @@ export function QuickWizard({ onBack, review, onRestart }: QuickWizardProps) {
 
     const persona = mapToPersona(answers);
     analytics.quickCheckComplete(persona);
+    complete();
 
     const id = generateResultId();
+    setResultId(id);
     addResult({ kind: "quick", resultId: id, answers });
 
     // Quick wizard 적재 — source='quick'으로 정식 wizard와 구분.
@@ -172,7 +181,7 @@ export function QuickWizard({ onBack, review, onRestart }: QuickWizardProps) {
     }).catch(() => {
       // fire-and-forget — 학습 데이터 적재 실패해도 UX는 결과 화면 유지
     });
-  }, [showResult, answers, isReview, addResult]);
+  }, [showResult, answers, isReview, addResult, complete]);
 
   /* ═══ 결과 화면 ═══ */
   if (showResult) {
@@ -213,6 +222,8 @@ export function QuickWizard({ onBack, review, onRestart }: QuickWizardProps) {
           <p className={qs.resultDesc}>{message.description}</p>
           {capitalHint && <p className={qs.capitalHint}>{capitalHint}</p>}
         </section>
+
+        {!isReview && <ResultFollowUp mode="quick" resultId={resultId} />}
 
         <section className={qs.recommendGrid} aria-label="추천 페이지">
           <Link href={recommend.rankingUrl} className={qs.recommendCard}>

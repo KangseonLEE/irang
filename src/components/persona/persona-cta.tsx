@@ -45,7 +45,12 @@ export function PersonaCta({ persona, from, copy }: Props) {
             : (copy ?? "내 조건에 맞는 순서로 볼까요?")}
         </span>
       </div>
-      <Link href={ASSESS_HREF} className={s.cta} data-assess-entry={from}>
+      <Link
+        href={ASSESS_HREF}
+        className={s.cta}
+        data-assess-entry={from}
+        data-assess-mode={from === "crop_detail" || from === "program_detail" ? "assess" : undefined}
+      >
         {applied ? "다시 진단하기" : "진단 시작"} · {ASSESSMENT_INFO}
         <ArrowRight size={14} aria-hidden="true" />
       </Link>

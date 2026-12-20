@@ -119,13 +119,13 @@ const interviewPagesReq = {
   limit: 50,
 };
 
-const [totals, nvr, events, pages, searchDaily, landings, channels, entryByLabel, compareByLabel, promoView, promoClick, promoDismiss, sectionViews, sectionClicks, interviewPages, clickSlots, resultClicks, resultReopens] = await Promise.all([
+const [totals, nvr, events, pages, searchDaily, landings, channels, entryByLabel, compareByLabel, promoView, promoClick, promoDismiss, sectionViews, sectionClicks, interviewPages, clickSlots, resultClicks, resultReopens, diagnosisFlow] = await Promise.all([
   report({ metrics: [{ name: "activeUsers" }, { name: "sessions" }, { name: "newUsers" }] }),
   report({ dimensions: [{ name: "newVsReturning" }], metrics: [{ name: "activeUsers" }] }),
   report({
     dimensions: [{ name: "eventName" }],
     metrics: [{ name: "eventCount" }, { name: "totalUsers" }],
-    dimensionFilter: { filter: { fieldName: "eventName", inListFilter: { values: ["assess_start", "assess_complete", "match_start", "match_complete", "external_click", "landing_cta_click", "search", "mode_select_clicked"] } } },
+    dimensionFilter: { filter: { fieldName: "eventName", inListFilter: { values: ["quick_check_start", "quick_check_complete", "assess_start", "assess_complete", "match_start", "match_complete", "external_click", "landing_cta_click", "search", "mode_select_clicked"] } } },
   }),
   report({
     dimensions: [{ name: "pagePath" }],
@@ -147,6 +147,7 @@ const [totals, nvr, events, pages, searchDaily, landings, channels, entryByLabel
   // 10/20 진단 결과 뒤 동선 — label "<진단 종류>:<이동한 곳>" / 다시 열기 label = 진단 종류
   report(byLabelReq("assess_result_click")),
   report(byLabelReq("assess_result_reopen")),
+  report({ ...byLabelReq("diagnosis_flow"), limit: 100 }),
 ]);
 
 // 홍보 팝업 — id 별로 노출(명) → 원문 클릭(명) 전환율. 같은 사람이 여러 번 봐도 명 수로 센다.
@@ -213,6 +214,12 @@ const assessReach = pg["/match"]?.users ?? 0;
 const assessStart = ev.assess_start?.users ?? 0;
 const assessDone = ev.assess_complete?.users ?? 0;
 
+// 단계별 사용자 수로만 비교한다. 라벨별 순사용자 수를 합하거나 같은 사람의 연속 전환으로 간주하지 않는다.
+const flowUsers = new Map(diagnosisFlow.map((row) => [row.d[0], row.m[1]]));
+const usersAt = (label) => flowUsers.get(label) ?? 0;
+const detailSteps = (from, mode) => ["click", "first_answer", "complete"]
+  .map((stage) => usersAt(`${from}:${mode}:${stage}`)).join(" → ");
+
 const verdict =
   active < 300 ? "유입 우선 (활성 < 300)"
   : active >= 600 && assessDone / active >= 0.05 && returning / active >= 0.1 ? "Go"
@@ -227,6 +234,7 @@ const md = `## GA4 스냅샷 — 최근 ${DAYS}일 (어제까지)
 | 진단 완료 사용자 (assess_complete) | ${assessDone} (${pct(assessDone, active)} of 활성) | Go ≥ 5% |
 | 진단 도달 (/match page_view 사용자) | ${assessReach} (${pct(assessReach, active)} of 활성) | 도달→시작 ${pct(assessStart, assessReach)} |
 | 진단 시작 (assess_start) | ${assessStart} | 시작→완료 ${pct(assessDone, assessStart)} |
+| 빠른 점검 시작 → 완료 | ${ev.quick_check_start?.users ?? 0} → ${ev.quick_check_complete?.users ?? 0} | |
 | 매칭 시작 → 완료 | ${ev.match_start?.users ?? 0} → ${ev.match_complete?.users ?? 0} | |
 | external_click | ${ev.external_click?.count ?? 0}건 / ${ev.external_click?.users ?? 0}명 | 목적지는 event_label 측정기준 |
 | 랜딩 CTA 클릭 | ${ev.landing_cta_click?.count ?? 0}건 | |
@@ -239,6 +247,17 @@ const md = `## GA4 스냅샷 — 최근 ${DAYS}일 (어제까지)
 검색 일별(최근 14일, 건·명): ${searchDaily.slice(-14).map((r) => `${r.d[0].slice(4, 6)}/${r.d[0].slice(6, 8)} ${r.m[0]}·${r.m[1]}`).join(" | ") || "없음"}
 
 진단 진입 클릭 지면별 (assess_entry_click, 건·명 — 9/30 되돌림 판정 근거): ${entryByLabel.map((r) => `${r.d[0]} ${r.m[0]}·${r.m[1]}`).join(" | ") || "0건"}
+
+### 상세 상단에서 진단까지
+
+각 단계의 사용자 수(명)입니다. 같은 사용자의 연속 전환 여부는 알 수 없습니다.
+
+| 진입 화면 | 선택 영역 노출 | 빠른 점검 클릭 → 첫 응답 → 완료 | 적합도 진단 클릭 → 첫 응답 → 완료 |
+|---|---:|---:|---:|
+| 작물 | ${usersAt("crop_detail_top:all:view")} | ${detailSteps("crop_detail_top", "quick")} | ${detailSteps("crop_detail_top", "assess")} |
+| 지원사업 | ${usersAt("program_detail_top:all:view")} | ${detailSteps("program_detail_top", "quick")} | ${detailSteps("program_detail_top", "assess")} |
+
+이전 결과 목록을 본 사람은 ${usersAt("history:all:view")}명이고 더보기에서 목록을 연 사람은 ${usersAt("more_history:all:click")}명입니다.
 
 진단 결과 뒤 클릭 (assess_result_click, 건·명 — 종류:이동한 곳): ${resultClicks.map((r) => `${r.d[0]} ${r.m[0]}·${r.m[1]}`).join(" | ") || "0건"}
 

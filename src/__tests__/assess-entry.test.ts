@@ -29,6 +29,8 @@ import {
   buildAssessmentStats,
 } from "@/lib/admin/assessment-stats";
 import {
+  clearDetailEntry,
+  readDetailEntry,
   isValidEntryPath,
   noteVisitedPath,
   readAssessEntry,
@@ -91,6 +93,30 @@ describe("클라이언트 진입 기록", () => {
     expect(isValidEntryPath("https://evil.example/")).toBe(false);
   });
 
+  it("복귀는 방금 클릭한 상세의 같은 진단에만 허용하고, 다른 화면이나 선택 화면에 가면 해제한다", () => {
+    const now = Date.now();
+    window.history.replaceState(null, "", "/programs/SP-045?utm_source=test#content");
+    rememberAssessEntry("program_detail_top", now, "quick");
+    expect(readDetailEntry("quick", now)?.path).toBe("/programs/SP-045");
+    expect(readDetailEntry("assess", now)).toBeNull();
+    expect(readDetailEntry("quick", now + 61 * 60_000)).toBeNull();
+    noteVisitedPath("/crops/rice");
+    expect(readDetailEntry("quick", now)).toBeNull();
+    window.history.replaceState(null, "", "/crops/rice");
+    rememberAssessEntry("crop_detail_top", now, "assess");
+    expect(readDetailEntry("assess", now)?.path).toBe("/crops/rice");
+    clearDetailEntry();
+    expect(readDetailEntry("assess", now)).toBeNull();
+    window.history.replaceState(null, "", "/");
+  });
+
+  it.each(["//example.com", "/crops/../more", "/crops/%2e%2e", "/crops/compare", "/programs/SP-045"])(
+    "복귀 경로에 다른 출처·비상세·지면 불일치 값을 쓰지 않는다 (%s)", (path) => {
+      sessionStorage.setItem("irang-assess-entry", JSON.stringify({ from: "crop_detail", at: Date.now(), mode: "quick", path }));
+      expect(readDetailEntry("quick")).toBeNull();
+    },
+  );
+
   it("깨진 저장값은 무시한다", () => {
     sessionStorage.setItem("irang-assess-entry", "{not json");
     expect(readAssessEntry().entry_from).toBeNull();
@@ -101,6 +127,7 @@ describe("클라이언트 진입 기록", () => {
     expect(resultClickTarget("/regions/jeonnam", o)).toBe("region");
     expect(resultClickTarget("/crops/apple?x=1", o)).toBe("crop");
     expect(resultClickTarget("/programs/SP-001", o)).toBe("program");
+    expect(resultClickTarget("/match#gateway-history-title", o)).toBe("history");
     expect(resultClickTarget("/match?mode=assess", o)).toBe("next_assess");
     expect(resultClickTarget("https://www.rda.go.kr/", o)).toBe("external");
     expect(resultClickTarget("/stats", o)).toBe("other");

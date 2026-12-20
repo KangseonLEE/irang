@@ -2,3 +2,4 @@
 export const ASSESSMENT_QUESTIONS = "15문항";
 export const ASSESSMENT_DURATION = "약 4분";
 export const ASSESSMENT_INFO = `${ASSESSMENT_QUESTIONS} · ${ASSESSMENT_DURATION}`;
+export const QUICK_INFO = "4문항 · 약 1분";
