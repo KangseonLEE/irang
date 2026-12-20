@@ -6,14 +6,14 @@
 .page {
   max-width: 760px;
   margin: 0 auto;
-  padding: 24px 16px 80px;
+  padding: 0 16px 80px;
   display: flex;
   flex-direction: column;
   gap: 24px;
 }
 
 @media (min-width: 640px) {
-  .page { padding: 32px 24px 80px; gap: 28px; }
+  .page { padding: 0 24px 80px; gap: 28px; }
 }
 
 @media (min-width: 1024px) {
@@ -53,16 +53,6 @@
     width: calc(100% + 56px);
     margin: -32px -28px 0;
   }
-}
-
-/* 브레드크럼 — 히어로 바로 아래 공통 위치 (2026-10-02 회장). 페이지 직계 자식.
-   .page gap(24 / 640+ 28)을 당겨 히어로·본문과 14px. */
-.breadcrumbBar {
-  margin: -10px 0;
-}
-
-@media (min-width: 640px) {
-  .breadcrumbBar { margin: -14px 0; }
 }
 
 /* 히어로 상단: 프로필 + 원문 기사 링크 */

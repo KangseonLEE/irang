@@ -1,3 +1,4 @@
+import { DetailPageSkeleton } from "@/components/layout/detail-page";
 import s from "./loading.module.css";
 
 /**
@@ -7,7 +8,7 @@ import s from "./loading.module.css";
  */
 export default function SigunguDetailLoading() {
   return (
-    <div className={s.page}>
+    <DetailPageSkeleton className={s.page}>
       {/* Hero */}
       <div className={s.hero}>
         <div className={s.heroOverline} />
@@ -18,15 +19,6 @@ export default function SigunguDetailLoading() {
             <div key={i} className={s.heroTag} />
           ))}
         </div>
-      </div>
-
-      {/* 브레드크럼 — 히어로 아래 (2026-10-02) */}
-      <div className={s.breadcrumb}>
-        <div className={s.breadcrumbItem} />
-        <div className={s.breadcrumbSep} />
-        <div className={s.breadcrumbItem} />
-        <div className={s.breadcrumbSep} />
-        <div className={s.breadcrumbItemLong} />
       </div>
 
       {/* Stats Grid */}
@@ -58,6 +50,6 @@ export default function SigunguDetailLoading() {
           ))}
         </div>
       ))}
-    </div>
+    </DetailPageSkeleton>
   );
 }

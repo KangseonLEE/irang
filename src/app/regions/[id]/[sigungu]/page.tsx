@@ -49,8 +49,7 @@ import { SigunguData } from "./sigungu-data";
 import { SigunguStatsSkeleton } from "./sigungu-stats-skeleton";
 import { DistrictMapSection } from "./district-map-section";
 import { DataSource } from "@/components/ui/data-source";
-import { BreadcrumbJsonLd } from "@/components/seo/breadcrumb-jsonld";
-import { Breadcrumb } from "@/components/ui/breadcrumb";
+import { DetailPage } from "@/components/layout/detail-page";
 import { CommunityNotes } from "@/components/community/community-notes";
 import { CommunityJumpLink } from "@/components/community/community-jump-link";
 import { InterviewContextSection } from "@/components/interview/interview-context-section";
@@ -217,12 +216,14 @@ export default async function SigunguDetailPage({ params }: PageProps) {
   ];
 
   return (
-    <div className={s.page}>
-      <BreadcrumbJsonLd items={[
+    <DetailPage
+      className={s.page}
+      trail={[
         { name: "지역 탐색", href: "/regions" },
         { name: province.shortName, href: `/regions/${province.id}` },
         { name: sigungu.name, href: `/regions/${province.id}/${sigungu.id}` },
-      ]} />
+      ]}
+    >
       {/* ── Place schema (시군구 기초행정구역) ── */}
       <JsonLd<Place>
         data={{
@@ -370,15 +371,7 @@ export default async function SigunguDetailPage({ params }: PageProps) {
         </div>
       </header>
 
-      {/* 브레드크럼 — 히어로 아래·탭 위 공통 위치 (2026-10-02 회장). 의견 바로가기는 같은 줄 끝 (9/17) */}
-      <div className={s.topBar}>
-        <Breadcrumb
-          items={[
-            { name: "지역 탐색", href: "/regions" },
-            { name: province.shortName, href: `/regions/${province.id}` },
-            { name: sigungu.name },
-          ]}
-        />
+      <div className={s.communityBar}>
         <CommunityJumpLink from="sigungu_detail" />
       </div>
 
@@ -763,6 +756,6 @@ export default async function SigunguDetailPage({ params }: PageProps) {
       <footer className={s.sourceNotice}>
         <DataSource source="기상청 ASOS · SGIS 통계지리정보 · 건강보험심사평가원 · 교육부 NEIS" />
       </footer>
-    </div>
+    </DetailPage>
   );
 }

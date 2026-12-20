@@ -4,18 +4,18 @@
 .page {
   max-width: 1280px;
   margin: 0 auto;
-  padding: 16px 16px 56px;
+  padding: 0 16px 56px;
 }
 
 @media (min-width: 640px) {
   .page {
-    padding: 24px 24px 72px;
+    padding: 0 24px 72px;
   }
 }
 
 @media (min-width: 1024px) {
   .page {
-    padding: 40px 32px 96px;
+    padding: 0 32px 96px;
   }
 }
 
@@ -37,7 +37,11 @@
   align-items: center;
 }
 
-.tools { gap: 12px; }
+.tools {
+  justify-content: flex-end;
+  gap: 12px;
+  margin-bottom: 12px;
+}
 
 .regionMeta {
   color: var(--muted-foreground);
@@ -539,17 +543,6 @@
 }
 
 
-/* 브레드크럼과 의견 바로가기를 한 줄에 (2026-09-17).
-   2026-10-02 회장: 상세 공통 위치 = 히어로(제목 블록) 바로 아래. 아래 ReferenceNotice 와 12px. */
-.topBar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
 /* ── 데스크탑 본문 글자 크기 (9/27 회장 "데스크탑 기준 조금 키워도 될 듯") ──
    모바일은 그대로 두고 1024px 이상에서만 한 단계 올린다. 15px 본문이 1,000px 넘는
    컬럼에서 작게 읽혔다. 기본 규칙 뒤에 두어야 오버라이드가 이긴다(체크리스트 G). */
@@ -598,7 +591,7 @@
    ══════════════════════════════════════════ */
 @media (max-width: 1023px) {
   .page {
-    padding: 16px 20px 56px;
+    padding: 0 20px 56px;
   }
 
   .contentGrid {
