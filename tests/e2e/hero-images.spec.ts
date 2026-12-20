@@ -66,6 +66,19 @@ for (const [lane, scene] of Object.entries(scenes)) {
   });
 }
 
+test("내 지역 찾기 다음 제목 앞에 빈 체험 섹션 간격이 쌓이지 않는다", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  const banner = page.getByRole("region", { name: "내 지역 찾기" });
+  await banner.scrollIntoViewIfNeeded();
+  const gap = await banner.evaluate((el) => {
+    const next = document.querySelector('section[aria-label="직접 가 보는 농촌"], section[aria-label="정착 유형별 트렌드와 비용"]');
+    return next!.querySelector("h2")!.getBoundingClientRect().top - el.getBoundingClientRect().bottom;
+  });
+  expect(gap).toBeGreaterThanOrEqual(24);
+  expect(gap).toBeLessThanOrEqual(page.viewportSize()!.width < 640 ? 40 : 64);
+});
+
 test("랜딩 정착 유형 여섯 장의 그림과 이동 경로가 구분된다", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/", { waitUntil: "domcontentloaded" });

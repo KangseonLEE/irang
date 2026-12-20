@@ -61,6 +61,37 @@ test("상세 경로와 본문 시작선이 일치하고 모바일에서만 제�
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
 });
 
+test("첫 화면에서 스크립트가 늦게 도착해도 사용자가 내린 위치와 상세 제목을 유지한다", async ({ page }) => {
+  let release!: () => void;
+  const ready = new Promise<void>((resolve) => { release = resolve; });
+  await page.route(/\/_next\/static\/.*\.js(?:\?|$)/, async (route) => {
+    await ready;
+    await route.continue();
+  });
+  const bar = page.locator("[data-mobile-detail-title]");
+  try {
+    await page.goto("/programs/SP-045", { waitUntil: "commit" });
+    await expect(page.locator("main h1")).toBeVisible();
+    await expect(bar).toHaveAttribute("data-mobile-detail-title", "false");
+    await page.evaluate(() => window.scrollTo({ top: 960, behavior: "instant" }));
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(700);
+  } finally {
+    release();
+  }
+  await page.waitForLoadState("load");
+  await expect(page.locator("main h1")).not.toBeInViewport();
+  if (page.viewportSize()!.width < 768) {
+    await expect(bar).toBeVisible();
+    await expect.poll(() => bar.evaluate((el) => el.getBoundingClientRect().top)).toBeCloseTo(0);
+    await page.evaluate(() => window.scrollBy({ top: -120, behavior: "instant" }));
+    await expect.poll(() => bar.evaluate((el) => {
+      const bottom = document.querySelector("header")!.getBoundingClientRect().bottom;
+      return bottom > 0 && Math.abs(el.getBoundingClientRect().top - bottom) <= 1;
+    })).toBe(true);
+  }
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(600);
+});
+
 test("작물과 지역 전용 고정 메뉴에는 별도 제목 줄이 추가되지 않는다", async ({ page }) => {
   for (const path of ["/crops/rice", "/regions/gyeonggi", "/regions/gyeonggi/hwaseong"]) {
     await page.goto(path, { waitUntil: "domcontentloaded" });

@@ -185,17 +185,15 @@ export default async function HomePage() {
       </ScrollReveal>
 
       {/* ═══ 2. 지금 열린 기회 — 지원사업·교육 정보 카드 그리드 (9/30 한 섹션 → 10/1 회장: 이미지 유무로 분리) ═══ */}
-      <ScrollReveal trackId="discover" variant="fade" stagger>
-        <OpportunitySection
-          activePrograms={activePrograms}
-          ongoingPrograms={ongoingPrograms}
-          courses={educationResult.courses}
-        />
-      </ScrollReveal>
+      <OpportunitySection
+        activePrograms={activePrograms}
+        ongoingPrograms={ongoingPrograms}
+        courses={educationResult.courses}
+      />
 
       {/* ═══ 2-2. 내 지역 찾기 — 시·도 → 시·군·구 2단 선택 (10/2 회장: 지도·시·도 버튼 제거)
           10/2 회장: 전폭 띠배너 — 시·도 풍경 배경 + 얇은 어두운 스크림 + 흰 글씨 ═══ */}
-      <ScrollReveal trackId="region_map" variant="fade" stagger>
+      <ScrollReveal trackId="region_map" variant="fade" stagger className={s.mapSlot}>
         <section className={s.mapSection} aria-labelledby="landing-map-title">
           <Image
             src="/images/regions/scenes/jeonnam.webp"
@@ -240,9 +238,7 @@ export default async function HomePage() {
       {/* ═══ 2-3. 직접 가 보는 농촌 — 살아보기·체험 사진 캐러셀 ═══
           10/5 회장: 내 지역 찾기 바로 아래로(할 수 있는 것 3카드 뒤 7.0화면 → 2.9화면, 모바일 기준).
           지역을 고른 다음 "그 지역에 가서 살아 보기"로 잇고, 마감이 있는 신청형을 지금 열린 기회와 함께 위쪽에 모은다 */}
-      <ScrollReveal trackId="experience" variant="fade" stagger>
-        <ExperienceSection events={eventsResult.events} />
-      </ScrollReveal>
+      <ExperienceSection events={eventsResult.events} />
 
       {/* ═══ 3+4. 트렌드 + 비용 통합 ═══
           10/5 회장: 트렌드와 비용 사이에 고른 유형의 인터뷰만 담은 "정착한 사람" 띠(히어로와 배경 공유).

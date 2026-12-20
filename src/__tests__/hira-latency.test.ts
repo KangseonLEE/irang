@@ -9,6 +9,12 @@ const count = (totalCount: number) => Response.json({ response: { header: { resu
 const waitForTimeout = (_url: string, { signal }: { signal: AbortSignal }) =>
   new Promise<Response>((_, reject) => signal.addEventListener("abort", () => reject(signal.reason), { once: true }));
 
+// 묶음이 없는 구버전 Worker에서도 기존 개별 조회의 재시도·중복 제거를 보장한다.
+function stubLegacyWorker(fetcher: typeof waitForTimeout) {
+  vi.stubGlobal("fetch", (url: string, options: { signal: AbortSignal }) =>
+    url.includes("/proxy/hira-counts?") ? new Response(null, { status: 404 }) : fetcher(url, options));
+}
+
 beforeEach(() => {
   vi.stubEnv("DATA_GO_KR_PROXY_URL", "https://proxy.test");
   vi.stubEnv("DATA_GO_KR_PROXY_SECRET", "local-test");
@@ -31,7 +37,7 @@ afterEach(() => {
 describe("심평원 지연·재시도", () => {
   it("5초에 끝나며, 같은 구의 진행 중 요청만 공유하고 다음 조회는 회복된다", async () => {
     const fetcher = vi.fn(waitForTimeout);
-    vi.stubGlobal("fetch", fetcher);
+    stubLegacyWorker(fetcher);
     const load = () => fetchGuMedicalFacilities("310000", "310403");
     const pending = Promise.all([load(), load()]);
     await vi.advanceTimersByTimeAsync(5000);
@@ -42,9 +48,21 @@ describe("심평원 지연·재시도", () => {
     expect(fetcher).toHaveBeenCalledTimes(2);
   });
 
+  it("묶음 응답이 지연돼도 개별 조회와 합쳐 최초 5초 안에 끝난다", async () => {
+    const fetcher = vi.fn(waitForTimeout);
+    vi.stubGlobal("fetch", fetcher);
+    const pending = fetchSigunguMedicalFacilities("290000", "410000");
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(fetcher.mock.calls[0][0]).toContain("/proxy/hira-counts?sidoCd=410000");
+    expect(fetcher.mock.calls[1][0]).toContain("sgguCd=410000");
+    await vi.advanceTimersByTimeAsync(3500);
+    expect(await pending).toBeNull();
+  });
+
   it("빠른 일시 오류 재시도도 최초 대기 한도를 공유한다", async () => {
     const fetcher = vi.fn(waitForTimeout).mockResolvedValueOnce(new Response("busy", { status: 502 }));
-    vi.stubGlobal("fetch", fetcher);
+    stubLegacyWorker(fetcher);
     const result = fetchSigunguMedicalFacilities("360000", "360017");
     await vi.advanceTimersByTimeAsync(299);
     expect(fetcher).toHaveBeenCalledTimes(1);
@@ -62,7 +80,7 @@ describe("심평원 지연·재시도", () => {
         return Response.json({ response: { header: { resultCode: 99 } } });
       })
       .mockResolvedValueOnce(new Response("denied", { status: 403 }));
-    vi.stubGlobal("fetch", fetcher);
+    stubLegacyWorker(fetcher);
     const result = fetchSigunguMedicalFacilities("360000", "360008");
     await vi.advanceTimersByTimeAsync(3100);
     expect(await result).toBeNull();
@@ -73,7 +91,7 @@ describe("심평원 지연·재시도", () => {
 
   it("한 구만 0인 비정상 응답을 시 합계에 넣지 않는다", async () => {
     const fetcher = vi.fn(async (url: string) => count(url.includes("310403") ? 0 : 500));
-    vi.stubGlobal("fetch", fetcher);
+    stubLegacyWorker(fetcher);
     const pending = fetchSigunguMedicalFacilities("310000", "310403");
     await vi.advanceTimersByTimeAsync(300);
     expect(await pending).toBeNull();
@@ -81,7 +99,7 @@ describe("심평원 지연·재시도", () => {
 
   it("광주·전남 동시 비교에서 공통 5개 구를 다시 부르지 않는다", async () => {
     const fetcher = vi.fn(async (url: string) => count(url.includes("sgguCd") ? 10 : 250));
-    vi.stubGlobal("fetch", fetcher);
+    stubLegacyWorker(fetcher);
     const result = await fetchMedicalFacilities(["240000", "360000"]);
     expect(result.map((r) => r.totalCount)).toEqual([50, 200]);
     expect(fetcher).toHaveBeenCalledTimes(6);

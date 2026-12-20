@@ -98,7 +98,7 @@ export function Header() {
 
     /* 모바일(<768) 방향 판정 기준점 — 방향이 바뀐 지점에서부터 누적 이동량을 잰다(10/2 회장).
        데스크탑은 종전대로 "직전 이벤트와의 차이"로 판정한다(동작 불변 지시). */
-    let anchorY = window.scrollY;
+    let anchorY = lastScrollY.current;
     let anchorDir: 1 | -1 = 1;
     const show = () => {
       setHeaderHidden(false);
@@ -145,6 +145,8 @@ export function Header() {
       lastScrollY.current = y;
     };
     window.addEventListener("scroll", onScroll, { passive: true });
+    // 스크립트가 도착하기 전 이미 스크롤한 경우에도 첫 방향과 상단 제목 위치를 맞춘다.
+    if (window.scrollY > 0) onScroll();
     return () => {
       window.removeEventListener("scroll", onScroll);
       if (snapTimer) window.clearTimeout(snapTimer);

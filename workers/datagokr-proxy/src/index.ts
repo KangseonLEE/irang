@@ -10,6 +10,7 @@
  *        보이고, 앱(12초 시간 초과)이 원천 지연을 기다리지 않는다. 대조(fresh)는 예전처럼 원천만 본다.
  * 예열:  GET /warm?offset=N (같은 시크릿) 또는 cron — hira-warm-list.json을 40건씩 순환해 KV를 채운다.
  *        HIRA는 콜드 7~13초라 사용자 요청 전에 채워 두는 것이 이 Worker의 두 번째 목적(8/30).
+ * 집계:  GET /proxy/hira-counts?sidoCd=... — 예열된 시·군·구 건수만 묶는다. 원천 조회는 하지 않는다.
  *
  * 시크릿(wrangler secret): DATA_GO_KR_API_KEY, PROXY_SECRET(앱·Vercel) / KV: DATAGOKR_CACHE
  *   PROXY_SECRET_CI(선택, 10/7): GitHub 자동 대조(region-integrity) 전용 키 — 조회(/proxy)만, 예열(/warm)은 안 된다.
@@ -17,7 +18,7 @@
  *   원본이고 deploy-datagokr-proxy.yml 이 Worker 에 넣는다.
  */
 
-import { parseHiraPage, type HiraResponse } from "../../../src/lib/api/hira-response";
+import { HIRA_LIST_PAGE_SIZE, parseHiraPage, type HiraResponse } from "../../../src/lib/api/hira-response";
 import WARM_LIST from "./hira-warm-list.json";
 
 interface Env {
@@ -27,9 +28,12 @@ interface Env {
   DATAGOKR_CACHE: KVNamespace;
 }
 
+type KvEntry = { value: string | null; metadata: unknown };
+
 interface KVNamespace {
   get(key: string, type: "text"): Promise<string | null>;
-  getWithMetadata?(key: string, type: "text"): Promise<{ value: string | null; metadata: unknown }>;
+  getWithMetadata?(key: string, type: "text"): Promise<KvEntry>;
+  getWithMetadata?(keys: string[], type: "text"): Promise<Map<string, KvEntry>>;
   put(key: string, value: string, opts?: { expirationTtl?: number; metadata?: unknown }): Promise<void>;
 }
 
@@ -88,17 +92,21 @@ function secretMatches(given: string | null, expected: string): boolean {
  * 상태 코드만 보고 이 오류 본문을 KV 에 7일 저장했다 → 서울·경기·오산 등 의료기관 카드가 원천 회복 뒤에도 사라져 있었다.
  * 저장·재사용·성공 응답 모두 이 판정을 거친다.
  */
-function isUpstreamSuccess(body: string, path: string, params: URLSearchParams): boolean {
+function parseSuccess(body: string): HiraResponse | null {
   try {
     const json = JSON.parse(body) as HiraResponse;
     const rc = json?.response?.header?.resultCode;
-    if (rc == null || String(rc).padStart(2, "0") !== "00") return false;
-    return path !== HIRA_PATH || parseHiraPage(
-      json, params.get("sgguCd"), Number(params.get("pageNo")), Number(params.get("numOfRows")),
-    ) !== null;
+    return rc != null && String(rc).padStart(2, "0") === "00" ? json : null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+function isUpstreamSuccess(body: string, path: string, params: URLSearchParams): boolean {
+  const json = parseSuccess(body);
+  return json !== null && (path !== HIRA_PATH || parseHiraPage(
+    json, params.get("sgguCd"), Number(params.get("pageNo")), Number(params.get("numOfRows")),
+  ) !== null);
 }
 
 /** 파라미터를 정렬해 키로 — 앱이 붙이는 순서와 무관하게 같은 조회는 같은 키 */
@@ -138,14 +146,18 @@ async function readCache(env: Env, key: string): Promise<string | null> {
   return (await readCacheEntry(env, key)).value;
 }
 
+function storedAt(metadata: unknown) {
+  const at = (metadata as { storedAt?: unknown } | null)?.storedAt;
+  return typeof at === "number" && Number.isFinite(at) ? at : null;
+}
+
 /** 저장분 + 저장 시각(ms). 12/14 이전 저장분은 저장 시각이 없다(null) — 그때 TTL 이 7일이라 신선한 것으로 본다 */
 async function readCacheEntry(env: Env, key: string): Promise<{ value: string | null; storedAt: number | null }> {
   try {
     const kv = env.DATAGOKR_CACHE;
     if (!kv.getWithMetadata) return { value: await kv.get(key, "text"), storedAt: null };
     const { value, metadata } = await kv.getWithMetadata(key, "text");
-    const at = (metadata as { storedAt?: unknown } | null)?.storedAt;
-    return { value, storedAt: typeof at === "number" && Number.isFinite(at) ? at : null };
+    return { value, storedAt: storedAt(metadata) };
   } catch (err) {
     console.warn(`KV get 실패 — 저장분 없음으로: ${err instanceof Error ? err.message : String(err)}`);
     return { value: null, storedAt: null };
@@ -173,6 +185,46 @@ async function fetchAndStore(
   }
   // HTTP 200 이어도 resultCode 가 정상이 아니면 실패로 돌려준다(502) — 앱 fetch 데이터 캐시(24시간)가 오류 본문을 담지 않게
   return { status: ok ? res.status : res.ok ? 502 : res.status, body, ok };
+}
+
+function countParams(unit: { sidoCd: string; sgguCd?: string }, rows = 1) {
+  const params = new URLSearchParams({ sidoCd: unit.sidoCd, pageNo: "1", numOfRows: String(rows), _type: "json" });
+  if (unit.sgguCd) params.set("sgguCd", unit.sgguCd);
+  return params;
+}
+
+/** 카드 전용. 같은 시·도의 모든 페이지가 같은 집계 묶음을 쓰도록 원천 시·도 총계는 제외한다.
+ * 예열 목록에 있는 코드만 읽고(최대 경기 48개) 하나라도 없거나 비정상이면 부분 집계를 캐시하지 않는다. */
+async function hiraCounts(env: Env, sidoCd: string | null): Promise<Response> {
+  const units = WARM_LIST.filter((unit): unit is { sidoCd: string; sgguCd: string } =>
+    unit.sidoCd === sidoCd && !!unit.sgguCd
+  );
+  if (!units.length) return json(400, { error: "unknown sidoCd" });
+  // 원천의 건수 응답이 지연된 사이 첫 목록이 갱신될 수도 있다. 둘 중 최근 정상 값만 쓴다.
+  // 경기 48개 × 2개 키까지 한 번에 읽는다. KV 일괄 조회 한도는 100개다.
+  const pairs = units.map((unit) => [1, HIRA_LIST_PAGE_SIZE].map((rows) => ({
+    rows, key: cacheKeyFor(HIRA_PATH, countParams(unit, rows)),
+  })));
+  const keys = pairs.flat().map(({ key }) => key);
+  const values = await env.DATAGOKR_CACHE.getWithMetadata?.(keys, "text").catch(() => null);
+  if (!values) return json(503, { error: "HIRA cache unavailable" });
+  const counts: Record<string, number> = {};
+  for (const [index, { sgguCd }] of units.entries()) {
+    let newest = -1;
+    for (const { rows, key } of pairs[index]) {
+      const entry = values.get(key);
+      if (!entry?.value) continue;
+      const time = storedAt(entry.metadata) ?? 0;
+      if (time <= newest) continue;
+      const data = parseSuccess(entry.value);
+      const page = data && parseHiraPage(data, sgguCd, 1, rows);
+      if (!page) continue;
+      counts[sgguCd] = page.totalCount;
+      newest = time;
+    }
+    if (newest < 0) return json(503, { error: "incomplete HIRA counts" });
+  }
+  return json(200, { sidoCd, counts });
 }
 
 async function handleProxy(request: Request, env: Env, upstreamPath: string, ctx?: ExecutionContext): Promise<Response> {
@@ -237,11 +289,7 @@ async function warmBatch(env: Env, offset: number): Promise<{ done: number; fail
   for (let i = 0; i < slice.length; i += WARM_CONCURRENCY) {
     const chunk = slice.slice(i, i + WARM_CONCURRENCY);
     const results = await Promise.allSettled(
-      chunk.map((e) => {
-        const p = new URLSearchParams({ sidoCd: e.sidoCd, pageNo: "1", numOfRows: "1", _type: "json" });
-        if (e.sgguCd) p.set("sgguCd", e.sgguCd);
-        return fetchAndStore(env, HIRA_PATH, p);
-      }),
+      chunk.map((e) => fetchAndStore(env, HIRA_PATH, countParams(e))),
     );
     for (const r of results) {
       if (r.status === "fulfilled" && r.value.ok) done += 1;
@@ -267,6 +315,10 @@ const worker = {
     }
 
     const url = new URL(request.url);
+    if (url.pathname === "/proxy/hira-counts") {
+      if (request.headers.get("x-irang-proxy-fresh") === "1") return json(400, { error: "cache only" });
+      return hiraCounts(env, url.searchParams.get("sidoCd"));
+    }
     if (url.pathname === "/warm") {
       if (!isApp) return json(403, { error: "warm needs the app key" });
       const offset = Number(url.searchParams.get("offset") ?? "0") || 0;

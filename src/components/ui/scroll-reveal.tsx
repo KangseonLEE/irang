@@ -57,7 +57,7 @@ export function ScrollReveal({
 
   useEffect(() => {
     const el = ref.current;
-    if (!el || !trackId) return;
+    if (!el || !trackId || typeof IntersectionObserver === "undefined") return;
     // "봤다" 판정: 섹션의 50% 이상이 보이거나, 섹션이 뷰포트 높이의 50% 이상을 차지할 때.
     // 후자가 없으면 뷰포트보다 2배 이상 긴 섹션(모바일 트렌드·비용 등)은 50% 동시 노출이 불가능해
     // 영영 안 찍힌다 (8/30 375px 실측에서 trend_cost 누락).
@@ -115,7 +115,8 @@ export function ScrollReveal({
        0.9 로 잡으면 같은 섹션이 375 에선 즉시·1280 에선 애니메이션으로 갈려 동작이 들쑥날쑥해진다. */
     const inInitialViewport = rect.top < window.innerHeight * 0.75 && rect.bottom > 0;
 
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || inInitialViewport) {
+    if (typeof IntersectionObserver === "undefined" || inInitialViewport ||
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       show(true);
       return;
     }

@@ -289,6 +289,26 @@ describe("SigunguStats — 원천만 바뀐 구는 '확인 불가' + 새 구청 
     expect(card).toHaveTextContent("472개");
   });
 
+  it("목록 총계가 달라도 비교에 쓰는 지역 통계를 덮어쓰지 않고 두 수치를 구별한다", async () => {
+    stubModalBrowser();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(Response.json({
+      items: [{ name: "부산병원", type: "병원", address: "부산" }], totalCount: 5607,
+    })));
+    render(
+      <RegionStats
+        provinceShortName="부산" provinceName="부산광역시" area={770}
+        sgisCode="21" hiraSidoCd="210000" eduCode="C10"
+        population={null} medical={{ totalCount: 5608 }} school={null} climate={null} allStationNames={[]}
+      />,
+    );
+    const card = screen.getByRole("button", { name: /의료기관/ });
+    fireEvent.click(card);
+    await screen.findByText("부산병원");
+    expect(screen.getByRole("dialog")).toHaveTextContent("의료기관 총 5,607개");
+    expect(screen.getByRole("dialog")).toHaveTextContent("지역 통계는 5,608개");
+    expect(card).toHaveTextContent("5,608개");
+  });
+
   it("여수 의료기관 조회 실패 뒤 목록을 다시 받으면 시·도 합계 대신 여수의 전체 건수를 쓴다", async () => {
     stubModalBrowser();
     const fetchList = vi.fn()
