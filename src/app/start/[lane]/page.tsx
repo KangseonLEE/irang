@@ -35,6 +35,12 @@ import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import { AutoGlossary } from "@/components/ui/auto-glossary";
 import { Icon } from "@/components/ui/icon";
 import { START_LANES } from "@/lib/data/journey-lanes";
+import type { TrendTypeId } from "@/lib/data/landing";
+import {
+  SETTLEMENT_SCENE_IMAGE,
+  SETTLEMENT_SCENE_QUALITY,
+  SETTLEMENT_SCENE_SIZES,
+} from "@/lib/data/settlement-scenes";
 import { programStatusLabel, deriveStatus } from "@/lib/program-status";
 import { displayText } from "@/lib/programs/display";
 import {
@@ -56,6 +62,15 @@ import s from "./page.module.css";
 export const dynamicParams = false;
 /* 교육·체험은 DB(그린대로 수집)라 하루 몇 번은 새로 읽는다 — 랜딩과 같은 주기. searchParams 미사용이라 ISR 안전 */
 export const revalidate = 21600;
+
+/* 좁은 화면은 가로 중심, 긴 배너는 세로 중심을 장면마다 맞춘다. */
+const STRIP_POSITION: Record<TrendTypeId, string> = {
+  farming: "60% 32%",
+  rural: "56% 43%",
+  mountain: "60% 46%",
+  youth: "61% 24%",
+  smartfarm: "67% 57%",
+};
 
 export function generateStaticParams() {
   /* undecided 는 middleware 가 /start 로 307 을 낸다(라우터 밖에서 끊어야 진짜 3xx) */
@@ -226,12 +241,19 @@ export default async function LaneHubPage({ params }: { params: Promise<{ lane: 
         ]}
       />
 
-      {/* ── 상단 스트립 — 포스터 배경 + 제목 + 소개글 + 타일 ── */}
+      {/* ── 상단 스트립 — 홈과 같은 유형별 풍경 + 제목 + 소개글 + 타일 ── */}
       <header className={s.strip}>
         <span className={s.stripArt} aria-hidden="true">
-          {/* 스트립은 풀블리드(100vw)지만 원본이 900px 라 그보다 큰 요청은 같은 900px 를 다시 받는다(10/3 실측:
-              w=1200·1920 모두 900×1350 동일 바이트) → 원본 폭에서 상한. 포스터 실존은 CI H-2 가 보장 */}
-          <Image src={lane.image} alt="" fill sizes="(min-width: 900px) 900px, 100vw" className={s.stripImg} preload />
+          <Image
+            src={SETTLEMENT_SCENE_IMAGE[hub.trendKey]}
+            alt=""
+            fill
+            sizes={SETTLEMENT_SCENE_SIZES}
+            quality={SETTLEMENT_SCENE_QUALITY}
+            className={s.stripImg}
+            style={{ objectPosition: STRIP_POSITION[hub.trendKey] }}
+            preload
+          />
         </span>
         <div className={s.stripBody}>
           <div className={s.stripText}>

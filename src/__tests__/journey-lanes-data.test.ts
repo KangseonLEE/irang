@@ -62,7 +62,7 @@ describe("정착 유형 레인 데이터 (9/29 S·S2 → 10/3 데이터만)", ()
   });
 
   it("포스터는 목적 레인 5장에만 있고 public 에 실존한다 — undecided·게이트는 이미지 필드가 없다 (10/3)", () => {
-    // /start 비교 썸네일·/start/<id> 허브 띠가 그리는 포스터 — 타입으로 필수, 실존은 여기와 CI H-2 가 본다
+    // /start 비교 썸네일·/about 카드가 그리는 포스터 — 타입으로 필수, 실존은 여기와 CI H-2 가 본다
     // (런타임 fs 판정은 서버 번들이 public/ 전체를 추적하던 원인이라 없앴다)
     for (const lane of START_LANES) {
       expect(lane.image, lane.id).toMatch(/^\/landing\/lanes\/[a-z-]+\.webp$/);

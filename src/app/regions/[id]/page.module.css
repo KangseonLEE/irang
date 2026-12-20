@@ -387,6 +387,8 @@ a.stickyChip:focus-visible {
 
   /* 텍스트를 이미지 위 absolute(bottom: 0) 배치 — base의 display:flex 유지 */
   .hero .heroInfo {
+    /* 설명이 줄바꿈돼도 시·도명 바로 뒤가 가장 어둡도록 글 영역에 맞춘다. */
+    --hero-shade: rgba(6, 25, 20, 0.6);
     position: absolute;
     left: 0;
     right: 0;
@@ -395,10 +397,22 @@ a.stickyChip:focus-visible {
     padding: 0 20px 24px;
     color: white;
     gap: 8px;
+    background: linear-gradient(180deg, var(--hero-shade) 1.25rem, rgba(6, 25, 20, 0.24) 70%, transparent);
+  }
+
+  .hero .heroInfo::before {
+    content: "";
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    right: 0;
+    height: 88px;
+    background: linear-gradient(transparent, var(--hero-shade));
+    pointer-events: none;
   }
 
   .hero .heroOverline {
-    color: rgba(255, 255, 255, 0.88);
+    color: white;
     text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
   }
 

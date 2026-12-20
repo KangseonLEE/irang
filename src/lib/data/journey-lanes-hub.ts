@@ -614,7 +614,7 @@ export interface LaneHub {
   /** 비용 유형 — 귀촌은 작물 비용 데이터가 0건이라 null(타일·섹션을 만들지 않는다) */
   costType: CostTypeId | null;
   /** 추이 키 — `TREND_BENTO_PROFILES` 와 같은 체계 */
-  trendKey: TrendTypeId | null;
+  trendKey: TrendTypeId;
   /** 선택 패널과 **같은** 타일(같은 계산·같은 출처) */
   tiles: LaneTile[];
   /** 대표 작물 비용 카드(일러스트 id 포함) — costType 이 null 이면 빈 배열 */
