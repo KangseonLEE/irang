@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 import type React from "react";
 import Link from "@/components/ui/app-link";
+import { SettlementMiniature } from "@/components/start/settlement-miniature";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { JOURNEY_LANES } from "@/lib/data/journey-lanes";
 import { RECOMMENDED_KEYWORDS } from "@/lib/data/popular-keywords";
@@ -220,7 +221,7 @@ export function HeroSearchHub({ stats, deadlines, programs }: HeroSearchHubProps
                     data-hero-card={lane.id}
                   >
                     <span className={s.thumb} aria-hidden="true">
-                      <span className={s.thumbArt} />
+                      <SettlementMiniature lane={lane.id} className={s.thumbArt} />
                     </span>
                     <span className={s.typeText}>
                       <span className={s.typeLabel}>{lane.label}</span>

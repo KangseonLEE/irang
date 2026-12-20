@@ -1,0 +1,13 @@
+/* 투명 배경의 여섯 장면을 한 번만 받는다. 첫 칸은 귀농이다. */
+.art {
+  display: block;
+  flex: none;
+  background: url("/landing/lanes/settlement-miniatures.webp") 0 0 / 300% 200% no-repeat;
+  filter: drop-shadow(0 3px 3px rgb(0 12 7 / 20%));
+}
+
+.art[data-settlement-art="guichon"] { background-position: 50% 0; }
+.art[data-settlement-art="forest"] { background-position: 100% 0; }
+.art[data-settlement-art="youth"] { background-position: 0 100%; }
+.art[data-settlement-art="smartfarm"] { background-position: 50% 100%; }
+.art[data-settlement-art="undecided"] { background-position: 100% 100%; }

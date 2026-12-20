@@ -5,19 +5,27 @@ import Link from "@/components/ui/app-link";
 import Image from "next/image";
 import {
   ArrowRight,
-  BarChart3,
+  Calculator,
   CalendarCheck,
-  Compass,
+  ChartColumnIncreasing,
+  ChartNoAxesCombined,
+  ChartPie,
+  ClipboardCheck,
+  Coins,
+  Gauge,
   GraduationCap,
   HandCoins,
   House,
-  Lightbulb,
-  MapPin,
-  MessageSquareQuote,
+  LandPlot,
+  MapPinned,
+  MessagesSquare,
+  NotebookTabs,
+  Percent,
+  Signpost,
   Sprout,
-  TrendingUp,
+  Trees,
   UsersRound,
-  Wallet,
+  Wheat,
   type LucideIcon,
 } from "lucide-react";
 import { AnchorTabNav } from "@/components/ui/anchor-tab-nav";
@@ -26,6 +34,7 @@ import { DifficultyBadge } from "@/components/ui/difficulty-badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { EventPhotoCard } from "@/components/events/event-photo-card";
 import { eventCardImages, eventImageCreditNote } from "@/lib/events/event-image";
+import { SettlementMiniature } from "@/components/start/settlement-miniature";
 import { LaneTrendChart } from "@/components/start/lane-trend-chart";
 import { LaneIndicators } from "@/components/start/lane-indicators";
 import { OpportunityTabs, type OpportunityPanel } from "@/components/start/opportunity-tabs";
@@ -52,6 +61,7 @@ import {
   matchLaneEducation,
   matchLaneEvents,
   MAX_OPPORTUNITIES,
+  type HubLaneId,
   type RelatedIconName,
 } from "@/lib/data/journey-lanes-hub";
 import type { InterviewSummary } from "@/lib/data/interview-summary";
@@ -109,33 +119,56 @@ const SECTIONS = [
 ];
 
 const RELATED_ICONS: Record<RelatedIconName, LucideIcon> = {
-  map: MapPin,
-  wallet: Wallet,
-  trend: TrendingUp,
-  compass: Compass,
+  map: MapPinned,
+  wallet: Calculator,
+  trend: ChartColumnIncreasing,
+  compass: ClipboardCheck,
 };
 
-const GUIDE_INTRO = {
+interface MetricDisplay {
+  icon: LucideIcon;
+  label?: string;
+  yearlyChange?: boolean;
+}
+
+interface LaneGuide {
+  text: string;
+  action: string;
+  step: "wallet" | "map" | "programs";
+  trend: MetricDisplay;
+}
+
+const GUIDE_INTRO: Record<HubLaneId, LaneGuide> = {
   guinong: {
-    icon: Sprout,
     text: "어떤 작물로 농사를 시작할까요? 작물별 소득과 노동일을 비교하고, 농지와 시설에 필요한 자금을 가늠해 보세요.",
     action: "귀농 비용 살펴보기",
     step: "wallet",
+    trend: { icon: UsersRound, yearlyChange: true },
   },
   guichon: {
-    icon: House,
     text: "지금 하는 일을 이어가며 농촌에서 살고 싶다면, 출퇴근이 편하고 병원과 학교가 가까운 지역을 찾아보세요.",
     action: "내게 맞는 지역 찾기",
     step: "map",
+    trend: { icon: UsersRound, yearlyChange: true },
   },
-} as const;
-
-const GUIDE_METRICS: Record<LaneTile["kind"], { icon: LucideIcon; label?: string }> = {
-  programs: { icon: HandCoins, label: "관련 지원사업" },
-  difficulty: { icon: Sprout, label: "작물 기준 진입 난이도" },
-  trend: { icon: UsersRound },
-  investment: { icon: Wallet },
-  extra: { icon: BarChart3 },
+  forest: {
+    text: "표고버섯과 더덕 등 산촌에서 키울 임산물을 살펴보고, 창업과 주택 마련에 필요한 자금을 알아보세요.",
+    action: "귀산촌 자금 알아보기",
+    step: "wallet",
+    trend: { icon: House, yearlyChange: true },
+  },
+  youth: {
+    text: "첫 농사를 앞두고 있다면 영농정착지원금부터 농지 임대까지, 내 나이와 영농 경력에 맞는 지원사업을 찾아보세요.",
+    action: "청년농 지원사업 찾기",
+    step: "programs",
+    trend: { icon: ChartPie, label: "귀농가구주 중 30대 이하" },
+  },
+  smartfarm: {
+    text: "온실에서 어떤 작물을 키울까요? 작물별 소득과 노동일을 비교하고, 시설 설치비 지원과 실습 교육을 알아보세요.",
+    action: "스마트팜 시설 지원 보기",
+    step: "wallet",
+    trend: { icon: LandPlot },
+  },
 };
 
 /** 교육·체험 로더 — 실패해도 페이지는 지원사업만으로 선다(빈 배열 = 빈 상태 안내) */
@@ -157,28 +190,17 @@ export default async function LaneHubPage({ params }: { params: Promise<{ lane: 
   const [programs, { courses, events }] = await Promise.all([loadHubPrograms(), loadOpportunities()]);
   const hub = buildLaneHub(id, programs);
   const trend = hub.trend;
-  const guide = id === "guinong" || id === "guichon" ? GUIDE_INTRO[id] : null;
-  const firstStep = guide && hub.nextSteps.find((step) => step.icon === guide.step);
-  const metrics = (
-    <ul className={s.tiles} aria-label={`${lane.label} 주요 지표`}>
-      {hub.tiles.map((t) => {
-        const metric = guide && GUIDE_METRICS[t.kind];
-        return (
-          <li key={t.kind} className={s.tile}>
-            <span className={s.tileLabel}>
-              {metric && <metric.icon size={16} aria-hidden="true" />}
-              {metric?.label ?? t.label}
-            </span>
-            <span className={s.tileValue}>
-              {t.value}
-              {guide && t.kind === "trend" && <span className={s.changeBasis}>전년 대비</span>}
-            </span>
-            <span className={s.tileSource}>{t.source}</span>
-          </li>
-        );
-      })}
-    </ul>
-  );
+  const guide = GUIDE_INTRO[id];
+  const firstStepHref = guide.step === "programs"
+    ? hub.programsHref
+    : hub.nextSteps.find((step) => step.icon === guide.step)?.href;
+  const metrics: Record<LaneTile["kind"], MetricDisplay> = {
+    programs: { icon: HandCoins, label: "관련 지원사업" },
+    difficulty: { icon: Gauge, label: "작물 기준 진입 난이도" },
+    trend: guide.trend,
+    investment: { icon: Coins },
+    extra: { icon: id === "forest" ? Trees : Percent },
+  };
   // 대표 작물 비용 출처가 모두 같으면 카드마다 반복하지 않고 목록 아래 한 줄로 (10/3 회장 배치 정리)
   const costSharedSource =
     hub.costCards.length > 0 && hub.costCards.every((c) => c.source === hub.costCards[0].source)
@@ -283,13 +305,13 @@ export default async function LaneHubPage({ params }: { params: Promise<{ lane: 
 
   return (
     <DetailPage
-      className={guide ? `${s.page} ${s.guide}` : s.page}
+      className={s.page}
       trail={[
         { name: "정착 유형", href: "/start" },
         { name: lane.label, href: `/start/${id}` },
       ]}
     >
-      {/* ── 상단 스트립 — 홈과 같은 유형별 풍경 + 제목 + 소개글 + 타일 ── */}
+      {/* 홈과 같은 풍경과 유형 그림을 쓰고 지표는 사진 아래에 배치한다. */}
       <header className={s.strip}>
         <span className={s.stripArt} aria-hidden="true">
           <Image
@@ -304,33 +326,46 @@ export default async function LaneHubPage({ params }: { params: Promise<{ lane: 
           />
         </span>
         <div className={s.stripBody}>
-          <div className={s.stripText}>
-            <p className={s.eyebrow}>
-              {guide ? <><guide.icon size={18} aria-hidden="true" />{lane.desc}</> : "시작 유형"}
-            </p>
-            <h1 className={s.title}>{lane.label}으로 시작하기</h1>
-            <p className={s.intro}>
-              <AutoGlossary text={guide?.text ?? lane.intro} />
-            </p>
-            {guide && firstStep && (
-              <Link className={s.firstStep} href={firstStep.href} data-track={`start_hub_next:${id}`}>
-                {guide.action} <ArrowRight size={17} aria-hidden="true" />
-              </Link>
-            )}
-            {!guide && metrics}
-          </div>
-          {/* 사람 일러스트(charImage)는 두지 않는다 — 모바일은 원래 숨김, 768+ 는 회장 10/2 지시로 제외.
-              CSS 로만 숨기면 next/image 가 이미지를 그대로 내려받으므로 요소 자체를 렌더하지 않는다. */}
+          <p className={s.eyebrow}>
+            <SettlementMiniature lane={id} className={s.laneArt} />
+            {lane.desc}
+          </p>
+          <h1 className={s.title}>{lane.label}으로 시작하기</h1>
+          <p className={s.intro}>
+            <AutoGlossary text={guide.text} />
+          </p>
+          {firstStepHref && (
+            <Link className={s.firstStep} href={firstStepHref} data-track={`start_hub_next:${id}`}>
+              {guide.action} <ArrowRight size={17} aria-hidden="true" />
+            </Link>
+          )}
         </div>
       </header>
 
-      {guide && metrics}
+      <ul className={s.tiles} aria-label={`${lane.label} 주요 지표`}>
+        {hub.tiles.map((tile) => {
+          const { icon: MetricIcon, label, yearlyChange } = metrics[tile.kind];
+          return (
+            <li key={tile.kind} className={s.tile}>
+              <span className={s.tileLabel}>
+                <MetricIcon size={16} aria-hidden="true" />
+                {label ?? tile.label}
+              </span>
+              <span className={s.tileValue}>
+                {tile.value}
+                {yearlyChange && <span className={s.changeBasis}>전년 대비</span>}
+              </span>
+              <span className={s.tileSource}>{tile.source}</span>
+            </li>
+          );
+        })}
+      </ul>
       <AnchorTabNav sections={SECTIONS} />
 
       {/* ── 현황 — 대표 작물 비용 + 왜 이 길을 택할까 ── */}
       <ScrollReveal trackId={`start_hub_status`} variant="fade" stagger>
         <section id="hub-status" className={s.section} aria-labelledby="hub-status-title">
-          <SectionHeader id="hub-status-title" icon={BarChart3} title={`${lane.label} 현황`} />
+          <SectionHeader id="hub-status-title" icon={ChartNoAxesCombined} title={`${lane.label} 현황`} />
           <div className={s.sectionBody}>
             {hub.costCards.length > 0 && (
               <>
@@ -443,7 +478,7 @@ export default async function LaneHubPage({ params }: { params: Promise<{ lane: 
       {/* ── 지원사업·교육·체험 ── */}
       <ScrollReveal trackId={`start_hub_programs`} variant="fade">
         <section id="hub-programs" className={s.section} aria-labelledby="hub-programs-title">
-          <SectionHeader id="hub-programs-title" icon={HandCoins} title="지금 신청할 수 있어요" />
+          <SectionHeader id="hub-programs-title" icon={NotebookTabs} title="지금 신청할 수 있어요" />
           <div className={s.sectionBody}>
             <p className={s.subtitleText}>
               {lane.label}에 맞는 지원사업·교육·체험 중 마감되지 않은 것만 모았어요
@@ -458,7 +493,7 @@ export default async function LaneHubPage({ params }: { params: Promise<{ lane: 
         <section id="hub-crops" className={s.section} aria-labelledby="hub-crops-title">
           <SectionHeader
             id="hub-crops-title"
-            icon={Sprout}
+            icon={Wheat}
             title="이 길에서 많이 짓는 작물"
             more={
               <Link href={hub.cropsHref} className={s.more} data-track={`start_hub_more:${id}:crops`}>
@@ -484,7 +519,7 @@ export default async function LaneHubPage({ params }: { params: Promise<{ lane: 
           <section id="hub-interviews" className={s.section} aria-labelledby="hub-interviews-title">
             <SectionHeader
               id="hub-interviews-title"
-              icon={MessageSquareQuote}
+              icon={MessagesSquare}
               title="먼저 간 사람들"
               more={
                 <Link href={hub.interviewsHref} className={s.more} data-track={`start_hub_more:${id}:interviews`}>
@@ -517,7 +552,7 @@ export default async function LaneHubPage({ params }: { params: Promise<{ lane: 
       {/* ── 함께 보면 좋아요 — 순서 없는 추천 링크 묶음 ── */}
       <ScrollReveal trackId={`start_hub_next`} variant="fade" stagger>
         <section id="hub-related" className={s.section} aria-labelledby="hub-related-title">
-          <SectionHeader id="hub-related-title" icon={Lightbulb} title="함께 보면 좋아요" />
+          <SectionHeader id="hub-related-title" icon={Signpost} title="함께 보면 좋아요" />
           <div className={s.sectionBody}>
             <p className={s.subtitleText}>{lane.label}을 고민할 때 같이 찾아보는 곳이에요</p>
             <ul className={s.nextGrid}>
