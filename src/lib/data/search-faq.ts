@@ -9,6 +9,8 @@
  * - description: 카피라이팅 원칙 준수 (~세요/~예요 톤)
  */
 
+import { ASSESSMENT_INFO } from "@/lib/diagnosis/assessment-info";
+
 export interface SearchFaq {
   /** 사용자가 입력할 수 있는 질문 패턴들 */
   patterns: string[];
@@ -230,7 +232,7 @@ export const SEARCH_FAQS: SearchFaq[] = [
     href: "/match?mode=assess",
     title: "농촌 정착 적합도 진단",
     description:
-      "10문항으로 나에게 맞는 작물과 지역을 찾아 보세요.",
+      `${ASSESSMENT_INFO} · 정착 준비도를 확인하고 맞춤 지역 찾기로 이어가세요.`,
     keywords: ["작물", "추천", "적합", "진단", "맞는"],
   },
   {
@@ -522,7 +524,7 @@ export const SEARCH_FAQS: SearchFaq[] = [
     href: "/match?mode=assess",
     title: "농촌 정착 적합도 진단",
     description:
-      "10문항으로 나의 정착 준비도를 확인해 보세요.",
+      `${ASSESSMENT_INFO} · 나의 정착 준비도를 확인해 보세요.`,
     keywords: ["진단", "테스트", "유형", "적합도", "성향"],
   },
   {

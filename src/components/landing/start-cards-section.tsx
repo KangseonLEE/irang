@@ -8,6 +8,7 @@
  * - 계측: data-track="start_card:{id}" → LandingClickTracker. 섹션 노출은 ScrollReveal trackId="start_cards".
  */
 
+import { ASSESSMENT_INFO } from "@/lib/diagnosis/assessment-info";
 import { DIMENSION_SCORES } from "@/lib/data/dimension-scores";
 import { PROGRAMS_DUE_HREF } from "./hero-search-hub";
 import { StartCards, type StartCard } from "./start-cards";
@@ -31,11 +32,11 @@ export function StartCardsSection({ openProgramCount, dueSoonProgramCount }: Pro
   const cards: StartCard[] = [
     {
       id: "assess",
-      // 10/3 회장: 진단 직행 복원 — 모드 선택 화면을 거치지 않고 14문항 진단으로
+      // 10/3 회장: 진단 직행 복원 — 모드 선택 화면을 거치지 않고 적합도 진단으로
       href: "/match?mode=assess",
-      tag: "유형 진단",
-      title: "내 귀농 유형은?",
-      desc: "5분 진단으로 귀농·귀촌·청년농 중 내 방향을 찾아요",
+      tag: "적합도 진단",
+      title: "나의 정착 준비도는?",
+      desc: `${ASSESSMENT_INFO} · 준비 상태와 맞춤 지원을 확인해요`,
       image: "/landing/personas/farm-youth.webp",
       alt: "온실 앞에서 모종 트레이를 든 청년 농부",
     },

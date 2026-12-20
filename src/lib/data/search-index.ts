@@ -10,6 +10,7 @@ import { officialIncomeFigure } from "@/lib/crops/income";
  *   첫 검색 호출 시에만 데이터 참조 → 모듈 그래프는 유지하되 실행 비용 절감
  */
 
+import { ASSESSMENT_INFO } from "@/lib/diagnosis/assessment-info";
 import { getChosung, isChosungQuery, matchChosung } from "../chosung";
 import { STATIONS } from "./stations";
 import { SIGUNGUS, getSigunguById } from "./sigungus";
@@ -498,7 +499,7 @@ function getSearchIndex(): SearchItem[] {
       type: "guide",
       id: "assess",
       title: "농촌 정착 적합도 진단",
-      subtitle: "10문항으로 확인하는 나의 정착 준비도",
+      subtitle: `${ASSESSMENT_INFO} · 나의 정착 준비도 확인`,
       // `/assess` 는 이리로 넘기기만 하는 페이지라 한 홉을 줄인다 (10/6 QA Q2-X5)
       href: "/match?mode=assess",
       keywords: ["적합도", "진단", "테스트", "준비도", "체크", "평가", "점수"],
