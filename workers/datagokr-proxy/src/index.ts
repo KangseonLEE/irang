@@ -92,14 +92,18 @@ function secretMatches(given: string | null, expected: string): boolean {
  * 상태 코드만 보고 이 오류 본문을 KV 에 7일 저장했다 → 서울·경기·오산 등 의료기관 카드가 원천 회복 뒤에도 사라져 있었다.
  * 저장·재사용·성공 응답 모두 이 판정을 거친다.
  */
-function parseSuccess(body: string): HiraResponse | null {
+function parseBody(body: string): HiraResponse | null {
   try {
-    const json = JSON.parse(body) as HiraResponse;
-    const rc = json?.response?.header?.resultCode;
-    return rc != null && String(rc).padStart(2, "0") === "00" ? json : null;
+    return JSON.parse(body) as HiraResponse;
   } catch {
     return null;
   }
+}
+
+function parseSuccess(body: string): HiraResponse | null {
+  const json = parseBody(body);
+  const rc = json?.response?.header?.resultCode;
+  return rc != null && String(rc).padStart(2, "0") === "00" ? json : null;
 }
 
 function isUpstreamSuccess(body: string, path: string, params: URLSearchParams): boolean {
@@ -174,7 +178,7 @@ async function fetchAndStore(
   path: string,
   params: URLSearchParams,
   opts: { skipIfSame?: boolean } = {},
-): Promise<{ status: number; body: string; ok: boolean }> {
+) {
   const res = await fetchUpstream(env, path, params);
   const body = await res.text();
   const ok = res.ok && isUpstreamSuccess(body, path, params);
@@ -184,7 +188,9 @@ async function fetchAndStore(
     if (!same) await storeBestEffort(env, key, body, KEEP_TTL[path] ?? PATH_TTL[path], { storedAt: Date.now() });
   }
   // HTTP 200 이어도 resultCode 가 정상이 아니면 실패로 돌려준다(502) — 앱 fetch 데이터 캐시(24시간)가 오류 본문을 담지 않게
-  return { status: ok ? res.status : res.ok ? 502 : res.status, body, ok };
+  const retryable = res.status >= 500 ||
+    (res.ok && !ok && String(parseBody(body)?.response?.header?.resultCode) === "99");
+  return { status: ok ? res.status : res.ok ? 502 : res.status, body, ok, retryable };
 }
 
 function countParams(unit: { sidoCd: string; sgguCd?: string }, rows = 1) {
@@ -280,24 +286,37 @@ async function handleProxy(request: Request, env: Env, upstreamPath: string, ctx
   });
 }
 
-/** 예열 1회분: offset부터 WARM_BATCH건, 8개 동시. 다음 offset을 돌려준다(끝이면 0). */
+/** 예열 1회분. 일부 지역만 실패하면 오래된 건수부터 한 묶음만 다시 확인한다. */
 async function warmBatch(env: Env, offset: number): Promise<{ done: number; failed: number; next: number; total: number }> {
   const list = WARM_LIST as { sidoCd: string; sgguCd?: string }[];
   const slice = list.slice(offset, offset + WARM_BATCH);
+  const retry: URLSearchParams[] = [];
   let done = 0;
-  let failed = 0;
   for (let i = 0; i < slice.length; i += WARM_CONCURRENCY) {
-    const chunk = slice.slice(i, i + WARM_CONCURRENCY);
+    const chunk = slice.slice(i, i + WARM_CONCURRENCY).map((unit) => countParams(unit));
     const results = await Promise.allSettled(
-      chunk.map((e) => fetchAndStore(env, HIRA_PATH, countParams(e))),
+      chunk.map((params) => fetchAndStore(env, HIRA_PATH, params)),
     );
-    for (const r of results) {
+    for (const [index, r] of results.entries()) {
       if (r.status === "fulfilled" && r.value.ok) done += 1;
-      else failed += 1;
+      else if (r.status === "rejected" || r.value.retryable) retry.push(chunk[index]);
     }
   }
+  // 40+4회 이내. 전면 장애·인증 실패·호출 제한 때는 재시도하지 않는다.
+  if (done > 0 && retry.length > 0) {
+    if (retry.length > WARM_CONCURRENCY) {
+      const keys = retry.map((params) => cacheKeyFor(HIRA_PATH, params));
+      const entries = await env.DATAGOKR_CACHE.getWithMetadata?.(keys, "text").catch(() => null);
+      const times = new Map(retry.map((params, i) => [params, storedAt(entries?.get(keys[i])?.metadata) ?? 0]));
+      retry.sort((a, b) => times.get(a)! - times.get(b)!);
+    }
+    const retried = await Promise.allSettled(
+      retry.slice(0, WARM_CONCURRENCY).map((params) => fetchAndStore(env, HIRA_PATH, params)),
+    );
+    done += retried.filter((r) => r.status === "fulfilled" && r.value.ok).length;
+  }
   const next = offset + WARM_BATCH >= list.length ? 0 : offset + WARM_BATCH;
-  return { done, failed, next, total: list.length };
+  return { done, failed: slice.length - done, next, total: list.length };
 }
 
 const worker = {

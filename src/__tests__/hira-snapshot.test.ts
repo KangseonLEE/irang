@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchGuMedicalFacilities, fetchMedicalFacilities, fetchSigunguMedicalFacilities } from "@/lib/api/hira";
+import { changedHiraSnapshotTag, fetchGuMedicalFacilities, fetchMedicalFacilities, fetchSigunguMedicalFacilities } from "@/lib/api/hira";
 import { PROVINCES } from "@/lib/data/regions";
 import { SIGUNGUS } from "@/lib/data/sigungus";
 import worker from "../../workers/datagokr-proxy/src/index";
@@ -101,6 +101,35 @@ describe("심평원 지역별 카드 공통 집계", () => {
     const res = await worker.fetch(new Request("https://proxy.test/proxy/hira-counts?sidoCd=410000", { headers }), env);
     expect(res.status).toBe(503);
     expect(res.headers.get("cache-control")).toBe("no-store");
+  });
+
+  it.each([
+    ["370012", 58, 58, "hira-counts:370000"],
+    [undefined, 3406, 58, "hira-counts:370000"],
+    [undefined, 3406, 59, null],
+    ["370012", 58, 57, null],
+    ["370012", 58, null, null],
+    ["370012", 59, 58, null],
+  ] as const)("영덕군 59곳·경북 3407곳 캐시 대조 (코드 %s, 목록 %i, 최신 영덕 %s)", async (sgguCd, listTotal, latest, tag) => {
+    connect();
+    const snapshot = (yeongdeok: number | null) => {
+      // 12/20 심평원 경북 단일 응답을 시·군·구별로 집계. 포항은 남구·북구 두 코드다.
+      const counts: Record<string, number> = {
+        370002: 46, 370007: 36, 370010: 62, 370013: 21, 370017: 73, 370018: 8,
+        370019: 65, 370021: 82, 370022: 70, 370023: 40, 370024: 121, 370100: 305,
+        370200: 471, 370300: 157, 370400: 225, 370500: 142, 370600: 151, 370701: 272,
+        370702: 395, 370800: 110, 370900: 145, 371000: 351,
+      };
+      if (yeongdeok !== null) counts["370012"] = yeongdeok;
+      return Response.json({ sidoCd: "370000", counts });
+    };
+    const fetcher = vi.fn().mockResolvedValueOnce(snapshot(59)).mockResolvedValueOnce(snapshot(latest));
+    vi.stubGlobal("fetch", fetcher);
+    expect(await changedHiraSnapshotTag([{ sidoCd: "370000", sgguCd }], listTotal)).toBe(tag);
+    expect(fetcher).toHaveBeenCalledTimes(listTotal === 59 ? 1 : 2);
+    expect(fetcher.mock.calls[0][1].next.tags).toEqual(["hira-counts:370000"]);
+    if (listTotal !== 59) expect(fetcher.mock.calls[1][1].cache).toBe("no-store");
+    for (const [url] of fetcher.mock.calls) expect(new URL(url).pathname).toBe("/proxy/hira-counts");
   });
 
   it("인증, 코드 목록, 원천 대조 경로를 우회할 수 없다", async () => {

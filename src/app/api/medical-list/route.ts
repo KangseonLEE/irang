@@ -12,9 +12,11 @@
  * 반환: { items: MedicalItem[], totalCount: number }
  */
 
-import { NextRequest, NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
+import { after, NextRequest, NextResponse } from "next/server";
+import { isDataGoKrProxied } from "@/lib/api/_datagokr";
 import {
-  provinceGuCodes, HIRA_LIST_PAGE_SIZE as PAGE_SIZE, fetchGuResidualItems, fetchHiraPage, hiraDeadline, hiraListUnits,
+  changedHiraSnapshotTag, provinceGuCodes, HIRA_LIST_PAGE_SIZE as PAGE_SIZE, fetchGuResidualItems, fetchHiraPage, hiraDeadline, hiraListUnits,
   type HiraListItem, type HiraUnit,
 } from "@/lib/api/hira";
 import { GUS } from "@/lib/data/gus";
@@ -194,6 +196,18 @@ export async function GET(request: NextRequest) {
       }))
       .sort((a, b) => getTypePriority(a.type) - getTypePriority(b.type));
 
+    // 첫 목록으로 KV가 갱신돼도 기존 카드가 하루 동안 남을 수 있다. 목록 응답 뒤 해당 묶음만 만료한다.
+    // 화성 잔여 기관(extra)은 별도 코드이므로 여기서는 조회 단위의 합계끼리만 대조한다.
+    if (pageNum === 1 && isDataGoKrProxied()) {
+      after(async () => {
+        try {
+          const tag = await changedHiraSnapshotTag(units, baseTotal);
+          if (tag) revalidateTag(tag, { expire: 0 });
+        } catch {
+          console.warn("의료기관 집계 대조 실패 — 기존 카드 유지");
+        }
+      });
+    }
     return NextResponse.json(
       { items, totalCount },
       {
