@@ -110,7 +110,7 @@
 
 .badgeRow {
   display: grid;
-  grid-template-columns: 56px 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 12px;
   padding: 8px 12px;
@@ -120,7 +120,7 @@
 
 @media (min-width: 640px) {
   .badgeRow {
-    grid-template-columns: 72px 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
   }
 }
 
@@ -128,8 +128,10 @@
   font-size: var(--fs-body-sm);
   font-weight: 600;
   color: var(--muted-foreground);
-  white-space: nowrap;
+  word-break: keep-all;
 }
+
+.fitUnknown { background: var(--muted); color: var(--foreground); }
 
 .badge {
   display: inline-flex;

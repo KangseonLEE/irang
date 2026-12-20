@@ -10,13 +10,13 @@ import { RegionCardsSelector } from "./region-cards-selector";
 import { CompareTabs } from "./compare-tabs";
 import { TAB_IDS, type TabId } from "./compare-tab-ids";
 import { RoadmapBanner } from "@/components/roadmap/roadmap-banner";
-import { DesktopHint } from "@/components/ui/desktop-hint";
 import { CompareDataSkeleton } from "./compare-data-skeleton";
 import { CompareLoadingOverlay } from "./compare-loading-overlay";
 import { ClimateView } from "./climate-view";
 import { InfraView } from "./infra-view";
 import { SuitabilityView } from "./suitability-view";
 import { parseRegions } from "./region-item";
+import { listRegionHref } from "../[id]/list-region-href";
 import s from "./page.module.css";
 
 export const metadata: Metadata = {
@@ -62,8 +62,9 @@ export default async function RegionsPage({ searchParams }: PageProps) {
 
   // 탭 전환 시 보존할 query string (regions + crop)
   const baseParams = new URLSearchParams();
-  if (params.regions) baseParams.set("regions", params.regions);
-  else if (selectedRegionIds.length > 0) {
+  if (!params.regions && params.stations) {
+    baseParams.set("stations", regions.map((r) => r.station.stnId).join(","));
+  } else if (selectedRegionIds.length > 0) {
     baseParams.set("regions", selectedRegionIds.join(","));
   }
   if (params.crop) baseParams.set("crop", params.crop);
@@ -77,7 +78,6 @@ export default async function RegionsPage({ searchParams }: PageProps) {
           { name: "지역 비교", href: "/regions/compare" },
         ]}
       />
-      <DesktopHint message="지역 비교는 넓은 화면에서 더 잘 보여요" />
 
       <Suspense>
         <RoadmapBanner />
@@ -91,7 +91,7 @@ export default async function RegionsPage({ searchParams }: PageProps) {
         icon={<Icon icon={MapPin} size="md" />}
         label="Region Compare"
         title="지역 비교"
-        description="기상 관측 자료와 생활 인프라를 비교해요. 시·군·구 단위로 최대 3곳까지 골라보세요."
+        description="같은 도 안에서도 최대 3곳까지 골라 기후와 생활 인프라, 작물 적합성을 비교해 보세요."
       />
 
       <Suspense
@@ -108,24 +108,48 @@ export default async function RegionsPage({ searchParams }: PageProps) {
 
       {hasSelection && (
         <>
-          <CompareTabs activeTab={tab} baseQuery={baseQuery} regionCount={regions.length} />
-          {/* 모바일 탭 클릭 시 스크롤 목적지 (compare-tabs.tsx) — 작물 적합성은 여기 바로 아래가 작물 검색창 */}
-          <div id="compare-content" />
-          <div className={s.contentWrap}>
-            <CompareLoadingOverlay />
-          <Suspense key={tab} fallback={<CompareDataSkeleton />}>
-            {tab === "climate" && (
-              <ClimateView regions={regions} />
-            )}
-            {tab === "infra" && <InfraView regions={regions} />}
-            {tab === "suitability" && (
-              <SuitabilityView
-                regions={regions}
-                selectedCropId={selectedCropId}
-              />
-            )}
-          </Suspense>
+          <div className={s.compareNav} data-compare-actions="" id="compare-navigation">
+            <ol className={s.selectedLabels} aria-label="비교 중인 지역">
+              {regions.map((region, i) => (
+                <li key={region.id}><span aria-hidden="true">{i + 1}</span>{region.label}</li>
+              ))}
+            </ol>
+            <CompareTabs activeTab={tab} baseQuery={baseQuery} regionCount={regions.length} />
           </div>
+          {/* 모바일 탭 클릭 시 스크롤 목적지 (compare-tabs.tsx) — 작물 적합성은 여기 바로 아래가 작물 검색창 */}
+          <div id="compare-content" className={s.contentWrap}>
+            <CompareLoadingOverlay />
+            <Suspense key={tab} fallback={<CompareDataSkeleton />}>
+              {tab === "climate" && (
+                <ClimateView regions={regions} />
+              )}
+              {tab === "infra" && <InfraView regions={regions} />}
+              {tab === "suitability" && (
+                <SuitabilityView
+                  regions={regions}
+                  selectedCropId={selectedCropId}
+                />
+              )}
+            </Suspense>
+          </div>
+          <section aria-labelledby="next-regions" data-compare-actions="" className={s.nextSteps}>
+            <h2 id="next-regions">지역별로 더 알아보기</h2>
+            {regions.map((region) => {
+              const href = `/regions/${region.id.replace(":", "/")}`;
+              const programList = listRegionHref("/programs", region.province.name);
+              const programsHref = region.sigungu
+                ? `${href}#sigungu-programs`
+                : programList === "/programs" ? `${href}#region-programs` : programList;
+              return (
+                <div className={s.nextRow} key={region.id}>
+                  <strong>{region.label}</strong>
+                  <Link href={href} aria-label={`${region.label} 지역 상세`}>지역 상세</Link>
+                  <Link href={programsHref} aria-label={`${region.label} 지원사업`}>지원사업</Link>
+                </div>
+              );
+            })}
+            <Link className={s.simulatorLink} href="/costs#simulator">정착 비용 계산하기 →</Link>
+          </section>
         </>
       )}
     </div>

@@ -1,6 +1,7 @@
+import { Suspense } from "react";
 import { Users, Home, HeartPulse, GraduationCap, Wallet, TrendingDown } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { Icon } from "@/components/ui/icon";
+import { CompareHighlights, MetricStatCard, type MetricRow } from "./metric-stat-card";
 import {
   fetchPopulationData,
   fetchSigunguPopulationData,
@@ -13,7 +14,8 @@ import {
   fetchSchoolCounts,
   fetchSigunguSchoolCounts,
 } from "@/lib/api/education";
-import { PROGRAMS } from "@/lib/data/programs";
+import { loadPrograms } from "@/lib/data/programs";
+import { countOpenPrograms } from "./open-programs";
 import { LazyPopulationBars } from "./charts-lazy";
 import { DataSource } from "@/components/ui/data-source";
 import { ReferenceNotice } from "@/components/ui/reference-notice";
@@ -32,7 +34,6 @@ interface RegionInfraData {
   population: number | null;
   householdCount: number | null;
   agingRate: number | null;
-  medicalCount: number | null;
   schoolCount: number | null;
 }
 
@@ -43,20 +44,16 @@ interface RegionInfraData {
  * sgis + hira + education 호출이라 가장 무거움 — tab=infra 일 때만.
  */
 export async function InfraView({ regions }: Props) {
-  const infraData = await fetchInfraForRegions(regions);
-  const infraByRegion = new Map(infraData.map((i) => [i.region.id, i]));
+  // 심평원은 응답 지연 시 재시도한다. 인구·학교·지원사업은 그동안 먼저 보여준다.
+  const medical = fetchMedicalMetric(regions);
+  const [infraData, listings] = await Promise.all([
+    fetchInfraForRegions(regions),
+    loadPrograms().catch(() => null),
+  ]);
 
-  if (infraData.length === 0) {
-    return (
-      <div className={shared.viewEmptyState}>
-        <p className={shared.viewEmptyText}>
-          의료기관 데이터 연결을 정비하고 있어요. 지금은 인프라 비교를 보여드리지 못해요.
-        </p>
-      </div>
-    );
-  }
-
-  const metrics = buildInfraMetricRows(regions, infraByRegion);
+  const selectionKey = regions.map((r) => r.id).join(",");
+  const comparable = regions.every((r) => !!r.sigungu === !!regions[0].sigungu);
+  const metrics = buildInfraMetricRows(infraData, listings?.programs ?? null);
   // 원천만 새 구로 바뀌어 셀 수 없는 지역(countsUnavailable) — 의료기관·학교는 '—' (10/7, 지금은 해당 없음)
   const reorgLabels = regions
     .filter((r) => r.sigungu && getRegionReorganization(r.sigungu.id)?.countsUnavailable)
@@ -64,37 +61,31 @@ export async function InfraView({ regions }: Props) {
 
   return (
     <>
-      {/* Hero Metric Cards */}
+      {comparable ? (
+        <CompareHighlights metrics={metrics.filter((m) => ["school", "aging", "population"].includes(m.id))} />
+      ) : (
+        <p className={shared.oneSummaryCard}>
+          시·도 전체와 시·군·구가 섞여 있어 순위 없이 수치만 보여드려요. 같은 행정 단위끼리 골라 비교해 보세요.
+        </p>
+      )}
       <div className={s.metricGrid}>
         {metrics.map((m) => (
-          <MetricStatCard key={m.id} metric={m} />
+          <MetricStatCard key={m.id} metric={m} comparable={comparable} />
         ))}
-      </div>
-
-      {/* 보조 차트 (선택 region이 2개 이상일 때) */}
-      {regions.length >= 2 && (
-        <section
-          className={shared.chartSection}
-          aria-labelledby="infra-chart-heading"
+        <Suspense
+          key={selectionKey}
+          fallback={<div className={s.metricCard} role="status">의료기관 수를 확인하고 있어요…</div>}
         >
-          <h2 id="infra-chart-heading" className={shared.chartSectionTitle}>
-            인구·의료·학교 한눈에
-          </h2>
-          <LazyPopulationBars
-            data={regions.map((region) => {
-              const infra = infraByRegion.get(region.id);
-              return {
-                provinceName: region.label,
-                population: infra?.population ?? null,
-                medicalCount: infra?.medicalCount ?? null,
-                schoolCount: infra?.schoolCount ?? null,
-              };
-            })}
-          />
-        </section>
+          <MedicalCard metric={medical} comparable={comparable} />
+        </Suspense>
+      </div>
+      {comparable && regions.length >= 2 && (
+        <Suspense key={selectionKey} fallback={null}>
+          <InfraChart data={infraData} metric={medical} />
+        </Suspense>
       )}
 
-      <ReferenceNotice text="시·군·구 선택 시 인구·의료·학교는 해당 시·군·구 단위 통계예요. 지원사업은 시·도 단위로 집계해요." />
+      <ReferenceNotice text={`인구·의료·학교는 선택한 행정 단위의 통계예요. 모집 중인 지원사업은 전국·시도 공통 사업을 포함하고, 시·군·구 선택 시 다른 시·군·구 전용 사업은 제외해요.${listings?.source === "fallback" ? " 현재 자체 수록한 공고만 집계했어요." : ""}`} />
       {reorgLabels.length > 0 && (
         <ReferenceNotice
           text={`${withJosa(reorgLabels.join("·"), "은")} 2026년 7월 1일 행정구역 개편으로 의료기관·학교 수를 확인할 수 없어 —로 표시해요.`}
@@ -105,112 +96,52 @@ export async function InfraView({ regions }: Props) {
   );
 }
 
-// ============================================================================
-// Metric Stat Card (climate-view와 동일 컴포넌트 — 공유 가능하나 view 격리)
-// ============================================================================
-
-interface MetricRow {
-  id: string;
-  title: string;
-  unit: string;
-  icon: LucideIcon;
-  emphasis: "highest" | "lowest";
-  emphasisLabelHighest: string;
-  emphasisLabelLowest: string;
-  rows: { regionId: string; regionLabel: string; value: number | null }[];
+async function fetchMedicalMetric(regions: RegionItem[]): Promise<MetricRow> {
+  const rows = await Promise.all(regions.map(async ({ id, label, province, sigungu }) => {
+    const { hiraSidoCd } = province;
+    const result = sigungu
+      ? sigungu.hiraSgguCd && !getRegionReorganization(sigungu.id)?.countsUnavailable
+        ? await fetchSigunguMedicalFacilities(hiraSidoCd, sigungu.hiraSgguCd).catch(() => null)
+        : null
+      : (await fetchMedicalFacilities([hiraSidoCd]).catch(() => []))[0];
+    return { regionId: id, regionLabel: label, value: result?.totalCount ?? null };
+  }));
+  return {
+    id: "medical", title: "의료기관 수", unit: "개소", icon: HeartPulse,
+    emphasis: "highest", emphasisLabelHighest: "의료기관이 가장 많아요", emphasisLabelLowest: "의료기관이 가장 적어요",
+    rows,
+  };
 }
 
-function MetricStatCard({ metric }: { metric: MetricRow }) {
-  const validValues = metric.rows
-    .filter((r): r is { regionId: string; regionLabel: string; value: number } =>
-      r.value !== null,
-    );
+async function MedicalCard({ metric, comparable }: { metric: Promise<MetricRow>; comparable: boolean }) {
+  const data = await metric;
+  return <MetricStatCard metric={data} comparable={comparable} />;
+}
 
-  if (validValues.length === 0) {
-    return (
-      <article className={s.metricCard}>
-        <header className={s.metricCardHeader}>
-          <span className={s.metricCardIcon}>
-            <Icon icon={metric.icon} size="sm" />
-          </span>
-          <h3 className={s.metricCardTitle}>{metric.title}</h3>
-          <span className={s.metricCardUnit}>{metric.unit}</span>
-        </header>
-        <p className={s.metricCardEmpty}>측정값을 불러오지 못했어요</p>
-      </article>
-    );
-  }
-
-  const maxVal = Math.max(...validValues.map((r) => r.value));
-  const minVal = Math.min(...validValues.map((r) => r.value));
-  const range = maxVal - minVal;
-  const barPercent = (v: number) =>
-    range === 0 ? 100 : 35 + ((v - minVal) / range) * 65;
-
-  const targetVal = metric.emphasis === "highest" ? maxVal : minVal;
-  const target = validValues.find((r) => r.value === targetVal);
-
+async function InfraChart({ data, metric }: { data: RegionInfraData[]; metric: Promise<MetricRow> }) {
+  const { rows } = await metric;
+  // 비교 대상이 빠진 차트가 전체 순위처럼 보이지 않게 한다.
+  const showPopulation = data.every((row) => row.population !== null);
+  const showSchools = data.every((row) => row.schoolCount !== null);
+  const showMedical = rows.every((row) => row.value !== null);
+  if (!showPopulation && !showSchools && !showMedical) return null;
   return (
-    <article className={s.metricCard}>
-      <header className={s.metricCardHeader}>
-        <span className={s.metricCardIcon}>
-          <Icon icon={metric.icon} size="sm" />
-        </span>
-        <h3 className={s.metricCardTitle}>{metric.title}</h3>
-        <span className={s.metricCardUnit}>{metric.unit}</span>
-      </header>
-      <ul className={s.metricRowList}>
-        {metric.rows.map((r) => {
-          const isTarget = r.value !== null && r.value === targetVal;
-          return (
-            <li key={r.regionId} className={s.metricRow}>
-              <span className={s.metricRowLabel}>{r.regionLabel}</span>
-              <div
-                className={`${s.metricRowBarTrack} ${isTarget ? s.metricRowBarTrackTarget : ""}`}
-              >
-                {r.value !== null && (
-                  <div
-                    className={`${s.metricRowBar} ${isTarget ? s.metricRowBarTarget : ""}`}
-                    style={{ width: `${barPercent(r.value)}%` }}
-                    aria-hidden="true"
-                  />
-                )}
-                <span
-                  className={`${s.metricRowValue} ${isTarget ? s.metricRowValueTarget : ""}`}
-                >
-                  {r.value === null ? "—" : r.value.toLocaleString()}
-                  {r.value !== null && (
-                    <span className={s.metricRowUnit}>{metric.unit}</span>
-                  )}
-                </span>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-      {target && validValues.length >= 2 && (
-        <footer className={s.metricCardFooter}>
-          <span className={s.metricCardFooterLabel}>
-            {metric.emphasis === "highest"
-              ? metric.emphasisLabelHighest
-              : metric.emphasisLabelLowest}
-          </span>
-          <span className={s.metricCardFooterRegion}>{target.regionLabel}</span>
-        </footer>
-      )}
-    </article>
+    <section className={shared.chartSection} aria-labelledby="infra-chart-heading">
+      <h2 id="infra-chart-heading" className={shared.chartSectionTitle}>생활 인프라 한눈에</h2>
+      <LazyPopulationBars data={data.map((item, i) => ({
+        provinceName: item.region.label,
+        population: showPopulation ? item.population : null,
+        medicalCount: showMedical ? rows[i].value : null,
+        schoolCount: showSchools ? item.schoolCount : null,
+      }))} />
+    </section>
   );
 }
 
 function buildInfraMetricRows(
-  regions: RegionItem[],
-  infraByRegion: Map<string, RegionInfraData>,
+  data: RegionInfraData[],
+  programs: Awaited<ReturnType<typeof loadPrograms>>["programs"] | null,
 ): MetricRow[] {
-  const labelOf = (r: RegionItem) =>
-    r.sigungu
-      ? `${r.province.shortName} ${r.sigungu.shortName}`
-      : r.province.shortName;
-
   const make = (
     id: string,
     title: string,
@@ -228,14 +159,11 @@ function buildInfraMetricRows(
     emphasis,
     emphasisLabelHighest: high,
     emphasisLabelLowest: low,
-    rows: regions.map((r) => {
-      const infra = infraByRegion.get(r.id);
-      return {
-        regionId: r.id,
-        regionLabel: labelOf(r),
-        value: infra ? pick(infra) : null,
-      };
-    }),
+    rows: data.map((item) => ({
+      regionId: item.region.id,
+      regionLabel: item.region.label,
+      value: pick(item),
+    })),
   });
 
   return [
@@ -245,7 +173,7 @@ function buildInfraMetricRows(
       "명",
       Users,
       "highest",
-      "가장 큰 지역",
+      "인구가 가장 많아요",
       "가장 작은 지역",
       (i) => i.population,
     ),
@@ -266,18 +194,8 @@ function buildInfraMetricRows(
       TrendingDown,
       "lowest",
       "고령화 비율 높음",
-      "젊은 지역이에요",
+      "고령화율이 가장 낮아요",
       (i) => i.agingRate,
-    ),
-    make(
-      "medical",
-      "의료기관 수",
-      "개소",
-      HeartPulse,
-      "highest",
-      "의료 인프라가 가장 풍부해요",
-      "의료 인프라 적어요",
-      (i) => i.medicalCount,
     ),
     make(
       "school",
@@ -297,82 +215,38 @@ function buildInfraMetricRows(
       emphasis: "highest",
       emphasisLabelHighest: "지원사업이 가장 많아요",
       emphasisLabelLowest: "지원사업이 적어요",
-      rows: regions.map((r) => ({
+      rows: data.map(({ region: r }) => ({
         regionId: r.id,
-        regionLabel: labelOf(r),
-        value: PROGRAMS.filter(
-          (p) =>
-            p.linkStatus !== "broken" &&
-            p.status === "모집중" &&
-            (p.region === "전국" || p.region === r.province.name),
-        ).length,
+        regionLabel: r.label,
+        value: programs ? countOpenPrograms(programs, r) : null,
       })),
     },
   ];
 }
 
-// ============================================================================
-// Data fetching (unchanged — sgis + hira + education, 시군구 우선)
-// ============================================================================
-
-async function fetchInfraForRegions(
-  regions: RegionItem[],
-): Promise<RegionInfraData[]> {
-  const promises = regions.map(async (region) => {
-    // 코드는 상세 화면과 같은 시·도 표(PROVINCES SSOT). 10/7: 측정소 표(stations.ts)의 교육청·심평원 코드가
-    // 4개 시·도에서 어긋나 강원 춘천·경북 영주 학교 0개교, 대구 수성 의료기관 0개소로 나왔다
-    const { hiraSidoCd, eduCode, sgisCode } = region.province;
-    if (region.sigungu) {
-      // 개편으로 사라진 구는 옛 코드·이름으로 세면 0 — 조회도, 시·도 대체값도 쓰지 않는다
-      const reorg = getRegionReorganization(region.sigungu.id)?.countsUnavailable;
-      const [popResult, medResult, schResult] = await Promise.allSettled([
-        fetchSigunguPopulationData(region.sigungu.sgisCode),
-        reorg
+async function fetchInfraForRegions(regions: RegionItem[]): Promise<RegionInfraData[]> {
+  return Promise.all(regions.map(async (region) => {
+    const { eduCode, sgisCode } = region.province;
+    const local = region.sigungu;
+    // 선택한 시·군·구 자료가 누락돼도 시·도 전체 값으로 대체하지 않는다.
+    const [pop, school] = await Promise.all([
+      (local
+        ? fetchSigunguPopulationData(local.sgisCode)
+        : fetchPopulationData([sgisCode]).then((items) => items[0])
+      ).catch(() => null),
+      (local
+        ? getRegionReorganization(local.id)?.countsUnavailable
           ? Promise.resolve(null)
-          : fetchSigunguMedicalFacilities(hiraSidoCd, region.sigungu.hiraSgguCd),
-        reorg
-          ? Promise.resolve(null)
-          : fetchSigunguSchoolCounts(eduCode, region.sigungu.name),
-      ]);
-
-      // 시·군·구 값을 못 받으면 '—' 로 둔다. 시·도 값을 시·군·구 칸에 넣지 않는다 — 상세 화면은 '(시·도 기준)'을
-      // 밝히지만 비교 칸엔 밝힐 자리가 없어, 강원 전체 학교 수가 춘천 값처럼 보였다 (10/7)
-      const pop = popResult.status === "fulfilled" ? popResult.value : null;
-      const med = medResult.status === "fulfilled" ? medResult.value : null;
-      const sch = schResult.status === "fulfilled" ? schResult.value : null;
-
-      return {
-        region,
-        population: pop?.population ?? null,
-        householdCount: pop?.householdCount ?? null,
-        agingRate: pop?.agingRate ?? null,
-        medicalCount: med?.totalCount ?? null,
-        schoolCount: sch?.totalCount ?? null,
-      };
-    }
-
-    const [popResult, medResult, schResult] = await Promise.allSettled([
-      fetchPopulationData([sgisCode]),
-      fetchMedicalFacilities([hiraSidoCd]),
-      fetchSchoolCounts([eduCode]),
+          : fetchSigunguSchoolCounts(eduCode, local.name)
+        : fetchSchoolCounts([eduCode]).then((items) => items[0])
+      ).catch(() => null),
     ]);
-
-    const pop =
-      popResult.status === "fulfilled" ? popResult.value[0] ?? null : null;
-    const med =
-      medResult.status === "fulfilled" ? medResult.value[0] ?? null : null;
-    const sch =
-      schResult.status === "fulfilled" ? schResult.value[0] ?? null : null;
-
     return {
       region,
       population: pop?.population ?? null,
       householdCount: pop?.householdCount ?? null,
       agingRate: pop?.agingRate ?? null,
-      medicalCount: med?.totalCount ?? null,
-      schoolCount: sch?.totalCount ?? null,
+      schoolCount: school?.totalCount ?? null,
     };
-  });
-
-  return Promise.all(promises);
+  }));
 }

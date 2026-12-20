@@ -45,4 +45,15 @@ describe("지역별 기후 자료", () => {
     expect(html).toContain("2026.01.01 ~ 12.19 기준 관측 데이터");
     expect(html).not.toContain("2026년 2026");
   });
+
+  it("같은 도 세 곳은 관측소 하나만 조회하고 기후 순위나 중복 차트를 만들지 않는다", async () => {
+    const selected = parseRegions({ regions: "jeonnam:jangseong,jeonnam:damyang,jeonnam:suncheon" });
+    fetchClimate.mockResolvedValue([values[0]]);
+    const html = renderToStaticMarkup(await ClimateView({ regions: selected }));
+    expect(fetchClimate).toHaveBeenCalledWith(["259"]);
+    expect(html).toContain("같은 관측소");
+    expect(html).not.toContain("가장 따뜻해요");
+    expect(html).not.toContain("기후 종합 비교");
+    expect(html).not.toContain("주요 차이");
+  });
 });

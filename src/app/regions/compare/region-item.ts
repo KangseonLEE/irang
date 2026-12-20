@@ -9,6 +9,7 @@
  * Backward compat: 기존 `?stations=108,119,259` 형식도 처리 (시도 단위만).
  */
 
+import { MAX_COMPARE_REGIONS } from "@/lib/region-comparison";
 import { PROVINCES, type Province } from "@/lib/data/regions";
 import { SIGUNGUS, type Sigungu } from "@/lib/data/sigungus";
 import { STATIONS, type Station } from "@/lib/data/stations";
@@ -21,7 +22,7 @@ export interface RegionItem {
   sigungu: Sigungu | null;
   /** 기상 데이터용 — 시군구는 소속 시도 대표 station 사용 */
   station: Station;
-  /** 표시 라벨 — "전남 순천시" 또는 "전남 (목포 관측소)" */
+  /** 표시 라벨 — "전남 순천시" 또는 "전남" */
   label: string;
 }
 
@@ -29,23 +30,16 @@ export interface RegionItem {
 export function parseRegions(
   params: { regions?: string; stations?: string },
 ): RegionItem[] {
-  // 우선: regions 파라미터 (신규)
-  if (params.regions) {
-    const ids = params.regions.split(",").filter(Boolean).slice(0, 3);
-    return ids
-      .map((id) => buildRegionItem(id))
-      .filter((r): r is RegionItem => r !== null);
+  const items = new Map<string, RegionItem>();
+  const parse = params.regions ? buildRegionItem : buildRegionItemFromStation;
+  for (const value of (params.regions || params.stations || "").split(",")) {
+    if (!value) continue;
+    const item = parse(value);
+    // 행정구역 개편 전후의 링크도 같은 후보로 취급한다.
+    if (item && !items.has(item.id)) items.set(item.id, item);
+    if (items.size === MAX_COMPARE_REGIONS) break;
   }
-
-  // backward compat: stations 파라미터 (기존)
-  if (params.stations) {
-    const stnIds = params.stations.split(",").filter(Boolean).slice(0, 3);
-    return stnIds
-      .map((stnId) => buildRegionItemFromStation(stnId))
-      .filter((r): r is RegionItem => r !== null);
-  }
-
-  return [];
+  return [...items.values()];
 }
 
 /** "{provinceId}" 또는 "{provinceId}:{sigunguId}" → RegionItem */

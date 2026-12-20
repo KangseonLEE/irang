@@ -221,7 +221,7 @@
 .dimensionNote {
   margin: 0;
   font-size: var(--fs-caption, 13px);
-  color: color-mix(in srgb, var(--muted-foreground) 80%, transparent);
+  color: color-mix(in srgb, var(--muted-foreground) 75%, var(--foreground));
   background: color-mix(in srgb, var(--primary, #1b6b5a) 5%, transparent);
   padding: 8px 12px;
   border-radius: var(--radius-sm, 8px);
@@ -309,7 +309,7 @@
 }
 
 .rankBadgeGold {
-  color: #b8860b;
+  color: #926600;
 }
 
 .rankBadgeSilver {
@@ -343,7 +343,7 @@
   gap: 12px;
 }
 
-.rankLink:focus-visible {
+.detailLink:focus-visible {
   outline: 2px solid var(--primary, #1b6b5a);
   outline-offset: 2px;
 }
@@ -589,4 +589,73 @@
   .weightInlineSlot {
     display: block;
   }
+}
+
+.detailLink {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+.rankLink[data-picked="true"] { border-color: var(--primary); }
+.compareBar, .compareList, .compareList button, .compareGo, .pickBtn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-body-sm);
+}
+.compareBar {
+  position: sticky;
+  top: calc(var(--sticky-top, 3.5rem) + var(--sticky-extra, 0px) + 4px);
+  transition: top .35s cubic-bezier(.16,1,.3,1);
+  z-index: 20;
+  justify-content: space-between;
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: 0 3px 10px rgb(0 0 0 / 5%);
+  border-radius: 10px;
+  padding: 10px 12px;
+  color: var(--muted-foreground);
+  min-height: 62px;
+}
+.compareList { flex-wrap: wrap; color: var(--primary); }
+.compareList strong { white-space: nowrap; margin-right: 6px; font-variant-numeric: tabular-nums; }
+.compareList button, .compareGo, .pickBtn {
+  padding: 6px 10px;
+  min-height: 36px;
+  color: var(--primary);
+  font-weight: 600;
+  background: var(--primary-tint-soft);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pickBtn { align-self: flex-end; }
+.pickBtn:disabled { background: var(--muted); color: var(--muted-foreground); cursor: default; }
+.pickBtn[aria-pressed="true"], .compareList button:hover { border-color: var(--primary); }
+.compareGo, .pickBtn:enabled:hover { background: var(--primary); color: var(--primary-foreground, #fff); text-decoration: none; }
+.rankItem { scroll-margin-top: calc(var(--h-header, 3.5rem) + 150px); }
+@media (max-width: 767px) {
+  .compareBar { padding: 8px; gap: 4px; }
+  .compareBar, .compareList, .compareList button, .compareGo { font-size: var(--fs-caption); }
+  .compareList { gap: 4px; }
+  .compareList button { padding: 4px 6px; min-height: 32px; gap: 2px; }
+  .compareGo { padding: 8px; min-height: 40px; }
+}
+
+.dimCardActive .dimCardDesc, .rankLinkGold, .rankLinkSilver, .rankLinkBronze, .pickBtn:disabled {
+  --muted-foreground: color-mix(in srgb, var(--foreground) 72%, var(--card));
+}
+@media (max-width: 479px) {
+  .compareBar { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+  .compareList { display: contents; }
+  .compareList strong { grid-row: 1; grid-column: 1; }
+  .compareGo, .compareBar > span { grid-row: 1; grid-column: 2; }
+  .compareList button { white-space: normal; word-break: keep-all; justify-content: center; }
+  .compareBar:has(.compareGo) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .compareGo { grid-column: 2 / 4; justify-self: end; min-height: 34px; padding-block: 5px; }
+  .compareBar:not(:has(.compareGo)) .compareList button { grid-column: 1 / -1; justify-self: start; }
 }

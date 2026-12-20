@@ -44,27 +44,6 @@
   animation: irang-pulse 1.5s ease-in-out infinite;
 }
 
-/* ---- 기후 비교 데스크탑 2단 grid (2026-05-11 회장 요청) ---- */
-.climateCompareGrid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 20px;
-}
-
-@media (min-width: 1024px) {
-  .climateCompareGrid {
-    grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr);
-    gap: 24px;
-    align-items: start;
-  }
-}
-
-.climateInsightCol {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
 /* ---- Data Section Skeleton (Streaming SSR fallback) ---- */
 .dataSkeleton {
   display: flex;
@@ -333,4 +312,88 @@
   display: flex;
   flex-direction: column;
   gap: inherit;
+}
+
+.compareNav {
+  position: sticky;
+  top: calc(var(--sticky-top, 3.5rem) + var(--sticky-extra, 0px) + 4px);
+  transition: top .35s cubic-bezier(.16,1,.3,1);
+  z-index: 20;
+  background: var(--card, #fff);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 5%);
+}
+.compareNav [role="tablist"] { position: static; margin: 0; border: none; box-shadow: none; }
+.selectedLabels { display: none; }
+.nextSteps {
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  font-size: var(--fs-body-sm);
+}
+.nextSteps h2 { margin: 0 0 10px; font-size: var(--fs-h4); }
+.nextRow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border-top: 1px solid var(--border);
+}
+.nextRow strong { margin-right: auto; word-break: keep-all; }
+.nextSteps a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  font-weight: 600;
+  color: var(--primary);
+  white-space: nowrap;
+  scroll-margin-top: calc(var(--h-header) + var(--h-section-nav, 44px) + 124px);
+}
+.nextSteps .simulatorLink {
+  margin-top: 10px;
+  padding: 8px 16px;
+  border-radius: 6px;
+  background: var(--primary);
+  color: var(--primary-foreground, #fff);
+  justify-content: center;
+}
+@media (max-width: 767px) {
+  .selectedLabels {
+    display: flex;
+    list-style: none;
+    margin: 0;
+    padding: 8px 4px 0;
+    color: var(--primary);
+    font-size: var(--fs-caption);
+    font-weight: 700;
+    line-height: 1.35;
+  }
+  .selectedLabels li {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    word-break: keep-all;
+  }
+  .selectedLabels li + li { border-left: 1px solid var(--border); }
+  .selectedLabels span {
+    display: grid;
+    place-content: center;
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    font-size: 11px;
+    border-radius: 50%;
+    background: var(--primary-tint-soft);
+  }
+  .compareNav [role="tablist"] { padding: 6px; gap: 2px; }
+  .compareNav [role="tab"] { flex: 1; justify-content: center; padding: 9px 3px; gap: 4px; }
+  .nextSteps { padding: 14px; }
+  .nextRow { gap: 10px; }
+  .simulatorLink { width: 100%; }
+}
+@media (max-width: 374px) {
+  .compareNav [role="tab"] svg, .selectedLabels span { display: none; }
 }
