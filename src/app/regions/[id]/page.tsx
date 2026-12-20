@@ -232,6 +232,7 @@ export default async function RegionDetailPage({ params }: PageProps) {
         { name: "지역 탐색", href: "/regions" },
         { name: province.name, href: `/regions/${id}` },
       ]}
+      hasMobileHeader
     >
       {/* ── Place schema (시도 광역행정구역) ── */}
       <JsonLd<Place>

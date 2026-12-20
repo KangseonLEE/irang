@@ -8,7 +8,7 @@ import {
   RotateCcw,
   Lightbulb,
   BarChart3,
-  MessageSquareText,
+  ChevronDown,
   Check,
   TrendingUp,
   ChevronRight,
@@ -21,7 +21,6 @@ import {
   DEMOGRAPHIC_QUESTIONS,
   calculateResult,
   getDemographicHints,
-  getDimensionGuide,
   type Answers,
   type DemographicAnswers,
   type AssessmentResult,
@@ -30,14 +29,20 @@ import {
   TRACK_QUESTIONS,
   type Answers as MatchAnswers,
 } from "@/lib/data/match-questions";
-import { assessmentMatchHref } from "@/lib/diagnosis/match-prefill";
-import { classifyFarmType } from "@/lib/match-scoring";
+import { assessmentMatchPrefill } from "@/lib/diagnosis/match-prefill";
+import { classifyFarmType, getRecommendedPrograms } from "@/lib/match-scoring";
 import { analytics } from "@/lib/analytics";
 import { saveAssessmentResult, generateResultId } from "@/lib/assess-result";
 import { ResultSaveCta } from "@/components/result/result-save-cta";
 import { tagShareUrl } from "@/lib/share-tag";
-import { PersonaRecommendationSection } from "@/components/match/persona-recommendation-section";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { programStatusLabel } from "@/lib/program-status";
+import { assessmentPriorities } from "@/lib/diagnosis/assessment-priorities";
+import type { QuickPrefill } from "@/lib/diagnosis/quick-prefill";
+import { ContinueLink, type ContinueDiagnosis } from "./continue-link";
+import path from "./result-path.module.css";
 import { assessSharePath, encodeAssessScore } from "@/lib/diagnosis/assess-share-code";
+import { ResultHeading } from "./result-heading";
 import { ResultFollowUp } from "./result-follow-up";
 import { useDiagnosisFlow } from "./use-diagnosis-flow";
 import { useDiagnosisHistory } from "@/lib/diagnosis/use-diagnosis-history";
@@ -55,6 +60,8 @@ interface AssessmentReview {
 }
 
 interface AssessmentWizardProps {
+  onContinue?: ContinueDiagnosis;
+  initialQuick?: QuickPrefill;
   onBack?: () => void;
   /** 이전 결과 다시 보기 — 분석 이벤트·저장 없이 결과 화면만 (M7 완료 지표가 부풀지 않게) */
   review?: AssessmentReview;
@@ -62,15 +69,16 @@ interface AssessmentWizardProps {
   onRestart?: () => void;
 }
 
-export function AssessmentWizard({ onBack, review, onRestart }: AssessmentWizardProps) {
+export function AssessmentWizard({ onBack, review, onRestart, initialQuick, onContinue }: AssessmentWizardProps) {
   const isReview = review !== undefined;
   const totalDemoSteps = DEMOGRAPHIC_QUESTIONS.length;
   const totalSteps = QUESTIONS.length;
   const totalTrackSteps = TRACK_QUESTIONS.length;
 
+  const [quick, setQuick] = useState(initialQuick);
   const [phase, setPhase] = useState<Phase>(isReview ? "result" : "demographic");
   const [demoStep, setDemoStep] = useState(isReview ? totalDemoSteps - 1 : 0);
-  const [demoAnswers, setDemoAnswers] = useState<DemographicAnswers>(review?.demo ?? {});
+  const [demoAnswers, setDemoAnswers] = useState<DemographicAnswers>(review?.demo ?? (quick?.ageGroup ? { ageGroup: quick.ageGroup } : {}));
   const [step, setStep] = useState(isReview ? totalSteps - 1 : 0);
   const [answers, setAnswers] = useState<Answers>(review?.answers ?? {});
   const [trackStep, setTrackStep] = useState(isReview ? totalTrackSteps - 1 : 0);
@@ -266,6 +274,7 @@ export function AssessmentWizard({ onBack, review, onRestart }: AssessmentWizard
       return;
     }
     resetFlow();
+    setQuick(undefined);
     setResultId(null);
     transitionRef.current = false;
     savedKeyRef.current = null;
@@ -303,8 +312,13 @@ export function AssessmentWizard({ onBack, review, onRestart }: AssessmentWizard
     [phase, trackAnswers, demoAnswers.ageGroup],
   );
 
+  const programs = useMemo(
+    () => farmType ? getRecommendedPrograms(farmType, demoAnswers.ageGroup) : [],
+    [farmType, demoAnswers.ageGroup],
+  );
+
   // ── Supabase 적재 (Sprint H D2 Fix-1, 2026-05-19) + 이전 결과 목록 저장 (2026-10-06) ──
-  // 14문항 정밀 wizard가 25일째 0건 black hole이었던 root cause = 이 호출 누락.
+  // 15문항 적합도 진단가 25일째 0건 black hole이었던 root cause = 이 호출 누락.
   // match-wizard.tsx 패턴(source='full') 동일 적용. fire-and-forget — 실패해도 결과 화면 유지.
   // 라이브 silent fail 방지: catch에서 console.warn으로 표면화 (5/14 supabase silent fail 박제 가드)
   // 같은 답으로 결과를 다시 보면(뒤로 갔다 돌아옴) 한 번만 저장한다. 답을 바꾸거나 "다시 진단하기"로 새로 마치면
@@ -335,7 +349,7 @@ export function AssessmentWizard({ onBack, review, onRestart }: AssessmentWizard
       id,
       answers: {
         ...answers,
-        // 14문항 정밀 wizard 컨텍스트 — answers JSON에 보존
+        // 15문항 적합도 진단 컨텍스트 — answers JSON에 보존
         __assess_tier: result.tier.id,
         __assess_total_score: result.totalScore,
         __track_answers: trackAnswers,
@@ -343,7 +357,7 @@ export function AssessmentWizard({ onBack, review, onRestart }: AssessmentWizard
       farm_type_id: farmType.id,
       top_regions: [],
       top_crops: [],
-      recommended_programs: [],
+      recommended_programs: programs.map((program) => program.id),
       referrer:
         typeof document !== "undefined" && document.referrer
           ? document.referrer
@@ -359,7 +373,7 @@ export function AssessmentWizard({ onBack, review, onRestart }: AssessmentWizard
       .catch((err) => {
         console.warn("[assess] save exception:", err);
       });
-  }, [result, farmType, answers, trackAnswers, demoAnswers, isReview, addResult, complete]);
+  }, [result, farmType, programs, answers, trackAnswers, demoAnswers, isReview, addResult, complete]);
 
   /* ═══ 결과 화면 ═══ */
   if (phase === "result" && result) {
@@ -368,9 +382,13 @@ export function AssessmentWizard({ onBack, review, onRestart }: AssessmentWizard
     const shareCode = encodeAssessScore(tier.id, totalScore, dimensions, demoAnswers.ageGroup);
 
     // 인구통계 기반 맞춤 지원 힌트
-    const demoHints = getDemographicHints(demoAnswers);
+    const demoHints = farmType && ["cheongnyeon", "guinong", "smartfarm"].includes(farmType.id)
+      ? getDemographicHints(demoAnswers) : [];
 
-    const matchUrl = assessmentMatchHref(answers, trackAnswers, dimensions, demoAnswers.ageGroup);
+    const assessment = assessmentMatchPrefill(answers, trackAnswers, dimensions, demoAnswers.ageGroup);
+    const priorities = assessmentPriorities(dimensions);
+    const first = priorities[0];
+    const action = first?.guide.actions[0];
 
     return (
       <div className={s.resultPage} data-assess-result="assess">
@@ -382,60 +400,49 @@ export function AssessmentWizard({ onBack, review, onRestart }: AssessmentWizard
           </button>
         )}
 
-        {/* 히어로 */}
-        <div className={s.resultHero}>
-          <span className={s.resultEmoji}>{tier.emoji}</span>
-          <span className={s.resultTierLabel}>
-            {tier.id === "starter" && "씨앗 단계"}
-            {tier.id === "sprout" && "새싹 단계"}
-            {tier.id === "seedling" && "모종 단계"}
-            {tier.id === "ready" && "이랑 단계"}
-          </span>
-          <h1 className={s.resultTitle}>{tier.title}</h1>
-          <span className={s.resultScore}>
-            총점 {totalScore}점 / 40점
-          </span>
+        <section className={s.resultHero} aria-labelledby="assessment-result-title">
+          <div className={s.scoreHeader}>
+            <div>
+              <span className={s.resultTierLabel}>농촌 정착 적합도</span>
+              <ResultHeading id="assessment-result-title" className={s.resultTitle}>{tier.title}</ResultHeading>
+            </div>
+            <div className={s.resultScore} style={{ "--score": `${totalScore * 2.5}%` } as React.CSSProperties}>
+              <span><b>총점 {totalScore}점</b> / 40점</span>
+            </div>
+          </div>
           <p className={s.resultSummary}>{tier.summary}</p>
-        </div>
+          {first && action ? (
+            <div className={s.nextStep}>
+              <span>먼저 준비할 일 · {first.dimension.label} {first.dimension.score}/8점</span>
+              <Link href={action.link} className={s.actionLink}>
+                {action.title} <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            </div>
+          ) : (
+            <p className={s.nextStep}>다섯 영역 모두 절반을 넘었어요. 관심 지역의 생활 여건을 비교해 보세요.</p>
+          )}
+          <ContinueLink next={{ mode: "match", assessment, quick }} onContinue={onContinue} className={path.primary}>
+            <MapPin size={17} aria-hidden="true" /> 맞춤 지역 찾기 <ArrowRight size={16} aria-hidden="true" />
+          </ContinueLink>
+          <p className={s.nextNote}>정착 유형 진단 10문항 · 앞서 답한 항목은 확인하고 바꿀 수 있어요.</p>
+        </section>
 
         {!isReview && <ResultFollowUp mode="assess" resultId={resultId} />}
-
-        {/* 출력/공유 아이콘 — 공유는 이 결과 화면(/a/…) 주소. 예전엔 진단 첫 화면(/assess)을 복사했다 (4/18~, 10/6 QA Q4-W11) */}
-        <ResultSaveCta
-          printTitle={`이랑 - 농촌 정착 적합도 진단 결과 (${tier.title})`}
-          shareText={
-            shareCode
-              ? `나의 정착 준비 단계는 "${tier.title}" ${tier.emoji}\n${typeof window !== "undefined" ? tagShareUrl(`${window.location.origin}${assessSharePath(shareCode)}`, "copy_link", "assess_score") : ""}`
-              : undefined
-          }
-        />
-
-        {/* 상세 분석 */}
-        <div className={s.card}>
-          <div className={s.cardHeader}>
-            <h2 className={s.cardTitle}>
-              <MessageSquareText size={18} />
-              상세 분석
-            </h2>
-          </div>
-          <div className={s.cardContent}>
-            <p className={s.resultDescription}>{tier.description}</p>
-          </div>
-        </div>
 
         {/* 차원별 분석 */}
         <div className={s.card}>
           <div className={s.cardHeader}>
             <h2 className={s.cardTitle}>
               <BarChart3 size={18} />
-              차원별 분석
+              상세 분석 · 5개 영역
             </h2>
           </div>
           <div className={s.cardContent}>
+            <p className={s.scoreNote}>준비도 10문항을 영역별 8점 만점으로 계산해요. 기본 정보와 정착 유형은 점수에 포함되지 않아요.</p>
             <div className={s.dimensionList}>
               {dimensions.map((dim) => {
                 const meta = DIMENSIONS.find((d) => d.id === dim.id);
-                const isLow = dim.percent <= 37; // 3/8 이하
+                const isLow = dim.percent <= 50;
                 return (
                   <div key={dim.id} className={s.dimensionRow}>
                     <div className={s.dimensionMeta}>
@@ -446,7 +453,7 @@ export function AssessmentWizard({ onBack, review, onRestart }: AssessmentWizard
                         {dim.label}
                       </span>
                       <span className={s.dimensionPercent}>
-                        {dim.percent}%
+                        {dim.score}/8점 · {dim.percent}%
                       </span>
                     </div>
                     <div className={s.dimensionBarWrap}>
@@ -459,8 +466,57 @@ export function AssessmentWizard({ onBack, review, onRestart }: AssessmentWizard
                 );
               })}
             </div>
+            <p className={s.resultDescription}>{tier.description}</p>
           </div>
         </div>
+
+        {priorities.length > 0 && (
+          <section className={s.reinforceSection}>
+            <h2 className={s.reinforceTitle}>
+              <TrendingUp size={18} aria-hidden="true" /> 보완할 영역 {priorities.length}개
+            </h2>
+            <div className={s.reinforceCards}>
+              {priorities.map(({ dimension: dim, guide }) => {
+                const meta = DIMENSIONS.find((d) => d.id === dim.id);
+                return (
+                  <details key={dim.id} className={s.reinforceCard}>
+                    <summary className={s.reinforceCardTop}>
+                      <span aria-hidden="true">{meta?.icon}</span>
+                      <strong className={s.reinforceCardLabel}>{dim.label}</strong>
+                      <span className={s.reinforceCardScore}>{dim.score}/8점</span>
+                      <ChevronDown size={16} aria-hidden="true" />
+                    </summary>
+                    <p className={s.reinforceCardMessage}>{guide.message}</p>
+                    <ul className={s.reinforceActionList}>
+                      {guide.actions.map((action, i) => (
+                        <li key={i} className={s.reinforceAction}>
+                          <span className={s.reinforceActionDot} />
+                          <div className={s.reinforceActionContent}>
+                            <Link
+                              href={action.link}
+                              className={s.reinforceActionLink}
+                              {...(action.isExternal
+                                ? { target: "_blank", rel: "noopener", referrerPolicy: "origin" as const }
+                                : {})}
+                            >
+                              {action.title}
+                              {action.isExternal ? (
+                                <ExternalLink size={11} />
+                              ) : (
+                                <ChevronRight size={13} />
+                              )}
+                            </Link>
+                            <p className={s.reinforceActionDesc}>{action.description}</p>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
         {/* 추천 국가지원 트랙 */}
         {farmType && (
@@ -468,7 +524,7 @@ export function AssessmentWizard({ onBack, review, onRestart }: AssessmentWizard
             <div className={s.trackCardHeader}>
               <span className={s.trackCardEmoji}>{farmType.emoji}</span>
               <div>
-                <span className={s.trackCardOverline}>나에게 맞는 국가지원 트랙</span>
+                <span className={s.trackCardOverline}>소득원·정착 환경과 연령을 반영한 추천 유형</span>
                 <h2 className={s.trackCardLabel}>{farmType.label}</h2>
               </div>
             </div>
@@ -479,90 +535,29 @@ export function AssessmentWizard({ onBack, review, onRestart }: AssessmentWizard
                 <span key={t} className={s.trackCardTrait}>#{t}</span>
               ))}
             </div>
+            {programs.length > 0 && (
+              <div className={s.programPicks}>
+                <h3>관련 지원사업 {programs.length}건</h3>
+                <p>연령대와 추천 유형에 맞춰 골랐어요. 신청 자격은 공고에서 확인하세요.</p>
+                {programs.map((program) => (
+                  <Link href={`/programs/${program.id}`} key={program.id}>
+                    <span>{program.title}</span>
+                    <StatusBadge status={programStatusLabel(program)} />
+                    <ChevronRight size={16} aria-hidden="true" />
+                  </Link>
+                ))}
+              </div>
+            )}
             <Link href="/programs" className={s.trackCardLink}>
-              추천 지원사업 확인하기
-              <ArrowRight size={14} />
+              전체 지원사업 보기 <ArrowRight size={14} aria-hidden="true" />
             </Link>
           </div>
         )}
 
-        {/* 페르소나 추천 — 시군구 deep link + 추천 picks (작물 + 사업) */}
-        <PersonaRecommendationSection
-          ageGroup={demoAnswers.ageGroup}
-          rankingOnly={demoAnswers.ageGroup === "youth" && farmType?.id !== "cheongnyeon" && farmType?.id !== "smartfarm" && farmType?.id !== "guinong"}
-        />
-
-        {/* 보강 가이드 — 약한 차원(≤50%)에 대해 구체적 행동 안내 */}
-        {(() => {
-          const weakDims = [...dimensions]
-            .filter((d) => d.percent <= 50)
-            .sort((a, b) => a.percent - b.percent)
-            .slice(0, 3);
-
-          if (weakDims.length === 0) return null;
-
-          return (
-            <section className={s.reinforceSection}>
-              <h2 className={s.reinforceTitle}>
-                <TrendingUp size={18} />
-                이렇게 보강해보세요
-              </h2>
-              <div className={s.reinforceCards}>
-                {weakDims.map((dim) => {
-                  const meta = DIMENSIONS.find((d) => d.id === dim.id);
-                  const guide = getDimensionGuide(dim.id, dim.percent);
-                  if (!meta || !guide) return null;
-
-                  return (
-                    <div key={dim.id} className={s.reinforceCard}>
-                      <div className={s.reinforceCardTop}>
-                        <span className={s.reinforceCardIcon}>{meta.icon}</span>
-                        <strong className={s.reinforceCardLabel}>{meta.label}</strong>
-                        <span className={s.reinforceCardScore}>{dim.percent}%</span>
-                      </div>
-                      <div className={s.reinforceBarWrap}>
-                        <div
-                          className={s.reinforceBarFill}
-                          style={{ width: `${dim.percent}%` }}
-                        />
-                      </div>
-                      <p className={s.reinforceCardMessage}>{guide.message}</p>
-                      <ul className={s.reinforceActionList}>
-                        {guide.actions.map((action, i) => (
-                          <li key={i} className={s.reinforceAction}>
-                            <span className={s.reinforceActionDot} />
-                            <div className={s.reinforceActionContent}>
-                              <Link
-                                href={action.link}
-                                className={s.reinforceActionLink}
-                                {...(action.isExternal
-                                  ? { target: "_blank", rel: "noopener", referrerPolicy: "origin" as const }
-                                  : {})}
-                              >
-                                {action.title}
-                                {action.isExternal ? (
-                                  <ExternalLink size={11} />
-                                ) : (
-                                  <ChevronRight size={13} />
-                                )}
-                              </Link>
-                              <p className={s.reinforceActionDesc}>{action.description}</p>
-                            </div>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-          );
-        })()}
-
         {/* 맞춤 지원 안내 (인구통계 기반) */}
         {demoHints.length > 0 && (
           <section className={s.demoHintsSection}>
-            <h2 className={s.demoHintsTitle}>나에게 맞는 지원사업</h2>
+            <h2 className={s.demoHintsTitle}>함께 확인할 지원 조건</h2>
             <div className={s.demoHintsCards}>
               {demoHints.map((hint, i) => (
                 <div key={i} className={s.demoHintCard}>
@@ -573,10 +568,6 @@ export function AssessmentWizard({ onBack, review, onRestart }: AssessmentWizard
                 </div>
               ))}
             </div>
-            <Link href="/programs" className={s.demoHintsLink}>
-              전체 지원사업 보기
-              <ArrowRight size={14} />
-            </Link>
           </section>
         )}
 
@@ -600,12 +591,17 @@ export function AssessmentWizard({ onBack, review, onRestart }: AssessmentWizard
           </div>
         </div>
 
-        {/* CTA 버튼 — 2단 */}
+        {/* 출력/공유 아이콘 — 공유는 이 결과 화면(/a/…) 주소. 예전엔 진단 첫 화면(/assess)을 복사했다 (4/18~, 10/6 QA Q4-W11) */}
+        <ResultSaveCta
+          printTitle={`이랑 - 농촌 정착 적합도 진단 결과 (${tier.title})`}
+          shareText={
+            shareCode
+              ? `나의 정착 준비 단계는 "${tier.title}" ${tier.emoji}\n${typeof window !== "undefined" ? tagShareUrl(`${window.location.origin}${assessSharePath(shareCode)}`, "copy_link", "assess_score") : ""}`
+              : undefined
+          }
+        />
+
         <div className={s.resultActions}>
-          <Link href={matchUrl} className={s.matchCta}>
-            <MapPin size={16} />
-            맞춤 지역 찾기
-          </Link>
           <button
             onClick={handleReset}
             className={s.retryBtn}
@@ -722,6 +718,7 @@ export function AssessmentWizard({ onBack, review, onRestart }: AssessmentWizard
   if (phase === "demographic") {
     const currentDemo = DEMOGRAPHIC_QUESTIONS[demoStep];
     const selectedDemoValue = demoAnswers[currentDemo?.id];
+    const carriedAge = currentDemo.id === "ageGroup" && quick?.ageGroup && selectedDemoValue === quick.ageGroup;
 
     return (
       <div className={s.page}>
@@ -780,6 +777,7 @@ export function AssessmentWizard({ onBack, review, onRestart }: AssessmentWizard
             기본 정보는 준비도 점수에 포함되지 않아요. 연령대는 추천 유형과 지원사업에 반영해요.
           </p>
 
+          {carriedAge && <p className={path.hint}>빠른 점검의 연령대를 미리 선택했어요. 변경할 수 있어요.</p>}
           <div className={s.optionsList}>
             {currentDemo.options.map((opt, i) => {
               const isSelected = selectedDemoValue === opt.value;
@@ -799,13 +797,18 @@ export function AssessmentWizard({ onBack, review, onRestart }: AssessmentWizard
               );
             })}
           </div>
+          {carriedAge && (
+            <button type="button" className={path.confirm} onClick={() => handleDemoSelect(selectedDemoValue)}>
+              이대로 넘어가기 <ArrowRight size={16} aria-hidden="true" />
+            </button>
+          )}
         </div>
       </div>
     );
   }
 
   /* ═══ 진단 질문 화면 ═══ */
-  const selectedScore = answers[currentQuestion?.id];
+  const selectedScore = answers[currentQuestion?.id] ?? (currentQuestion?.id === "q3" ? quick?.capitalScore : undefined);
 
   return (
     <div className={s.page}>
@@ -870,6 +873,12 @@ export function AssessmentWizard({ onBack, review, onRestart }: AssessmentWizard
         </span>
         <h1 aria-live="polite" className={s.questionTitle}>{currentQuestion.question}</h1>
 
+        {currentQuestion.id === "q3" && quick?.lowCapital && (
+          <p className={path.hint}>빠른 점검에서 1억 미만을 선택했어요. 현재 준비한 금액에 맞게 골라 주세요.</p>
+        )}
+        {currentQuestion.id === "q3" && quick?.capitalScore && selectedScore === quick.capitalScore && (
+          <p className={path.hint}>빠른 점검에서 선택한 준비 자금이에요. 변경할 수 있어요.</p>
+        )}
         <div className={s.optionsList}>
           {currentQuestion.options.map((opt, i) => {
             const isSelected = selectedScore === opt.score;
@@ -889,6 +898,11 @@ export function AssessmentWizard({ onBack, review, onRestart }: AssessmentWizard
             );
           })}
         </div>
+        {currentQuestion.id === "q3" && quick?.capitalScore && selectedScore === quick.capitalScore && (
+          <button type="button" className={path.confirm} onClick={() => handleSelect(selectedScore)}>
+            이대로 넘어가기 <ArrowRight size={16} aria-hidden="true" />
+          </button>
+        )}
       </div>
     </div>
   );

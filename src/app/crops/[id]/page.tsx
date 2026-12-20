@@ -340,7 +340,7 @@ export default async function CropDetailPage({
   ];
 
   return (
-    <DetailPage className={s.page} trail={breadcrumbTrail}>
+    <DetailPage className={s.page} trail={breadcrumbTrail} hasMobileHeader>
       <JsonLd<Article>
         data={{
           "@context": "https://schema.org",

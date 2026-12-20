@@ -223,6 +223,7 @@ export default async function SigunguDetailPage({ params }: PageProps) {
         { name: province.shortName, href: `/regions/${province.id}` },
         { name: sigungu.name, href: `/regions/${province.id}/${sigungu.id}` },
       ]}
+      hasMobileHeader
     >
       {/* ── Place schema (시군구 기초행정구역) ── */}
       <JsonLd<Place>

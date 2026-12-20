@@ -7,12 +7,11 @@
  *
  * 흐름
  *   1. 4문항 단일 선택 (자동 진행, 400ms 전환)
- *   2. 결과 화면: 페르소나 카드 1개 + 추천 3장 (지역·작물·지원)
- *   3. "더 자세히" CTA → /match?mode=assess (정밀 진단)
+ *   2. 결과에서 선택한 조건과 추천 방향, 지역 순위를 확인
+ *   3. 적합도 또는 정착 유형 진단으로 이어서 답하기
  *
  * 디자인 결정
  *   - 네 단계와 현재 선택을 한눈에 볼 수 있는 전용 화면
- *   - 결과 화면은 페르소나 라벨·메시지 + 3개 deep link 카드로 단순화
  *   - URL deep link: /regions/ranking?persona=... (Phase 6 A안 완료된 시스템) — '기본 균등'은 quick-links.ts
  *   - 결과는 "이전 진단 결과"(localStorage)에 남긴다 (2026-10-06 — 재방문 지표. 예전엔 저장 안 함)
  *   - 브라우저 뒤로가기 = 한 문항 뒤로 (lib/diagnosis/use-wizard-back-guard.ts)
@@ -23,14 +22,14 @@
  *   - quickCheckComplete: 결과 도달 시 (label = 페르소나 ID)
  */
 
-import { ASSESSMENT_QUESTIONS } from "@/lib/diagnosis/assessment-info";
+import { ASSESSMENT_INFO } from "@/lib/diagnosis/assessment-info";
 import { useState, useCallback, useEffect, useRef } from "react";
 import Link from "@/components/ui/app-link";
 import {
   ArrowLeft,
   ArrowRight,
   RotateCcw,
-  MapPin,
+  MapPinned,
   Wheat,
   HandCoins,
   ClipboardCheck,
@@ -44,13 +43,16 @@ import {
   quickResult,
   type QuickAnswers,
 } from "@/lib/data/quick-check";
-import { getPersona } from "@/lib/data/personas";
+import { getQuickPrefill } from "@/lib/diagnosis/quick-prefill";
+import { ContinueLink, type ContinueDiagnosis } from "./continue-link";
+import path from "./result-path.module.css";
 import { analytics } from "@/lib/analytics";
 import {
   generateResultId,
   saveAssessmentResult,
 } from "@/lib/assess-result";
 import { quickRecommendationLinks } from "./quick-links";
+import { ResultHeading } from "./result-heading";
 import { ResultFollowUp } from "./result-follow-up";
 import { useDiagnosisFlow } from "./use-diagnosis-flow";
 import { useDiagnosisHistory } from "@/lib/diagnosis/use-diagnosis-history";
@@ -59,6 +61,7 @@ import s from "./match-wizard.module.css";
 import qs from "./quick-wizard.module.css";
 
 interface QuickWizardProps {
+  onContinue?: ContinueDiagnosis;
   onBack?: () => void;
   /**
    * 이전 결과 다시 보기 — 저장해 둔 답으로 결과 화면부터 연다.
@@ -69,7 +72,7 @@ interface QuickWizardProps {
   onRestart?: () => void;
 }
 
-export function QuickWizard({ onBack, review, onRestart }: QuickWizardProps) {
+export function QuickWizard({ onBack, review, onRestart, onContinue }: QuickWizardProps) {
   const isReview = review !== undefined;
   const totalSteps = QUICK_QUESTIONS.length;
   const [step, setStep] = useState(isReview ? totalSteps - 1 : 0);
@@ -185,8 +188,12 @@ export function QuickWizard({ onBack, review, onRestart }: QuickWizardProps) {
 
   /* ═══ 결과 화면 ═══ */
   if (showResult) {
-    const { persona, message, capitalHint, farming } = quickResult(answers);
-    const personaInfo = getPersona(persona);
+    const { persona, message, capitalHint } = quickResult(answers);
+    const quick = getQuickPrefill(answers);
+    const selectedLabels = QUICK_QUESTIONS.flatMap(({ id, options }) => {
+      const label = options.find((option) => option.id === answers[id])?.label;
+      return id !== "capital" && label ? [{ id, label }] : [];
+    });
     const recommend = quickRecommendationLinks(persona);
     /** '기본 균등'은 작물·지원사업을 맞춤 정렬하지 않고 전체 목록으로 보낸다 */
     const generic = persona === "balanced";
@@ -210,35 +217,41 @@ export function QuickWizard({ onBack, review, onRestart }: QuickWizardProps) {
 
         <section className={qs.resultHero} aria-labelledby="quick-result-title">
           <span className={qs.resultEyebrow}>{message.eyebrow}</span>
-          <h1 id="quick-result-title" className={qs.resultTitle}>
+          <ResultHeading id="quick-result-title" className={qs.resultTitle}>
             {message.title}
-          </h1>
-          {personaInfo && !farming && (
-            <div className={qs.personaChip}>
-              <span className={qs.personaLabel}>{personaInfo.label}</span>
-              <span className={qs.personaDesc}>{personaInfo.desc}</span>
-            </div>
-          )}
+          </ResultHeading>
+          <ul className={path.facts} aria-label="빠른 점검에서 선택한 조건">
+            {selectedLabels.map(({ id, label }) => (
+              <li key={id}>{id === "farming" ? `농업 ${label}` : label}</li>
+            ))}
+          </ul>
           <p className={qs.resultDesc}>{message.description}</p>
           {capitalHint && <p className={qs.capitalHint}>{capitalHint}</p>}
+          <Link href={recommend.rankingUrl} className={path.primary}>
+            {generic ? "5개 지표로 지역 순위 보기" : "내 조건으로 지역 순위 보기"}
+            <ArrowRight size={17} aria-hidden="true" />
+          </Link>
         </section>
 
         {!isReview && <ResultFollowUp mode="quick" resultId={resultId} />}
 
-        <section className={qs.recommendGrid} aria-label="추천 페이지">
-          <Link href={recommend.rankingUrl} className={qs.recommendCard}>
-            <div className={qs.recommendIcon}>
-              <MapPin size={22} aria-hidden="true" />
-            </div>
-            <div className={qs.recommendBody}>
-              <h2 className={qs.recommendTitle}>맞춤 지역 순위</h2>
-              <p className={qs.recommendDesc}>
-                {generic ? "다섯 가지 지표를 같은 비중으로 비교해요" : `${personaInfo?.label} 기준으로 지역을 비교해요`}
-              </p>
-            </div>
-            <ArrowRight size={16} className={qs.recommendArrow} aria-hidden="true" />
-          </Link>
+        <section className={path.next} aria-labelledby="quick-upgrade-title">
+          <h2 id="quick-upgrade-title">무엇을 더 알아볼까요?</h2>
+          <ContinueLink next={{ mode: "assess", quick }} onContinue={onContinue} className={path.choice}>
+            <strong><ClipboardCheck size={18} aria-hidden="true" />적합도 진단</strong>
+            <ArrowRight size={16} aria-hidden="true" />
+            <span>정착 준비도와 먼저 보완할 점을 확인해요.</span>
+            <small>{ASSESSMENT_INFO} · {quick.capitalScore ? "연령·자금" : "연령"} 이어서 답하기</small>
+          </ContinueLink>
+          <ContinueLink next={{ mode: "match", quick }} onContinue={onContinue} className={path.choice}>
+            <strong><MapPinned size={18} aria-hidden="true" />정착 유형 진단</strong>
+            <ArrowRight size={16} aria-hidden="true" />
+            <span>이주할 지역과 작물, 지원사업을 추천받아요.</span>
+            <small>10문항 · 약 3분 · 연령·가족 이어서 답하기</small>
+          </ContinueLink>
+        </section>
 
+        <section className={qs.recommendGrid} aria-label="추천 페이지">
           <Link href={recommend.cropsUrl} className={qs.recommendCard}>
             <div className={qs.recommendIcon}>
               <Wheat size={22} aria-hidden="true" />
@@ -270,32 +283,9 @@ export function QuickWizard({ onBack, review, onRestart }: QuickWizardProps) {
           </Link>
         </section>
 
-        <section className={qs.upgradeBox} aria-labelledby="quick-upgrade-title">
-          <ClipboardCheck size={20} className={qs.upgradeIcon} aria-hidden="true" />
-          <div className={qs.upgradeBody}>
-            <h3 id="quick-upgrade-title" className={qs.upgradeTitle}>
-              더 정확한 추천을 원하시나요?
-            </h3>
-            <p className={qs.upgradeDesc}>
-              {ASSESSMENT_QUESTIONS} 적합도 진단으로 5가지 차원을 점검하고
-              나의 부족한 부분과 함께 더 정밀한 추천을 받아 보세요.
-            </p>
-            <div className={qs.upgradeActions}>
-              <Link href="/match?mode=assess" className={qs.upgradePrimary}>
-                적합도 진단 시작
-                <ArrowRight size={14} aria-hidden="true" />
-              </Link>
-              <button
-                type="button"
-                onClick={handleReset}
-                className={qs.upgradeSecondary}
-              >
-                <RotateCcw size={14} aria-hidden="true" />
-                다시 점검하기
-              </button>
-            </div>
-          </div>
-        </section>
+        <button className={qs.upgradeSecondary} onClick={handleReset} type="button">
+          <RotateCcw size={15} aria-hidden="true" /> 다시 점검하기
+        </button>
       </div>
     );
   }
