@@ -44,7 +44,7 @@ interface RegionInfraData {
  * sgis + hira + education 호출이라 가장 무거움 — tab=infra 일 때만.
  */
 export async function InfraView({ regions }: Props) {
-  // 심평원은 응답 지연 시 재시도한다. 인구·학교·지원사업은 그동안 먼저 보여준다.
+  // 심평원 응답을 기다리는 동안 인구·학교·지원사업은 먼저 보여준다.
   const medical = fetchMedicalMetric(regions);
   const [infraData, listings] = await Promise.all([
     fetchInfraForRegions(regions),

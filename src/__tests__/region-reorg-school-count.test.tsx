@@ -28,6 +28,7 @@ import { SIGUNGUS } from "@/lib/data/sigungus";
 import { GUS } from "@/lib/data/gus";
 import { PROVINCES } from "@/lib/data/regions";
 import { getSigunguCenter } from "@/lib/data/centers";
+import { RegionStats } from "@/app/regions/[id]/region-stats";
 import { SigunguStats, type SigunguStatsProps } from "@/app/regions/[id]/[sigungu]/sigungu-stats";
 import { SGIS_POPULATION_YEAR } from "@/lib/data/population-year";
 
@@ -264,6 +265,29 @@ describe("SigunguStats — 원천만 바뀐 구는 '확인 불가' + 새 구청 
       dispatchEvent: () => false,
     }));
   }
+
+  it("시·도 의료기관 조회가 지연되면 목록에서 확인한 전체 건수로 카드를 갱신한다", async () => {
+    stubModalBrowser();
+    const fetchList = vi.fn().mockResolvedValueOnce(Response.json({
+      items: [{ name: "세종병원", type: "병원", address: "세종" }], totalCount: 472,
+    }));
+    vi.stubGlobal("fetch", fetchList);
+    render(
+      <RegionStats
+        provinceShortName="세종" provinceName="세종특별자치시" area={464.99}
+        sgisCode="29" hiraSidoCd="290000" eduCode="I10"
+        population={null} medical={null} school={null} climate={null} allStationNames={[]}
+        apiFailures={{ medical: true }}
+      />,
+    );
+    const card = screen.getByRole("button", { name: /의료기관/ });
+    expect(card).toHaveTextContent("목록 조회하기");
+    expect(card).not.toHaveTextContent("0개");
+    fireEvent.click(card);
+    await screen.findByText("세종병원");
+    expect(fetchList).toHaveBeenCalledWith("/api/medical-list?sidoCd=290000&page=1");
+    expect(card).toHaveTextContent("472개");
+  });
 
   it("여수 의료기관 조회 실패 뒤 목록을 다시 받으면 시·도 합계 대신 여수의 전체 건수를 쓴다", async () => {
     stubModalBrowser();

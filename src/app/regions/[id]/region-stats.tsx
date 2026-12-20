@@ -61,6 +61,9 @@ export function RegionStats({
 }: RegionStatsProps) {
   const [activeModal, setActiveModal] = useState<ModalType>(null);
 
+  // 최초 집계가 지연된 경우에도 목록에서 확인한 해당 시·도 전체 건수를 반영한다.
+  const [listMedicalCount, setListMedicalCount] = useState<number | null>(null);
+  const medicalCount = listMedicalCount ?? medical?.totalCount ?? null;
   const closeModal = () => setActiveModal(null);
 
   // 서울 대비 면적 비교
@@ -120,7 +123,7 @@ export function RegionStats({
         ) : null}
 
         {/* 의료기관 */}
-        {medical ? (
+        {medical || apiFailures?.medical ? (
           <button
             type="button"
             className={s.statCard}
@@ -131,19 +134,11 @@ export function RegionStats({
             <div className={s.statBody}>
               <span className={s.statLabel}>의료기관</span>
               <span className={s.statValue}>
-                {medical.totalCount.toLocaleString("ko-KR")}개
+                {medicalCount === null ? "확인 불가" : `${medicalCount.toLocaleString("ko-KR")}개`}
               </span>
-              <span className={s.statSub}>상세 보기 →</span>
+              <span className={s.statSub}>{medicalCount === null ? "목록 조회하기" : "상세 보기"} →</span>
             </div>
           </button>
-        ) : apiFailures?.medical ? (
-          <div className={s.statCard} aria-label="의료기관 데이터 불러오기 실패">
-            <Icon icon={Building2} size="lg"  />
-            <div className={s.statBody}>
-              <span className={s.statLabel}>의료기관</span>
-              <span className={s.statUnavailable}>데이터를 불러올 수 없어요</span>
-            </div>
-          </div>
         ) : null}
 
         {/* 학교 */}
@@ -225,7 +220,8 @@ export function RegionStats({
       >
         <MedicalModal
           provinceShortName={provinceShortName}
-          totalCount={medical?.totalCount ?? 0}
+          totalCount={medicalCount}
+          onTotalCount={setListMedicalCount}
           hiraSidoCd={hiraSidoCd}
         />
       </Modal>

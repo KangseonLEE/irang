@@ -13,8 +13,10 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { buildDataGoKrRequest } from "@/lib/api/_datagokr";
-import { GU_HIRA_CODES_MAP, fetchGuResidualItems, hiraListUnits, type HiraListItem } from "@/lib/api/hira";
+import {
+  GU_HIRA_CODES_MAP, HIRA_LIST_PAGE_SIZE as PAGE_SIZE, fetchGuResidualItems, fetchHiraPage, hiraDeadline, hiraListUnits,
+  type HiraListItem, type HiraUnit,
+} from "@/lib/api/hira";
 import { GUS } from "@/lib/data/gus";
 import { PROVINCES } from "@/lib/data/regions";
 import { SIGUNGUS } from "@/lib/data/sigungus";
@@ -52,9 +54,6 @@ interface MedicalItem {
   tel: string; // 전화번호
 }
 
-// 8/30: data.go.kr가 AWS 대역을 400(code 10)으로 위장 차단 → 프록시 스위치(_datagokr.ts) 경유
-const HIRA_PATH = "B551182/hospInfoServicev2/getHospBasisList";
-
 /** 의료기관 종별 우선순위 (큰 병원 → 작은 의원) */
 const TYPE_PRIORITY: Record<string, number> = {
   상급종합: 0,
@@ -78,10 +77,6 @@ function getTypePriority(type: string): number {
   return 99;
 }
 
-const PAGE_SIZE = 30;
-
-type HiraUnit = { sidoCd: string; sgguCd?: string };
-
 /**
  * 시·도 목록을 시·군 코드로 이어 붙여야 할 때(전남 — 심평원 통합 코드에서 광주를 빼야 함)
  * 그 시·도에 속한 우리 시·군 코드.
@@ -95,63 +90,25 @@ function provinceGuCodes(sidoCd: string): string[] {
 }
 
 /**
- * 심평원 응답 시간 변동이 커서(1~10s+, 5/12) 첫 호출이 10초에 끊겨 502 가 나던 것(10/16 QA1 🟡-2) —
- * lib/api/hira.ts 의 카드 숫자 조회와 같게 12초 + 실패 시 1회 즉시 재시도.
- * totalCount 가 없는 응답(원천 오류 본문)도 실패로 본다 — 빈 목록을 하루 캐시하지 않게.
- */
-const HIRA_LIST_TIMEOUT_MS = 12_000;
-const HIRA_LIST_ATTEMPTS = 2;
-
-async function fetchHiraBody(unit: HiraUnit, pageNo: number, numOfRows: number) {
-  const params: Record<string, string> = {
-    sidoCd: unit.sidoCd,
-    pageNo: String(pageNo),
-    numOfRows: String(numOfRows),
-    _type: "json",
-  };
-  if (unit.sgguCd) params.sgguCd = unit.sgguCd;
-  const req = buildDataGoKrRequest(HIRA_PATH, params);
-  if (!req) throw new Error("API key not configured");
-  let lastError: unknown;
-  for (let attempt = 0; attempt < HIRA_LIST_ATTEMPTS; attempt += 1) {
-    try {
-      const res = await fetch(req.url, {
-        signal: AbortSignal.timeout(HIRA_LIST_TIMEOUT_MS),
-        // 목록은 아래에서 검증한 성공 응답만 CDN에 저장한다. 오류 본문(HTTP 200)도 재시도할 수 있어야 한다.
-        ...(numOfRows === 1 ? { next: { revalidate: 86400 } } : { cache: "no-store" as const }),
-        headers: req.headers,
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const json = await res.json();
-      const body = json?.response?.body;
-      if (body?.totalCount == null) throw new Error("totalCount not found in response");
-      const raw = body?.items?.item;
-      return {
-        totalCount: Number(body.totalCount),
-        items: (Array.isArray(raw) ? raw : raw ? [raw] : []) as Record<string, string>[],
-      };
-    } catch (err) {
-      lastError = err;
-    }
-  }
-  throw lastError;
-}
-
-/**
  * 조회 단위 여럿을 한 목록처럼 이어 붙여 page 번째 30건을 돌려준다.
  * 10/7: 광주(전남광주 통합 코드 아래 5구)·전남(통합 코드 − 광주)·구가 있는 시(수원 = 4구)는
  * 코드 하나로 조회하면 다른 지역이 섞이거나 한 구만 나왔다.
  */
-async function listAcrossUnits(units: HiraUnit[], page: number) {
+async function listAcrossUnits(units: HiraUnit[], page: number, signal: AbortSignal) {
   if (units.length === 1) {
-    const b = await fetchHiraBody(units[0], page, PAGE_SIZE);
+    const b = await fetchHiraPage(units[0], page, PAGE_SIZE, signal);
     return { totalCount: b.totalCount, raw: b.items };
   }
-  const counts = await Promise.all(units.map(async (u) => (await fetchHiraBody(u, 1, 1)).totalCount));
+  // 전남은 22개 시·군이다. 저장분이 없을 때도 원천으로 22건을 한꺼번에 보내지 않는다.
+  const counts: number[] = [];
+  for (let i = 0; i < units.length; i += 4) {
+    const batch = await Promise.all(units.slice(i, i + 4).map((u) => fetchHiraPage(u, 1, 1, signal)));
+    counts.push(...batch.map((b) => b.totalCount));
+  }
   const totalCount = counts.reduce((a, b) => a + b, 0);
   const start = (page - 1) * PAGE_SIZE;
   const end = start + PAGE_SIZE;
-  const raw: Record<string, string>[] = [];
+  const slices: Promise<HiraListItem[]>[] = [];
   let offset = 0;
   for (let i = 0; i < units.length; i++) {
     const unitStart = offset;
@@ -162,12 +119,14 @@ async function listAcrossUnits(units: HiraUnit[], page: number) {
     const to = Math.min(end, unitEnd) - unitStart;
     const firstPage = Math.floor(from / PAGE_SIZE) + 1;
     const lastPage = Math.floor((to - 1) / PAGE_SIZE) + 1;
-    const pages = await Promise.all(
-      Array.from({ length: lastPage - firstPage + 1 }, (_, k) => fetchHiraBody(units[i], firstPage + k, PAGE_SIZE))
-    );
     const base = (firstPage - 1) * PAGE_SIZE;
-    raw.push(...pages.flatMap((p) => p.items).slice(from - base, to - base));
+    // 페이지 경계에 두 지역이 걸려도 이전 지역의 응답까지 기다리지 않는다.
+    slices.push(Promise.all(
+      Array.from({ length: lastPage - firstPage + 1 }, (_, k) => fetchHiraPage(units[i], firstPage + k, PAGE_SIZE, signal))
+    ).then((pages) => pages.flatMap((p) => p.items).slice(from - base, to - base)));
   }
+  const raw = (await Promise.all(slices)).flat();
+  if (raw.length !== Math.max(0, Math.min(totalCount - start, PAGE_SIZE))) throw new Error("Incomplete medical list");
   return { totalCount, raw };
 }
 
@@ -204,7 +163,7 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  if (!VALID_PAGE_PATTERN.test(page)) {
+  if (!VALID_PAGE_PATTERN.test(page) || Number(page) < 1) {
     return NextResponse.json(
       { error: "page must be a number" },
       { status: 400 }
@@ -219,20 +178,19 @@ export async function GET(request: NextRequest) {
 
   try {
     const pageNum = parseInt(page, 10);
-    const { totalCount: baseTotal, raw: baseItems } = await listAcrossUnits(units, pageNum);
+    const signal = hiraDeadline("list");
     // 시 아래 구: 시 단위 코드로 남은 기관 중 이 구에 놓인 것을 목록 끝에 (fetchGuMedicalFacilities 와 같은 판정)
     const province = PROVINCES.find((p) => p.hiraSidoCd === sidoCd);
     const gu = isGu && sgguCd && province ? GUS.find((g) => g.sidoId === province.id && g.hiraSgguCd === sgguCd) : undefined;
-    let extra: HiraListItem[] = [];
-    if (gu) {
-      const residual = await fetchGuResidualItems(sidoCd, gu);
-      if (!residual) throw new Error("residual list failed");
-      extra = residual;
-    }
+    const [{ totalCount: baseTotal, raw: baseItems }, extra] = await Promise.all([
+      listAcrossUnits(units, pageNum, signal),
+      gu ? fetchGuResidualItems(sidoCd, gu, signal) : [],
+    ]);
+    if (!extra) throw new Error("residual list failed");
     const start = (pageNum - 1) * PAGE_SIZE;
-    const rawItems: Record<string, string>[] = [
+    const rawItems = [
       ...baseItems,
-      ...(extra.slice(Math.max(0, start - baseTotal), Math.max(0, start + PAGE_SIZE - baseTotal)) as Record<string, string>[]),
+      ...extra.slice(Math.max(0, start - baseTotal), Math.max(0, start + PAGE_SIZE - baseTotal)),
     ];
     const totalCount = baseTotal + extra.length;
     // 심평원이 일시적으로 정상 코드와 0건을 함께 보내기도 한다. 지역 합계는 보건소를 포함한다.

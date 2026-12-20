@@ -4,51 +4,69 @@
  * - 서버 컴포넌트에서만 호출 (API Key 보호)
  */
 
-import { FETCH_TIMEOUT } from "./_build-phase";
+import { FETCH_TIMEOUT, IS_BUILD_PHASE } from "./_build-phase";
 import { buildDataGoKrRequest, isDataGoKrProxied } from "./_datagokr";
+import { parseHiraPage, type HiraListItem, type HiraResponse } from "./hira-response";
 import { GUS, getGusOfCity, type GuDistrict } from "@/lib/data/gus";
 import { PROVINCES } from "@/lib/data/regions";
 import { SIGUNGUS } from "@/lib/data/sigungus";
 
+export type { HiraListItem } from "./hira-response";
+
 // 8/30: data.go.kr가 AWS 대역을 400(code 10)으로 위장 차단 → 프록시 스위치(_datagokr.ts)
 const HIRA_PATH = "B551182/hospInfoServicev2/getHospBasisList";
 
-// 2026-05-12: HIRA API 응답 시간 변동성 큼 (1~10s). 기본 5s timeout으로 누락 빈발.
-// 시도별 의료기관 호출은 12s + 실패 시 1회 retry 적용.
-const HIRA_FETCH_TIMEOUT = Math.max(FETCH_TIMEOUT, 12_000);
-
-interface HiraResponse {
-  response?: {
-    header?: { resultCode?: string | number };
-    body?: { totalCount?: number | string; items?: { item?: HiraListItem | HiraListItem[] } | "" };
-  };
+// 카드용 숫자는 Worker가 매일 예열한다. KV에 없을 때도 화면은 원천의 장시간 대기를 따라가지 않는다.
+// 예열이 없는 직접 조회와 상세 목록은 정상 응답도 10초 이상 걸려 12초를 허용한다. 재시도·페이지마다 갱신하지 않는다.
+export function hiraDeadline(mode: "card" | "list" = "card"): AbortSignal {
+  return AbortSignal.timeout(IS_BUILD_PHASE || (mode === "card" && isDataGoKrProxied()) ? FETCH_TIMEOUT : 12_000);
 }
 
-async function fetchHiraBody(url: string, extraHeaders: Record<string, string>) {
-  // HTTP 200 에도 오류 본문이 올 수 있다. 재시도는 같은 저장 응답을 다시 읽지 않는다.
-  for (let attempt = 0; attempt < 2; attempt += 1) {
+export const HIRA_LIST_PAGE_SIZE = 30;
+export type HiraUnit = { sidoCd: string; sgguCd?: string };
+
+/** 카드와 목록 공통. 실패를 빈 목록·부분 합계로 바꾸지 않는다. */
+export async function fetchHiraPage(unit: HiraUnit, pageNo: number, numOfRows: number, signal: AbortSignal) {
+  const params: Record<string, string> = {
+    sidoCd: unit.sidoCd, pageNo: String(pageNo), numOfRows: String(numOfRows), _type: "json",
+  };
+  if (unit.sgguCd) params.sgguCd = unit.sgguCd;
+  const req = buildDataGoKrRequest(HIRA_PATH, params);
+  if (!req) throw new Error("HIRA key not configured");
+
+  const started = Date.now();
+  for (let attempt = 0; ; attempt++) {
+    signal.throwIfAborted();
+    let retryable = true;
     try {
-      const res = await fetch(url, {
-        ...(attempt === 0 ? { next: { revalidate: 86400 } } : { cache: "no-store" as const }),
-        signal: AbortSignal.timeout(HIRA_FETCH_TIMEOUT),
-        headers: extraHeaders,
+      const res = await fetch(req.url, {
+        // 카드(1건)·잔여 코드(100건)는 기존 ISR을 유지하고, 목록(30건)과 재시도는 데이터 캐시를 건너뛴다.
+        ...(numOfRows !== HIRA_LIST_PAGE_SIZE && attempt === 0
+          ? { next: { revalidate: 86400 } }
+          : { cache: "no-store" as const }),
+        signal,
+        headers: req.headers,
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) {
+        retryable = res.status >= 500 && res.status !== 504;
+        throw new Error(`HIRA HTTP ${res.status}`);
+      }
       const json: HiraResponse = await res.json();
       const code = json?.response?.header?.resultCode;
-      const body = json?.response?.body;
-      const total = body?.totalCount;
-      if (code != null && !/^0+$/.test(String(code))) throw new Error("HIRA response error");
-      if (total == null || !/^\d+$/.test(String(total)) || !Number.isSafeInteger(Number(total))) {
-        throw new Error("Invalid HIRA totalCount");
+      if (code != null && !/^0+$/.test(String(code))) {
+        retryable = String(code) === "99";
+        throw new Error(`HIRA resultCode ${code}`);
       }
-      return { totalCount: Number(total), items: body?.items };
-    } catch (err) {
-      if (attempt === 1) throw err;
-      // retry — 짧은 backoff 없이 즉시 재시도 (API 측 transient 실패 가정)
+      const page = parseHiraPage(json, unit.sgguCd, pageNo, numOfRows);
+      if (!page) throw new Error("Invalid HIRA count or incomplete page");
+      return page;
+    } catch (error) {
+      // 이미 오래 기다린 호출을 바로 반복하면 심평원 연결 풀이 더 밀린다. 빠른 일시 오류만 한 번 재시도.
+      if (attempt || !retryable || signal.aborted || Date.now() - started >= 2_000 ||
+          (error instanceof Error && ["AbortError", "TimeoutError"].includes(error.name))) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 300));
     }
   }
-  throw new Error("unreachable");
 }
 
 /** 심평원 시도코드 → 시도명 매핑 */
@@ -115,22 +133,24 @@ export function hiraCountRequests(
   return codes.map((c) => ({ sidoCd: sido, sgguCd: c }));
 }
 
-/** 심평원 의료기관 수 하나 — 실패면 null */
-async function fetchHiraTotal(sidoCd: string, sgguCd?: string): Promise<number | null> {
-  const params: Record<string, string> = { sidoCd: toHiraSidoCd(sidoCd), pageNo: "1", numOfRows: "1", _type: "json" };
-  if (sgguCd) params.sgguCd = sgguCd;
-  const req = buildDataGoKrRequest(HIRA_PATH, params);
-  if (!req) return null;
+// 광주·전남 비교나 시·구 동시 조회에서 같은 공개 통계를 여러 번 요청하지 않는다.
+// 진행 중인 요청만 공유한다. 실패를 포함해 완료된 값은 다음 호출로 넘기지 않는다.
+const pendingCounts = new Map<string, Promise<number | null>>();
 
-  try {
-    return (await fetchHiraBody(req.url, req.headers)).totalCount;
-  } catch (error) {
-    console.error(
-      `Failed to fetch medical facility count for ${sidoCd}${sgguCd ? `/${sgguCd}` : ""}:`,
-      error
-    );
-    return null;
-  }
+function fetchHiraTotal(sidoCd: string, sgguCd?: string): Promise<number | null> {
+  const unit = { sidoCd: toHiraSidoCd(sidoCd), sgguCd };
+  const key = `${unit.sidoCd}/${sgguCd ?? ""}`;
+  const pending = pendingCounts.get(key);
+  if (pending) return pending;
+  const result = fetchHiraPage(unit, 1, 1, hiraDeadline())
+    .then((body) => body.totalCount)
+    .catch((error) => {
+      console.error(`Failed to fetch medical facility count for ${key}:`, error);
+      return null;
+    })
+    .finally(() => pendingCounts.delete(key));
+  pendingCounts.set(key, result);
+  return result;
 }
 
 /** 여러 구 코드의 합 — 하나라도 실패하면 null. 덜 센 합을 숫자로 내보내지 않는다 (10/7) */
@@ -188,7 +208,7 @@ async function fetchSidoMedicalCount(
   } else {
     total = await fetchHiraTotal(sidoCd);
   }
-  if (total === null) return null;
+  if (total === null || total <= 0) return null;
 
   return {
     sidoCd,
@@ -263,35 +283,15 @@ function residualHiraCodesOfGu(gu: GuDistrict): string[] {
   return all.filter((c) => !guCodes.has(c));
 }
 
-/** 심평원 목록의 한 건 — 구를 정하는 데 쓰는 필드만 */
-export interface HiraListItem {
-  yadmNm?: string;
-  clCdNm?: string;
-  addr?: string;
-  telno?: string;
-  /** 읍·면·동 이름 */
-  emdongNm?: string;
-}
-
 /** 코드 하나의 목록 전부 — 실패면 null (시 단위로 남은 코드처럼 몇 건뿐인 목록에만 쓴다) */
-async function fetchHiraItems(sidoCd: string, sgguCd: string): Promise<HiraListItem[] | null> {
+async function fetchHiraItems(sidoCd: string, sgguCd: string, signal: AbortSignal): Promise<HiraListItem[] | null> {
   const out: HiraListItem[] = [];
+  const unit = { sidoCd: toHiraSidoCd(sidoCd), sgguCd };
   for (let page = 1; page <= 10; page += 1) {
-    const req = buildDataGoKrRequest(HIRA_PATH, {
-      sidoCd: toHiraSidoCd(sidoCd),
-      sgguCd,
-      pageNo: String(page),
-      numOfRows: "100",
-      _type: "json",
-    });
-    if (!req) return null;
     try {
-      const body = await fetchHiraBody(req.url, req.headers);
-      const total = body.totalCount;
-      const raw = body?.items && typeof body.items === "object" ? body.items.item : undefined;
-      const items = Array.isArray(raw) ? raw : raw ? [raw] : [];
+      const { totalCount, items } = await fetchHiraPage(unit, page, 100, signal);
       out.push(...items);
-      if (out.length >= total || items.length === 0) return out.length >= total ? out : null;
+      if (out.length >= totalCount) return out.length === totalCount ? out : null;
     } catch (error) {
       console.error(`Failed to fetch medical facility list for ${sidoCd}/${sgguCd}:`, error);
       return null;
@@ -304,10 +304,10 @@ async function fetchHiraItems(sidoCd: string, sgguCd: string): Promise<HiraListI
  * 시 단위 코드로 남은 기관 중 이 구에 놓인 것 — 읍·면·동 이름(emdongNm), 없으면 주소 낱말을 구의 법정 읍·면·동
  * (gus.ts legalAreas)에 맞춰 본다. 한 구로만 가리키는 기관만 그 구로 센다. 남은 코드가 없으면 [], 못 받으면 null.
  */
-export async function fetchGuResidualItems(sidoCd: string, gu: GuDistrict): Promise<HiraListItem[] | null> {
+export async function fetchGuResidualItems(sidoCd: string, gu: GuDistrict, signal = hiraDeadline()): Promise<HiraListItem[] | null> {
   const codes = residualHiraCodesOfGu(gu);
   if (codes.length === 0 || !gu.legalAreas) return [];
-  const lists = await Promise.all(codes.map((c) => fetchHiraItems(sidoCd, c)));
+  const lists = await Promise.all(codes.map((c) => fetchHiraItems(sidoCd, c, signal)));
   if (lists.some((l) => l === null)) return null;
   const siblings = getGusOfCity(gu.sidoId, gu.parentSigunguId);
   return (lists as HiraListItem[][]).flat().filter((item) => residualItemGuId(item, siblings) === gu.id);
