@@ -191,6 +191,12 @@ export const analytics = {
   // 목록·상세 지면에서 /match 로 보내는 CTA. label 로 어느 지면이 도달을 만드는지 가른다.
   // 배경: 활성 622명 중 /match 도달 22명(3.5%)이 유일한 병목이고, 랜딩은 유입의 9.4%뿐이라
   // 랜딩 CTA만으로는 도달을 못 올린다. 지면별 기여를 재야 되돌릴지 넓힐지 판단할 수 있다.
+  // 지면·진단 종류·행동만 기록한다. 경로·문항·응답이나 결과 ID는 보내지 않는다.
+  diagnosisFlow: (
+    from: string,
+    mode: "quick" | "assess" | "match" | "all",
+    stage: "view" | "click" | "first_answer" | "complete",
+  ) => trackEvent({ action: "diagnosis_flow", category: "assessment", label: `${from}:${mode}:${stage}` }),
   assessEntryClick: (from: string) =>
     trackEvent({ action: "assess_entry_click", category: "conversion", label: from }),
 

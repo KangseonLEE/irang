@@ -78,7 +78,7 @@ export function ProgramOverview({
           {end === ALWAYS_OPEN && start !== ALWAYS_OPEN && <p className={s.hint}>조기 마감될 수 있으니 신청 전에 접수 여부를 확인하세요.</p>}
         </section>
       )}
-      <div className={s.actions}>
+      <div className={s.actions} data-detail-actions="">
         {!closed && label && eligibility}
         <div className={closed ? s.archivedSource : s.source}>{source}</div>
       </div>

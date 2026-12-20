@@ -38,6 +38,8 @@ import { ResultSaveCta } from "@/components/result/result-save-cta";
 import { tagShareUrl } from "@/lib/share-tag";
 import { PersonaRecommendationSection } from "@/components/match/persona-recommendation-section";
 import { assessSharePath, encodeAssessScore } from "@/lib/diagnosis/assess-share-code";
+import { ResultFollowUp } from "./result-follow-up";
+import { useDiagnosisFlow } from "./use-diagnosis-flow";
 import { useDiagnosisHistory } from "@/lib/diagnosis/use-diagnosis-history";
 import { useWizardBackGuard } from "@/lib/diagnosis/use-wizard-back-guard";
 import s from "./assessment-wizard.module.css";
@@ -73,7 +75,9 @@ export function AssessmentWizard({ onBack, review, onRestart }: AssessmentWizard
   const [answers, setAnswers] = useState<Answers>(review?.answers ?? {});
   const [trackStep, setTrackStep] = useState(isReview ? totalTrackSteps - 1 : 0);
   const [trackAnswers, setTrackAnswers] = useState<MatchAnswers>(review?.track ?? {});
+  const [resultId, setResultId] = useState<string | null>(null);
   const { addResult } = useDiagnosisHistory();
+  const { firstAnswer, complete, resetFlow } = useDiagnosisFlow("assess");
 
   // 빠른 연타 클릭 방어 — setTimeout 전환 중 추가 클릭 차단
   const transitionRef = useRef(false);
@@ -163,6 +167,7 @@ export function AssessmentWizard({ onBack, review, onRestart }: AssessmentWizard
     (value: string) => {
       if (transitionRef.current) return;
 
+      firstAnswer();
       const qId = DEMOGRAPHIC_QUESTIONS[demoStep].id;
       setDemoAnswers((prev) => ({ ...prev, [qId]: value }));
 
@@ -176,7 +181,7 @@ export function AssessmentWizard({ onBack, review, onRestart }: AssessmentWizard
         }
       }, 400);
     },
-    [demoStep, totalDemoSteps]
+    [demoStep, totalDemoSteps, firstAnswer]
   );
 
   /* ── 진단 선택 핸들러 ── */
@@ -260,6 +265,8 @@ export function AssessmentWizard({ onBack, review, onRestart }: AssessmentWizard
       onRestart?.();
       return;
     }
+    resetFlow();
+    setResultId(null);
     transitionRef.current = false;
     savedKeyRef.current = null;
     setPhase("demographic");
@@ -270,7 +277,7 @@ export function AssessmentWizard({ onBack, review, onRestart }: AssessmentWizard
     setTrackStep(0);
     setTrackAnswers({});
     window.scrollTo(0, 0);
-  }, [isReview, onRestart]);
+  }, [isReview, onRestart, resetFlow]);
 
   // 브라우저 뒤로가기 = 한 문항 뒤로 — 세 단계(기본 정보·적합도·트랙)와 결과를 한 줄로 센 위치.
   // 다시 보기는 게이트웨이 몫이라 끈다
@@ -310,8 +317,10 @@ export function AssessmentWizard({ onBack, review, onRestart }: AssessmentWizard
 
     // 완료 이벤트도 결과 한 건에 한 번 — 브라우저 뒤로가기로 결과를 다시 봐도 M7 완료 수가 늘지 않게
     analytics.assessComplete(result.tier.id, result.totalScore);
+    complete();
 
     const id = generateResultId();
+    setResultId(id);
     addResult({
       kind: "assess",
       resultId: id,
@@ -350,7 +359,7 @@ export function AssessmentWizard({ onBack, review, onRestart }: AssessmentWizard
       .catch((err) => {
         console.warn("[assess] save exception:", err);
       });
-  }, [result, farmType, answers, trackAnswers, demoAnswers, isReview, addResult]);
+  }, [result, farmType, answers, trackAnswers, demoAnswers, isReview, addResult, complete]);
 
   /* ═══ 결과 화면 ═══ */
   if (phase === "result" && result) {
@@ -388,6 +397,8 @@ export function AssessmentWizard({ onBack, review, onRestart }: AssessmentWizard
           </span>
           <p className={s.resultSummary}>{tier.summary}</p>
         </div>
+
+        {!isReview && <ResultFollowUp mode="assess" resultId={resultId} />}
 
         {/* 출력/공유 아이콘 — 공유는 이 결과 화면(/a/…) 주소. 예전엔 진단 첫 화면(/assess)을 복사했다 (4/18~, 10/6 QA Q4-W11) */}
         <ResultSaveCta

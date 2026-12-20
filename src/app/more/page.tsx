@@ -32,6 +32,7 @@ import {
 import { IrangSprout as Sprout } from "@/lib/icons/irang-sprout";
 import { BreadcrumbJsonLd } from "@/components/seo/breadcrumb-jsonld";
 import { NAV_GROUPS } from "@/lib/data/navigation";
+import { DiagnosisHistoryLink } from "./diagnosis-history-link";
 import s from "./page.module.css";
 
 /**
@@ -98,6 +99,8 @@ export default function MorePage() {
           );
         })}
       </div>
+
+      <DiagnosisHistoryLink />
 
       {/* 리스트 메뉴 */}
       <nav aria-label="전체 메뉴" className={s.nav}>

@@ -10,6 +10,7 @@
  */
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
+import { clearDetailEntry } from "@/lib/assess-entry";
 import { AssessmentWizard } from "./assessment-wizard";
 import { GatewayHistory } from "./gateway-history";
 import { GATEWAY_FROM_SELECT_KEY, gatewayModeHref, resolveGatewayMode, type WizardMode } from "./gateway-mode";
@@ -31,6 +32,12 @@ export function ServiceGateway({ intro, cards }: ServiceGatewayProps) {
   const mode = resolveGatewayMode((key) => searchParams.get(key));
   /** 선택 화면에서 연 이전 결과 — 이 브라우저 기록이라 주소에는 싣지 않는다 */
   const [viewing, setViewing] = useState<DiagnosisHistoryItem | null>(null);
+
+  const [expanded, setExpanded] = useState(false);
+
+  useEffect(() => {
+    clearDetailEntry(mode);
+  }, [mode]);
 
   // 화면이 바뀌면 맨 위로 — 같은 /match 안이라 ScrollToTop(pathname 기준)이 못 잡는다
   useEffect(() => {
@@ -98,8 +105,8 @@ export function ServiceGateway({ intro, cards }: ServiceGatewayProps) {
   return (
     <div className={s.page}>
       {intro}
+      <GatewayHistory onOpen={setViewing} expanded={expanded} onExpand={setExpanded} />
       {cards}
-      <GatewayHistory onOpen={setViewing} />
     </div>
   );
 }

@@ -75,6 +75,14 @@
   background: var(--card, #fff);
 }
 
+/* 태블릿 한 열에서도 일러스트가 요약과 진단을 첫 화면 밖으로 밀지 않게 한다. */
+@media (max-width: 899px) {
+  .heroImageWrap {
+    width: 100%;
+    max-height: 300px;
+  }
+}
+
 /* 흰 배경 불투명 일러스트 — 박스도 흰색이라 edge 동화. padding 축소로 패널을 시원하게
    채움(회장 결재: 흰색 통일 + 카드 채움, 2026-06). contain 유지라 작물 잘림 0. */
 .heroImage {
@@ -533,11 +541,6 @@
   line-height: var(--lh-relaxed);
   color: var(--foreground, #333);
   margin: 0 0 20px;
-}
-
-/* 개요 아래 진단 진입 (10/14 테스트) */
-.overviewCta {
-  margin-top: 16px;
 }
 
 /* 매칭 박스 (토스 + 카카오뱅크 패턴) */

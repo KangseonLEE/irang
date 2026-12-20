@@ -70,13 +70,8 @@ async function saveFeedback(data: {
   }
 }
 
-/**
- * 랜딩 히어로가 버튼 자리 밑에 깔려 있는 동안 버튼에 `data-over-hero` 를 단다 — 10/6 QA ⚪.
- * 첫 화면에서 버튼이 히어로의 마감 카드·"전체 보기"(1280)·유형 카드 수치(768)를 덮었다. 히어로가 버튼 위로 지나가면 다시 보인다.
- * React 상태 대신 속성을 직접 토글한다 — 첫 측정을 그리기 전(layout effect)에 끝내 버튼이 한 번 떴다 사라지지 않게,
- * 스크롤마다 다시 렌더하지 않게(hero-search-dock 의 html[data-hero-passed] 와 같은 방식).
- */
-function useOverLandingHero(
+/** 랜딩 히어로와 상세 화면의 주요 버튼 위에서는 피드백 버튼을 잠시 숨긴다. */
+function useAvoidPageActions(
   ref: React.RefObject<HTMLElement | null>,
   pathname: string | null,
   /** 버튼이 그려진 뒤에만 잰다(마운트 전엔 ref 가 비어 있다) */
@@ -85,23 +80,22 @@ function useOverLandingHero(
   useLayoutEffect(() => {
     const fab = ref.current;
     if (!enabled || !fab) return;
-    // 히어로는 랜딩에만 있다 — 다른 경로는 듣지도 않는다
-    if (pathname !== "/") {
-      fab.removeAttribute("data-over-hero");
+    const landing = pathname === "/";
+    if (!landing && !/^\/(crops|programs)\/[^/]+$/.test(pathname ?? "")) {
+      fab.removeAttribute("data-over-actions");
       return;
     }
     let raf = 0;
     const measure = () => {
       raf = 0;
-      // 매번 찾는다 — 첫 로드는 레이아웃(이 버튼)이 하이드레이션될 때 랜딩 본문이 아직 스트리밍 중일 수 있다(dev 실측: 히어로 없음 → 영영 안 잼)
-      const hero = document.querySelector<HTMLElement>("[data-landing-hero]");
+      // 본문이 스트리밍되는 동안 대상이 뒤늦게 나타날 수 있다.
+      const targets = document.querySelectorAll(landing ? "[data-landing-hero]" : "[data-detail-actions]");
       const f = fab.getBoundingClientRect();
-      if (!hero || f.width === 0) {
-        fab.removeAttribute("data-over-hero");
-        return;
-      }
-      const h = hero.getBoundingClientRect();
-      fab.toggleAttribute("data-over-hero", h.top < f.bottom && h.bottom > f.top - 8);
+      const overlaps = f.width > 0 && Array.from(targets).some((target) => {
+        const r = target.getBoundingClientRect();
+        return r.left < f.right && r.right > f.left && r.top < f.bottom && r.bottom > f.top - 8;
+      });
+      fab.toggleAttribute("data-over-actions", overlaps);
     };
     const schedule = () => {
       if (!raf) raf = requestAnimationFrame(measure);
@@ -119,7 +113,7 @@ function useOverLandingHero(
       window.removeEventListener("load", schedule);
       lates.forEach((t) => window.clearTimeout(t));
       if (raf) cancelAnimationFrame(raf);
-      fab.removeAttribute("data-over-hero");
+      fab.removeAttribute("data-over-actions");
     };
   }, [ref, pathname, enabled]);
 }
@@ -135,7 +129,7 @@ export function FeedbackWidget() {
   const fabRef = useRef<HTMLButtonElement>(null);
   /* 키보드 포커스(푸터 '이용약관' 등)를 가리면 비켜난다 — 10/3 QA 1440 41% 가림 */
   const dodge = useFocusDodge(fabRef);
-  useOverLandingHero(fabRef, pathname, mounted);
+  useAvoidPageActions(fabRef, pathname, mounted);
 
   // eslint-disable-next-line react-hooks/set-state-in-effect -- SSR hydration 우회 표준 패턴
   useEffect(() => { setMounted(true); }, []);

@@ -180,3 +180,22 @@
     font-size: var(--fs-body-sm, 13px);
   }
 }
+
+.historyLink {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 8px;
+  padding: 12px 14px;
+  min-height: 48px;
+  background: color-mix(in srgb, var(--primary) 7%, var(--card));
+  border-radius: 8px;
+  color: var(--primary);
+  font-size: var(--fs-body-sm);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.historyLink svg:last-child {
+  margin-left: auto;
+}

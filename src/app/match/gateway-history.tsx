@@ -6,13 +6,14 @@
  * 2026-10-06: 정착 유형 진단만 남던 목록에 빠른 점검·적합도 진단 결과도 함께 보인다(QA Q4-W11, 재방문 = M7 지표).
  * 서버와 하이드레이션 첫 렌더는 빈 목록이라 아무것도 그리지 않는다 — 기록이 있으면 마운트 뒤 나타난다.
  */
-import { ChevronRight, History, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronRight, History, Trash2 } from "lucide-react";
 import { useDialog } from "@/components/ui/confirm-dialog";
 import { calculateResult } from "@/lib/data/assessment";
 import { FARM_TYPES, migrateFarmTypeId } from "@/lib/data/match-questions";
 import { getPersona } from "@/lib/data/personas";
 import { quickResult } from "@/lib/data/quick-check";
-import type { DiagnosisHistoryItem } from "@/lib/diagnosis/history";
+import { HISTORY_MAX_ITEMS, type DiagnosisHistoryItem } from "@/lib/diagnosis/history";
+import { useDiagnosisImpression } from "@/lib/diagnosis/use-diagnosis-impression";
 import { useDiagnosisHistory } from "@/lib/diagnosis/use-diagnosis-history";
 import s from "./service-gateway.module.css";
 
@@ -61,12 +62,15 @@ function describe(item: DiagnosisHistoryItem): HistoryRow {
 }
 
 interface GatewayHistoryProps {
+  expanded: boolean;
+  onExpand: (expanded: boolean) => void;
   onOpen: (item: DiagnosisHistoryItem) => void;
 }
 
-export function GatewayHistory({ onOpen }: GatewayHistoryProps) {
+export function GatewayHistory({ onOpen, expanded, onExpand }: GatewayHistoryProps) {
   const { history, hasHistory, clearHistory } = useDiagnosisHistory();
   const { confirm } = useDialog();
+  const ref = useDiagnosisImpression("history", hasHistory);
   if (!hasHistory) return null;
 
   /** 되돌릴 수 없는 삭제 — 세 진단 기록이 한꺼번에 지워지므로 한 번 묻는다 (10/6 2차 QA R2-Q4, 공용 다이얼로그) */
@@ -78,13 +82,16 @@ export function GatewayHistory({ onOpen }: GatewayHistoryProps) {
       tone: "danger",
       icon: Trash2,
     });
-    if (ok) clearHistory();
+    if (ok) {
+      onExpand(false);
+      clearHistory();
+    }
   };
 
   return (
-    <section className={s.historySection} aria-labelledby="gateway-history-title">
+    <section ref={ref} className={s.historySection} aria-labelledby="gateway-history-title">
       <div className={s.historyHeader}>
-        <h2 id="gateway-history-title" className={s.historyTitle}>
+        <h2 id="gateway-history-title" tabIndex={-1} className={s.historyTitle}>
           <History size={16} aria-hidden="true" />
           이전 진단 결과
         </h2>
@@ -93,8 +100,8 @@ export function GatewayHistory({ onOpen }: GatewayHistoryProps) {
           전체 삭제
         </button>
       </div>
-      <ul className={s.historyList}>
-        {history.map((item) => {
+      <ul id="gateway-history-list" className={s.historyList}>
+        {(expanded ? history : history.slice(0, 1)).map((item) => {
           const row = describe(item);
           return (
             <li key={item.resultId}>
@@ -114,15 +121,27 @@ export function GatewayHistory({ onOpen }: GatewayHistoryProps) {
                   </span>
                   <span className={s.historyRegions}>{row.sub}</span>
                 </span>
-                <ChevronRight size={16} className={s.historyArrow} aria-hidden="true" />
+                <span className={s.historyArrow}>다시 보기 <ChevronRight size={16} aria-hidden="true" /></span>
               </button>
             </li>
           );
         })}
       </ul>
-      <p className={s.historyHint}>
-        결과는 이 브라우저에만 저장돼요. 전체 삭제로 기록을 지울 수 있어요.
-      </p>
+      <div className={s.historyFooter}>
+        <p className={s.historyHint}>이 브라우저에 최근 {HISTORY_MAX_ITEMS}건까지 보관해요.</p>
+        {history.length > 1 && (
+          <button
+            type="button"
+            className={s.historyToggle}
+            aria-expanded={expanded}
+            aria-controls="gateway-history-list"
+            onClick={() => onExpand(!expanded)}
+          >
+            {expanded ? "접기" : `전체 ${history.length}건 보기`}
+            <ChevronDown size={15} aria-hidden="true" />
+          </button>
+        )}
+      </div>
     </section>
   );
 }

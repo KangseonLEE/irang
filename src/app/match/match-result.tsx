@@ -20,6 +20,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { programStatusLabel } from "@/lib/program-status";
 import { CropLinkCard } from "@/components/crops/crop-link-card";
 import { ShareButtons } from "@/components/share/share-buttons";
+import { ResultFollowUp } from "./result-follow-up";
 import { ReferenceNotice } from "@/components/ui/reference-notice";
 import type { FarmType } from "@/lib/data/match-questions";
 import { PersonalizedRoadmap } from "@/components/match/personalized-roadmap";
@@ -63,6 +64,8 @@ export function MatchResult({
           ))}
         </div>
       </div>
+
+      <ResultFollowUp mode="match" resultId={resultId} />
 
       <ReferenceNotice text="유형 분류와 추천 정보는 공공데이터 기반 참고 가이드예요. 최종 결정은 현지 방문과 전문가 상담을 권장해요." />
 
@@ -178,7 +181,7 @@ export function MatchResult({
         <ShareButtons resultId={resultId} farmTypeLabel={farmType.label} />
       )}
       {saveStatus === "saving" && (
-        <p className={s.savingHint}>결과를 저장하고 있어요...</p>
+        <p className={s.savingHint}>공유 링크를 준비하고 있어요…</p>
       )}
 
       {/* 액션 버튼 */}

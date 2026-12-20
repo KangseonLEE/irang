@@ -7,6 +7,7 @@
 
 import Link from "@/components/ui/app-link";
 import {
+  ArrowLeft,
   ArrowRight,
   ChevronRight,
   MapPin,
@@ -65,6 +66,9 @@ export function HistoryResult({
 
   return (
     <div className={s.page} data-assess-result="match">
+      <button type="button" onClick={onBack} className={s.navBtnBack}>
+        <ArrowLeft size={16} aria-hidden="true" /> 이전 진단 목록
+      </button>
       {/* 유형 카드 */}
       <div className={s.farmTypeCard}>
         <span className={s.farmTypeEmoji}>{farmType.emoji}</span>

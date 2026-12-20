@@ -26,7 +26,13 @@ export function AssessEntryTracker() {
       const from = entry?.dataset.assessEntry;
       if (from) {
         analytics.assessEntryClick(from);
-        rememberAssessEntry(from);
+        const mode = entry?.dataset.assessMode;
+        if (mode === "quick" || mode === "assess") {
+          analytics.diagnosisFlow(from, mode, "click");
+        }
+        if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+          rememberAssessEntry(from, Date.now(), mode);
+        }
       }
 
       const jump = target.closest<HTMLElement>("[data-community-jump]");

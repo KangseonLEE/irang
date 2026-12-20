@@ -10,12 +10,14 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { HISTORY_STORAGE_KEY } from "@/lib/diagnosis/history";
 
 const events: string[] = [];
+const flow: string[] = [];
 vi.mock("@/lib/analytics", () => ({
   trackEvent: () => {},
   analytics: new Proxy(
     {},
     {
-      get: (_t, name: string) => () => {
+      get: (_t, name: string) => (...args: string[]) => {
+        if (name === "diagnosisFlow") flow.push(args.join(":"));
         events.push(name);
       },
     },
@@ -56,6 +58,7 @@ async function pick(label: string) {
 beforeEach(() => {
   vi.useFakeTimers();
   events.length = 0;
+  flow.length = 0;
   saved.length = 0;
   idSeq = 0;
   localStorage.clear();
@@ -72,6 +75,19 @@ describe("빠른 점검 — 완료 이벤트·저장은 같은 답이면 한 번
     await pick("부업·취미");
     await pick(capital);
   }
+
+  it("브라우저에 저장이 막혀도 결과를 표시하고 저장 완료라고 안내하지 않는다", async () => {
+    const blocked = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("quota"); });
+    try {
+      render(<QuickWizard />);
+      await answerAll("1억 미만");
+      expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
+      expect(screen.getByText(/저장된 기록이 없어요/)).toBeTruthy();
+      expect(screen.queryByText("이전 진단 결과")).toBeNull();
+    } finally {
+      blocked.mockRestore();
+    }
+  });
 
   it("결과 → 뒤로 → 같은 답으로 다시 결과: 이벤트·저장 늘지 않음 / 답을 바꾸면 새 결과 / 다시 점검하기는 새로 센다", async () => {
     render(<QuickWizard />);
@@ -96,6 +112,7 @@ describe("빠른 점검 — 완료 이벤트·저장은 같은 답이면 한 번
     fireEvent.click(screen.getByText("다시 점검하기"));
     await answerAll("1억 이상 3억 미만");
     expect(count("quickCheckComplete")).toBe(3);
+    expect(flow).toEqual(["other:quick:first_answer", "other:quick:complete", "other:quick:first_answer", "other:quick:complete"]);
     expect(saved).toHaveLength(3);
     expect(historyIds()).toHaveLength(2);
   });
@@ -155,6 +172,7 @@ describe("정착 유형 진단 — 다시 시작·답 변경이 새 결과로 �
     await pick("산간 마을");
     await act(async () => {});
     expect(count("matchComplete")).toBe(3);
+    expect(flow).toEqual(["other:match:first_answer", "other:match:complete", "other:match:first_answer", "other:match:complete"]);
     expect(saved.map((s) => s.id)).toEqual(["id0000000001", "id0000000002", "id0000000003"]);
 
     // "링크 복사"는 지금 결과(마지막 id) — 예전엔 첫 결과를 복사했다

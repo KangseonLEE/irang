@@ -20,6 +20,7 @@ import {
   saveAssessmentResult,
 } from "@/lib/assess-result";
 import { MatchResult } from "./match-result";
+import { useDiagnosisFlow } from "./use-diagnosis-flow";
 import { useDiagnosisHistory } from "@/lib/diagnosis/use-diagnosis-history";
 import { useWizardBackGuard } from "@/lib/diagnosis/use-wizard-back-guard";
 import s from "./match-wizard.module.css";
@@ -41,6 +42,7 @@ export function MatchWizard({ onBack }: MatchWizardProps) {
   const dimScores = prefill.scores;
   const [ageGroup, setAgeGroup] = useState(prefill.ageGroup);
   const { addResult } = useDiagnosisHistory();
+  const { firstAnswer, complete, resetFlow } = useDiagnosisFlow("match");
 
   // 빠른 연타 클릭 방어 — setTimeout 전환 중 추가 클릭 차단
   const transitionRef = useRef(false);
@@ -77,6 +79,7 @@ export function MatchWizard({ onBack }: MatchWizardProps) {
       // 단일 선택 전환 중 연타 방어
       if (!currentQuestion.multiple && transitionRef.current) return;
 
+      firstAnswer();
       const qId = currentQuestion.id;
       setAnswers((prev) => {
         const current = prev[qId] || [];
@@ -104,7 +107,7 @@ export function MatchWizard({ onBack }: MatchWizardProps) {
         }, 400);
       }
     },
-    [currentQuestion, step, totalSteps]
+    [currentQuestion, step, totalSteps, firstAnswer]
   );
 
   const handleNext = useCallback(() => {
@@ -127,6 +130,8 @@ export function MatchWizard({ onBack }: MatchWizardProps) {
   }, [step, showResult, onBack]);
 
   const handleReset = useCallback(() => {
+    resetFlow();
+    setResultId(null);
     transitionRef.current = false;
     savedKeyRef.current = null; // "다시 시작하기"로 새로 마치면 같은 답이어도 새 결과로 센다
     setStep(0);
@@ -135,7 +140,7 @@ export function MatchWizard({ onBack }: MatchWizardProps) {
     setAgeGroup(undefined);
     setShowResult(false);
     window.scrollTo(0, 0);
-  }, []);
+  }, [resetFlow]);
 
   // 브라우저 뒤로가기 = 한 문항 뒤로 (결과 → 마지막 문항 → … → 첫 문항, 2026-10-06 QA Q4-W11)
   useWizardBackGuard(showResult ? totalSteps : step, handleBack);
@@ -148,6 +153,7 @@ export function MatchWizard({ onBack }: MatchWizardProps) {
     savedKeyRef.current = key;
 
     analytics.matchComplete();
+    complete();
 
     const id = generateResultId();
     currentIdRef.current = id;
@@ -188,7 +194,7 @@ export function MatchWizard({ onBack }: MatchWizardProps) {
       .catch(() => {
         if (currentIdRef.current === id) setSaveStatus("error");
       });
-  }, [showResult, answers, ageGroup, dimScores, addResult, searchParams]);
+  }, [showResult, answers, ageGroup, dimScores, addResult, searchParams, complete]);
 
   // 결과 계산
   const topProvinces = useMemo(

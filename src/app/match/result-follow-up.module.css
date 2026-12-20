@@ -1,0 +1,38 @@
+.followUp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: 16px;
+  padding: 4px 12px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--primary) 5%, var(--card));
+  font-size: var(--fs-caption);
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+.followUp a {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 44px;
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.followUp svg { flex-shrink: 0; }
+
+.followUp strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.followUp p {
+  margin: 8px 0;
+  color: var(--foreground);
+}
+
+@media print {
+  .followUp { display: none; }
+}

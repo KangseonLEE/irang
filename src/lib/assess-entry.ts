@@ -53,10 +53,11 @@ export function captureLandingTags(search: string): void {
 }
 
 /** 진입 버튼 클릭 — AssessEntryTracker 가 부른다 */
-export function rememberAssessEntry(from: string, now = Date.now()): void {
+export function rememberAssessEntry(from: string, now = Date.now(), mode?: string): void {
   if (!isValidEntryFrom(from)) return;
   try {
-    sessionStorage.setItem(ENTRY_KEY, JSON.stringify({ from, at: now }));
+    const path = mode && /^(crop|program)_detail(_top)?$/.test(from) ? window.location.pathname : undefined;
+    sessionStorage.setItem(ENTRY_KEY, JSON.stringify({ from, at: now, mode, path }));
   } catch {
     // 저장소 막힘 — 기록 없이 진행
   }
@@ -66,6 +67,8 @@ export function rememberAssessEntry(from: string, now = Date.now()): void {
 export function noteVisitedPath(pathname: string): void {
   if (isAssessPath(pathname) || !isValidEntryPath(pathname)) return;
   try {
+    const entry = activeEntry(Date.now());
+    if (entry?.path && entry.path !== pathname) sessionStorage.removeItem(ENTRY_KEY);
     sessionStorage.setItem(LAST_PATH_KEY, pathname);
   } catch {
     // 저장소 막힘
@@ -79,19 +82,50 @@ export interface AssessEntry {
   utm_medium: string | null;
 }
 
+function activeEntry(now: number) {
+  try {
+    const raw = sessionStorage.getItem(ENTRY_KEY);
+    if (!raw) return null;
+    const { from, at, mode, path } = JSON.parse(raw);
+    if (isValidEntryFrom(from) && typeof at === "number" && at <= now && now - at <= ENTRY_TTL_MS) {
+      return { from, mode, path };
+    }
+  } catch {
+    // 저장소 차단 또는 오래된 값
+  }
+  return null;
+}
+
+/** 클릭한 상세 화면과 진단 종류가 그대로일 때만 복귀 링크를 만든다. */
+export function readDetailEntry(mode: string, now = Date.now()) {
+  const entry = activeEntry(now);
+  if (!entry || entry.mode !== mode || !isValidEntryPath(entry.path)) return null;
+  const { from, path } = entry;
+  if (/^crop_detail(_top)?$/.test(from) && /^\/crops\/(?!compare$)[a-z0-9-]+$/.test(path)) {
+    return { from, path, label: "보던 작물로 돌아가기" };
+  }
+  if (/^program_detail(_top)?$/.test(from) && /^\/programs\/(?!roadmap$)[a-zA-Z0-9_-]+$/.test(path)) {
+    return { from, path, label: "보던 지원사업으로 돌아가기" };
+  }
+  return null;
+}
+
+/** 선택 화면이나 다른 진단으로 전환하면 직전 상세의 진입 기록을 해제한다. */
+export function clearDetailEntry(nextMode = "select") {
+  try {
+    const entry = activeEntry(Date.now());
+    if (entry?.path && entry.mode !== nextMode) sessionStorage.removeItem(ENTRY_KEY);
+  } catch {
+    // 저장소 차단
+  }
+}
+
 export function readAssessEntry(now = Date.now()): AssessEntry {
-  let entry_from: string | null = null;
+  const entry_from = activeEntry(now)?.from ?? null;
   let entry_path: string | null = null;
   let utm_source: string | null = null;
   let utm_medium: string | null = null;
   try {
-    const raw = sessionStorage.getItem(ENTRY_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as { from?: unknown; at?: unknown };
-      if (isValidEntryFrom(parsed.from) && typeof parsed.at === "number" && now - parsed.at <= ENTRY_TTL_MS) {
-        entry_from = parsed.from;
-      }
-    }
     const last = sessionStorage.getItem(LAST_PATH_KEY);
     if (isValidEntryPath(last)) entry_path = last;
     const tags = sessionStorage.getItem(LANDING_TAGS_KEY);
@@ -115,6 +149,7 @@ export function resultClickTarget(href: string, origin: string): string {
     return "other";
   }
   if (url.origin !== origin) return "external";
+  if (url.pathname === "/match" && url.hash === "#gateway-history-title") return "history";
   const seg = url.pathname.split("/")[1] ?? "";
   switch (seg) {
     case "regions":
