@@ -56,7 +56,6 @@ export default async function RegionsPage({ searchParams }: PageProps) {
   const regions = parseRegions(params);
   const selectedCropId = params.crop ?? null;
   const hasSelection = regions.length > 0;
-  const year = new Date().getFullYear();
   const tab: TabId = isTabId(params.tab) ? params.tab : "climate";
 
   const selectedRegionIds = regions.map((r) => r.id);
@@ -92,7 +91,7 @@ export default async function RegionsPage({ searchParams }: PageProps) {
         icon={<Icon icon={MapPin} size="md" />}
         label="Region Compare"
         title="지역 비교"
-        description={`${year}년 기상 관측 데이터로 지역별 기후·인프라를 비교해요. 위에서 최대 3곳까지, 시·군·구 단위로 좁혀서 골라보세요.`}
+        description="기상 관측 자료와 생활 인프라를 비교해요. 시·군·구 단위로 최대 3곳까지 골라보세요."
       />
 
       <Suspense
@@ -116,7 +115,7 @@ export default async function RegionsPage({ searchParams }: PageProps) {
             <CompareLoadingOverlay />
           <Suspense key={tab} fallback={<CompareDataSkeleton />}>
             {tab === "climate" && (
-              <ClimateView regions={regions} year={year} />
+              <ClimateView regions={regions} />
             )}
             {tab === "infra" && <InfraView regions={regions} />}
             {tab === "suitability" && (

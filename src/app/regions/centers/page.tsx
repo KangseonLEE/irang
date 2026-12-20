@@ -12,9 +12,9 @@ export const metadata: Metadata = {
   // 문서 제목·설명·canonical·공유 카드를 같은 값에서 — 종전엔 공유 카드가 사이트 기본 제목·설명을
   // 물려받고 og:url 도 없었다 (10/6 QA1 Q2-W3)
   ...pageMetadata({
-    title: "귀농귀촌지원센터 전국 안내",
+    title: "전국 귀농귀촌지원센터 찾기 — 시·군별 상담 기관과 홈페이지",
     description:
-      "광역 9개 시·도와 전국 시·군 귀농귀촌지원센터 연락처, 운영시간을 한곳에서 확인하세요. 귀농 상담 예약에 참고하세요.",
+      "귀농·귀촌을 준비하는 시·군 이름으로 상담 기관을 검색하세요. 지역별 귀농귀촌지원센터, 농업기술센터와 지자체 공식 홈페이지를 안내합니다.",
     path: "/regions/centers",
   }),
   keywords: ["귀농지원센터", "귀농상담", "귀농귀촌지원센터", "귀농 문의"],
@@ -41,7 +41,7 @@ export default function CentersHubPage() {
         icon={<Building2 size={18} aria-hidden="true" />}
         label="지자체 센터"
         title="귀농 상담은 지역 센터에서"
-        description="전국 광역·시·군 귀농귀촌지원센터를 한 번에 연결해 드려요."
+        description="시·도를 고르고 시·군 이름을 검색하면 지역 상담 기관과 홈페이지를 찾을 수 있어요."
       />
 
       {/* ── stat strip ── */}

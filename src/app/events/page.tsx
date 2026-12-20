@@ -25,7 +25,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { CardGrid } from "@/components/ui/card-grid";
 import { EventPhotoCard } from "@/components/events/event-photo-card";
 import { meaningfulCost } from "@/components/events/event-fields";
-import { eventImageCreditNote } from "@/lib/events/event-image";
+import { eventCardImages, eventImageCreditNote } from "@/lib/events/event-image";
 import { shareMetadata } from "@/lib/seo/share-metadata";
 import { ViewToggle, type ViewMode } from "@/components/ui/view-toggle";
 import { ListToolbar } from "@/components/ui/list-toolbar";
@@ -94,6 +94,7 @@ export default async function EventsPage({ searchParams }: PageProps) {
   const events = sortEvents(rawEvents, currentSort);
   // 카드 보기 아래 출처 한 줄(마을 사진·행사 포스터가 보일 때만)
   const creditNote = eventImageCreditNote(events);
+  const cardImages = viewMode === "card" ? eventCardImages(events) : [];
 
   // 테이블 페이지네이션
   const tablePage = Math.max(1, Number(params.page) || 1);
@@ -248,7 +249,7 @@ export default async function EventsPage({ searchParams }: PageProps) {
                 style={{ animationDelay: `${Math.min(i, 5) * 30}ms` }}
               >
                 {/* 카드 제목 h2 — 이 목록은 h1(페이지 제목) 바로 아래 (10/4 axe heading-order) */}
-                <EventPhotoCard event={event} priority={i < 4} headingLevel={2} />
+                <EventPhotoCard event={event} image={cardImages[i]} priority={i < 4} headingLevel={2} />
               </div>
             ))}
           </CardGrid>

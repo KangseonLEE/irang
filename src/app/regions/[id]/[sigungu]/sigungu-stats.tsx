@@ -476,12 +476,14 @@ export function SigunguStats({
 
 
       {/* ── 기후 정보 (공용 컴포넌트) ── */}
-      {climate && (
+      {climate ? (
         <ClimateSection
           climate={climate}
           provinceShortName={provinceShortName}
-          notice={`시군구별 기상 관측소가 없어 ${provinceShortName} 대표 관측소 데이터를 표시해요.`}
+          notice={`${provinceShortName} 지역의 ${climate.stnName} 관측소 자료예요.`}
         />
+      ) : (
+        <p className={s.fallbackNotice}>기후 정보를 불러오지 못했어요. 잠시 후 다시 확인해 주세요.</p>
       )}
 
       {hasFallback && (

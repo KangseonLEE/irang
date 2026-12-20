@@ -115,7 +115,6 @@ export default async function GuDetailPage({ params }: PageProps) {
     return crop ? [{ crop, areaHa: entry.areaHa }] : [];
   });
 
-  const year = new Date().getFullYear();
 
   // 지역 관련 지원사업 / 교육 / 행사 — 시·군·구 상세와 같은 경로(DB ∪ 정적, 날짜 파생 상태, 마감 제외,
   // 다른 시·군 전용 지원사업 제외). 시·군 판정은 구가 아니라 시 단위라 상위 시를 "이 지역"으로 본다 (10/6 QA1·QA2)
@@ -386,7 +385,7 @@ export default async function GuDetailPage({ params }: PageProps) {
 
       {/* -- 데이터 출처 -- */}
       <footer className={s.sourceNotice}>
-        <DataSource source={`${year}년 기준 · 기상청 ASOS · SGIS 통계지리정보 · 건강보험심사평가원 · 교육부 NEIS`} />
+        <DataSource source="기상청 ASOS · SGIS 통계지리정보 · 건강보험심사평가원 · 교육부 NEIS" />
       </footer>
     </div>
   );

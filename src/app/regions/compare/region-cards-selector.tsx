@@ -460,12 +460,12 @@ export function RegionCardsSelector({ selectedRegionIds }: Props) {
               </button>
               <div className={s.cardImageWrap}>
                 <Image
-                  src={`/images/regions/${slot.provinceId}.webp`}
+                  src={`/images/regions/scenes/${slot.provinceId}.webp`}
                   alt=""
                   fill
                   sizes="(max-width: 768px) 100vw, 33vw"
                   className={s.cardImage}
-                  priority={i === 0}
+                  preload={i === 0}
                 />
               </div>
               <div className={s.cardBody}>

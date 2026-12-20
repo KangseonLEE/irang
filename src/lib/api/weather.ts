@@ -1,44 +1,8 @@
-/**
- * 기상청 ASOS 일자료 조회 API 유틸리티
- * - 항상 당해년도 기준으로 조회
- * - 서버 컴포넌트에서만 호출 (API Key 보호)
- */
-
+import { unstable_cache } from "next/cache";
 import { FETCH_TIMEOUT } from "./_build-phase";
 import { buildDataGoKrRequest } from "./_datagokr";
 
 const ASOS_PATH = "1360000/AsosDalyInfoService/getWthrDataList";
-
-// 2026-05-12: ASOS API도 일시적 timeout/빈응답이 가끔 발생 (HIRA 패턴과 동일).
-// 누락 시 카드 자리가 통째 사라져 UX 깨짐 → 1회 retry로 transient 실패 회복.
-async function fetchAsosJson(url: string, extraHeaders: Record<string, string> = {}): Promise<unknown> {
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    try {
-      const res = await fetch(url, {
-        next: { revalidate: 86400 },
-        signal: AbortSignal.timeout(FETCH_TIMEOUT),
-        // 8/30: 브라우저 UA·Accept 명시(정부 사이트 봇 UA 차단 대비, 5/25 #53). 단 data.go.kr의 AWS 대역
-        // 차단(400 code 10)은 UA로 풀리지 않음이 실측됨 — 헤더는 무해하므로 유지.
-        headers: {
-          "User-Agent":
-            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
-          Accept: "application/json,text/plain,*/*",
-          ...extraHeaders,
-        },
-      });
-      if (!res.ok) {
-        // 8/30 확정: Vercel(AWS icn1·hnd1)에서 동일 URL·동일 키가 HTTP 400 INVALID_REQUEST_PARAMETER(code 10).
-        // 로컬(KR 가정망)은 200, 진짜 파라미터 오류는 200+resultCode 02, 잘못된 키는 403 code 30 → data.go.kr
-        // 게이트웨이의 클라우드 대역 차단(위장). 미국 러너는 403/타임아웃. 우회 인프라(API허브·프록시) 결재 대기.
-        throw new Error(`HTTP ${res.status}`);
-      }
-      return await res.json();
-    } catch (err) {
-      if (attempt === 1) throw err;
-    }
-  }
-  throw new Error("unreachable");
-}
 
 interface ASOSItem {
   stnId: string;
@@ -62,25 +26,24 @@ export interface ClimateData {
   totalPrecipitation: number;
   totalSunshine: number;
   avgHumidity: number;
+  /** 평균기온이 관측된 일수. 다른 지표의 결측일은 각각 다를 수 있다. */
   dataCount: number;
   period: string;
 }
 
-/**
- * 특정 관측소의 당해년도 기상 데이터를 조회하여 평균/합계로 집계
- */
-async function fetchClimateData(stnId: string): Promise<ClimateData | null> {
+// 서버 시간대와 무관하게 한국의 마지막 완료일을 쓴다. 1월 1일에는 전년 12월 31일이다.
+function observationEnd(daysAgo: number) {
+  return new Date(Date.now() + 9 * 3600_000 - daysAgo * 86400_000)
+    .toISOString().slice(0, 10).replaceAll("-", "");
+}
 
-  const year = new Date().getFullYear();
-  const today = new Date();
-  // 어제까지의 데이터만 조회 (당일 데이터는 미제공)
-  const yesterday = new Date(today);
-  yesterday.setDate(yesterday.getDate() - 1);
+function numbers(items: ASOSItem[], key: keyof ASOSItem) {
+  return items.map((item) => Number.parseFloat(item[key])).filter(Number.isFinite);
+}
 
-  const startDt = `${year}0101`;
-  const endDt = `${year}${String(yesterday.getMonth() + 1).padStart(2, "0")}${String(yesterday.getDate()).padStart(2, "0")}`;
-
-  // 프록시(DATA_GO_KR_PROXY_URL) 또는 직접 호출 — _datagokr.ts 참조
+async function readStation(stnId: string, endDt: string): Promise<ClimateData> {
+  const year = endDt.slice(0, 4);
+  const startDt = year + "0101";
   const req = buildDataGoKrRequest(ASOS_PATH, {
     dataCd: "ASOS",
     dateCd: "DAY",
@@ -90,61 +53,88 @@ async function fetchClimateData(stnId: string): Promise<ClimateData | null> {
     dataType: "JSON",
     numOfRows: "366",
   });
-  if (!req) {
-    console.error("DATA_GO_KR_API_KEY(or PROXY) is not set");
-    return null;
+  if (!req) throw new Error("기상청 연결 설정 없음");
+
+  // 날짜마다 달라지는 원문 URL 대신 검증한 지점별 집계만 저장한다.
+  const response = await fetch(req.url, {
+    cache: "no-store",
+    signal: AbortSignal.timeout(FETCH_TIMEOUT),
+    headers: { Accept: "application/json", ...req.headers },
+  });
+  if (!response.ok) throw new Error(`ASOS HTTP ${response.status}`);
+  const body = (await response.json())?.response;
+  const items: ASOSItem[] = body?.body?.items?.item;
+  if (!Array.isArray(items) || !items.length ||
+      (body.header?.resultCode && body.header.resultCode !== "00")) {
+    throw new Error("관측 자료 없음");
   }
-
-  try {
-    const json = (await fetchAsosJson(req.url, req.headers)) as {
-      response?: { body?: { items?: { item?: ASOSItem[] } } };
-    };
-    const items = json?.response?.body?.items?.item;
-
-    if (!items || items.length === 0) return null;
-
-    // 유효한 데이터만 필터링 (빈 문자열 제외)
-    const validItems = items.filter((item) => item.avgTa !== "");
-
-    if (validItems.length === 0) return null;
-
-    const avgTemp = avg(validItems.map((i) => parseFloat(i.avgTa)));
-    const maxTaValues = validItems.filter((i) => i.maxTa !== "").map((i) => parseFloat(i.maxTa));
-    const minTaValues = validItems.filter((i) => i.minTa !== "").map((i) => parseFloat(i.minTa));
-    const maxTemp = maxTaValues.length > 0 ? Math.max(...maxTaValues) : 0;
-    const minTemp = minTaValues.length > 0 ? Math.min(...minTaValues) : 0;
-    const totalPrecipitation = sum(validItems.map((i) => parseFloat(i.sumRn) || 0));
-    const totalSunshine = sum(validItems.filter((i) => i.sumSsHr !== "").map((i) => parseFloat(i.sumSsHr)));
-    const avgHumidity = avg(validItems.filter((i) => i.avgRhm !== "").map((i) => parseFloat(i.avgRhm)));
-
-    return {
-      stnId,
-      stnName: validItems[0].stnNm,
-      avgTemp: round(avgTemp),
-      maxTemp: round(maxTemp),
-      minTemp: round(minTemp),
-      totalPrecipitation: round(totalPrecipitation),
-      totalSunshine: round(totalSunshine),
-      avgHumidity: round(avgHumidity),
-      dataCount: validItems.length,
-      period: `${year}.01.01 ~ ${endDt.slice(4, 6)}.${endDt.slice(6, 8)}`,
-    };
-  } catch (error) {
-    console.error(`Failed to fetch climate data for station ${stnId}:`, error);
-    return null;
-  }
+  // 한 항목이 결측이어도 나머지 일자료는 집계에 사용한다.
+  const valid = items.filter((row) =>
+    String(row.stnId) === stnId && row.stnNm &&
+    [row.avgTa, row.minTa, row.maxTa, row.sumRn, row.sumSsHr, row.avgRhm]
+      .some((value) => Number.isFinite(Number.parseFloat(value))) &&
+    /^\d{4}-\d{2}-\d{2}$/.test(row.tm) && row.tm.replaceAll("-", "") >= startDt &&
+    row.tm.replaceAll("-", "") <= endDt
+  );
+  const temps = numbers(valid, "avgTa");
+  const max = numbers(valid, "maxTa");
+  const min = numbers(valid, "minTa");
+  if (!temps.length || !max.length || !min.length) throw new Error("유효한 기온 관측값 없음");
+  const dates = valid.map((row) => row.tm).sort();
+  const first = dates[0].replaceAll("-", ".");
+  const last = dates[dates.length - 1].slice(5).replace("-", ".");
+  return {
+    stnId,
+    stnName: valid[0].stnNm,
+    avgTemp: round(avg(temps)),
+    maxTemp: round(Math.max(...max)),
+    minTemp: round(Math.min(...min)),
+    totalPrecipitation: round(sum(numbers(valid, "sumRn"))),
+    totalSunshine: round(sum(numbers(valid, "sumSsHr"))),
+    avgHumidity: round(avg(numbers(valid, "avgRhm"))),
+    dataCount: temps.length,
+    period: first + " ~ " + last,
+  };
 }
 
-/**
- * 여러 관측소의 기상 데이터를 병렬 조회
- */
-export async function fetchMultipleClimateData(stnIds: string[]): Promise<ClimateData[]> {
-  const results = await Promise.allSettled(stnIds.map((id) => fetchClimateData(id)));
+// 시·군·구 페이지가 같은 관측소를 동시에 요청해도 원본은 한 번만 받는다.
+// 완료와 실패 모두 즉시 해제해 다음 조회의 재검증을 막지 않는다.
+const inFlight = new Map<string, Promise<ClimateData>>();
 
-  return results
-    .filter((r): r is PromiseFulfilledResult<ClimateData | null> => r.status === "fulfilled")
-    .map((r) => r.value)
-    .filter((v): v is ClimateData => v !== null);
+function loadStation(id: string, daysAgo: number) {
+  const end = observationEnd(daysAgo);
+  const key = id + "/" + end;
+  const pending = inFlight.get(key);
+  if (pending) return pending;
+
+  const result = readStation(id, end).catch((error) => {
+    if (daysAgo !== 1) throw error;
+    return readStation(id, end);
+  }).finally(() => inFlight.delete(key));
+  inFlight.set(key, result);
+  return result;
+}
+
+// 날짜를 캐시 키에서 빼고 마지막 정상 집계를 지점별로 유지한다.
+// 재검증이 실패하면 Next가 이전 값을 보존하고 다음 요청에서 재시도한다.
+const latest = unstable_cache((id: string) => loadStation(id, 1),
+  ["asos-summary-v2"], { revalidate: 21600 });
+
+// 최초 요청에 저장분이 없으면 프록시에 남아 있을 수 있는 전날 조회분을 확인한다.
+const previous = unstable_cache((id: string) => loadStation(id, 2),
+  ["asos-previous-v2"], { revalidate: 3600 });
+
+export async function fetchMultipleClimateData(stnIds: string[]): Promise<ClimateData[]> {
+  if (!process.env.DATA_GO_KR_API_KEY && !(process.env.DATA_GO_KR_PROXY_URL && process.env.DATA_GO_KR_PROXY_SECRET)) {
+    return [];
+  }
+  const ids = [...new Set(stnIds)];
+  const results = await Promise.allSettled(ids.map((id) => latest(id).catch(() => previous(id))));
+  return results.flatMap((result, i) => {
+    if (result.status === "fulfilled") return [result.value];
+    console.warn("기후 정보 조회 실패", ids[i]);
+    return [];
+  });
 }
 
 // --- 유틸 ---

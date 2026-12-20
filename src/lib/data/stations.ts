@@ -32,7 +32,7 @@ export const STATIONS: Station[] = [
   // 강원도
   { stnId: "101", name: "춘천", province: "강원도", description: "강원 내륙", sgisCode: "32", hiraSidoCd: "320000", eduCode: "K10" },
   { stnId: "211", name: "인제", province: "강원도", description: "산간 고랭지", sgisCode: "32", hiraSidoCd: "320000", eduCode: "K10" },
-  { stnId: "217", name: "정선", province: "강원도", description: "고랭지 농업", sgisCode: "32", hiraSidoCd: "320000", eduCode: "K10" },
+  { stnId: "217", name: "정선군", province: "강원도", description: "고랭지 농업", sgisCode: "32", hiraSidoCd: "320000", eduCode: "K10" },
 
   // 충청도
   { stnId: "131", name: "청주", province: "충청북도", description: "충북 중심", sgisCode: "33", hiraSidoCd: "330000", eduCode: "M10" },
@@ -42,8 +42,8 @@ export const STATIONS: Station[] = [
   // 전라도
   { stnId: "146", name: "전주", province: "전라북도", description: "호남 평야", sgisCode: "35", hiraSidoCd: "350000", eduCode: "P10" },
   { stnId: "156", name: "광주", province: "광주광역시", description: "전남 기준점", sgisCode: "24", hiraSidoCd: "240000", eduCode: "F10" },
-  { stnId: "262", name: "보성", province: "전라남도", description: "차 재배지", sgisCode: "36", hiraSidoCd: "360000", eduCode: "Q10" },
-  { stnId: "259", name: "순천", province: "전라남도", description: "남해안 온난", sgisCode: "36", hiraSidoCd: "360000", eduCode: "Q10" },
+  { stnId: "262", name: "고흥", province: "전라남도", description: "고흥반도 해안", sgisCode: "36", hiraSidoCd: "360000", eduCode: "Q10" },
+  { stnId: "259", name: "강진군", province: "전라남도", description: "남해안 온난", sgisCode: "36", hiraSidoCd: "360000", eduCode: "Q10" },
 
   // 경상도
   { stnId: "143", name: "대구", province: "대구광역시", description: "경북 분지", sgisCode: "22", hiraSidoCd: "230000", eduCode: "D10" },

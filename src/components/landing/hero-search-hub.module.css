@@ -518,13 +518,21 @@
 }
 
 .typeGrid > .typeItem {
-  flex: 0 0 min(82%, 320px);
+  /* 마지막 장까지 스냅된 위치와 활성 점이 일치하도록 넓은 가로 화면에서도 2/3 이상을 채운다. */
+  flex: 0 0 clamp(70%, 320px, 82%);
   scroll-snap-align: start;
 }
 
 /* 위치 점 — 카드 아래. 768+ 는 SnapDots 자체 CSS 가 숨긴다 */
-.typeDots {
-  margin-top: 2px;
+/* 여섯 점의 시각 크기를 유지하고 휴대폰에서 누르는 영역을 44px로 넓힌다. */
+.typeDots[role="group"] {
+  margin-top: 0;
+  gap: 0;
+}
+
+.typeDots > button {
+  border-width: 18px;
+  border-radius: 24px;
 }
 
 @media (min-width: 640px) {
@@ -605,25 +613,28 @@
   border-color: #fff;
 }
 
+/* 투명 배경의 여섯 장면을 한 번만 받는다. 카드가 재정렬돼도 유형을 따라간다. */
 .thumb {
   grid-area: thumb;
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 4px;
-  /* 10/2 회장: 사람 일러스트 → 아이콘. 유리 카드 위 흰 아이콘 + 옅은 흰 바탕 */
-  background: rgba(255, 255, 255, 0.14);
-  color: #fff;
+  display: grid;
+  width: 64px;
+  height: 56px;
+  margin: -4px 0 0 -4px;
 }
 
-.thumbIcon {
-  width: 22px;
-  height: 22px;
+.thumbArt {
+  width: 64px;
+  height: 64px;
+  background: url("/landing/lanes/settlement-miniatures.webp") 0 0 / 300% 200% no-repeat;
+  filter: drop-shadow(0 3px 3px rgba(0, 12, 7, 0.2));
   transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
+
+.typeCard[data-hero-card="guichon"] .thumbArt { background-position: 50% 0; }
+.typeCard[data-hero-card="forest"] .thumbArt { background-position: 100% 0; }
+.typeCard[data-hero-card="youth"] .thumbArt { background-position: 0 100%; }
+.typeCard[data-hero-card="smartfarm"] .thumbArt { background-position: 50% 100%; }
+.typeCard[data-hero-card="undecided"] .thumbArt { background-position: 100% 100%; }
 
 .typeArrow {
   grid-area: arrow;
@@ -747,14 +758,14 @@
   }
 
   .thumb {
-    width: 52px;
-    height: 52px;
-    border-radius: 4px;
+    width: 76px;
+    height: 64px;
+    margin: -6px 0 0 -6px;
   }
 
-  .thumbIcon {
-    width: 26px;
-    height: 26px;
+  .thumbArt {
+    width: 76px;
+    height: 76px;
   }
 
   .typeArrow {
@@ -791,12 +802,8 @@
     color: var(--primary, #1b6b5a);
   }
 
-  .typeCard[data-active] .thumbIcon {
+  .typeCard[data-active] .thumbArt {
     transform: scale(1.08);
-  }
-
-  .typeCard[data-active] .thumb {
-    background: rgba(255, 255, 255, 0.22);
   }
 }
 
@@ -814,19 +821,15 @@
     color: var(--primary, #1b6b5a);
   }
 
-  .typeCard:hover .thumbIcon {
+  .typeCard:hover .thumbArt {
     transform: scale(1.08);
-  }
-
-  .typeCard:hover .thumb {
-    background: rgba(255, 255, 255, 0.22);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .typeCard,
   .typeArrow,
-  .thumbIcon {
+  .thumbArt {
     transition: none;
   }
 }

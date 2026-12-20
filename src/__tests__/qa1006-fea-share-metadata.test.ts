@@ -43,6 +43,20 @@ describe("generateMetadata 페이지", () => {
     expectCardMatchesPage(meta, "/regions/jeonnam");
   });
 
+  it("전국 17개 시·도는 고유한 풍경 파일과 지역 소개를 갖는다", async () => {
+    const { generateMetadata } = await import("@/app/regions/[id]/page");
+    const { PROVINCES } = await import("@/lib/data/regions");
+    const { existsSync } = await import("node:fs");
+    const descriptions = new Set();
+    for (const province of PROVINCES) {
+      expect(existsSync(`public/images/regions/scenes/${province.id}.webp`)).toBe(true);
+      const meta = await generateMetadata({ params: Promise.resolve({ id: province.id }) });
+      expect(meta.description).toContain(province.highlights[0]);
+      descriptions.add(meta.description);
+    }
+    expect(descriptions.size).toBe(17);
+  });
+
   it("시·군·구", async () => {
     const { generateMetadata } = await import("@/app/regions/[id]/[sigungu]/page");
     const meta = await generateMetadata({ params: Promise.resolve({ id: "gyeonggi", sigungu: "gapyeong" }) });

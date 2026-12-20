@@ -65,3 +65,49 @@ for (const [lane, scene] of Object.entries(scenes)) {
     expect(src).toBe(scene);
   });
 }
+
+test("랜딩 정착 유형 여섯 장의 그림과 이동 경로가 구분된다", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  const cards = page.locator("[data-hero-card]");
+  await expect(cards).toHaveCount(6);
+  const art = await cards.evaluateAll(async (els) => {
+    const positions: string[] = [];
+    const urls = new Set<string>();
+    for (const el of els) {
+      const image = el.querySelector('[class$="_thumbArt"]')!;
+      const style = getComputedStyle(image);
+      const url = style.backgroundImage.match(/url\("([^"]+)"\)/)?.[1];
+      if (!url || !image.clientWidth) throw new Error("유형 그림이 없습니다");
+      urls.add(url);
+      positions.push(style.backgroundPosition);
+    }
+    const img = new Image();
+    img.src = Array.from(urls)[0];
+    await img.decode();
+    return { count: urls.size, positions, ratio: img.naturalWidth / img.naturalHeight };
+  });
+  expect(art.count).toBe(1);
+  expect(art.ratio).toBe(1.5);
+  expect(new Set(art.positions).size).toBe(6);
+  for (const id of [...Object.keys(scenes), "undecided"]) {
+    await expect(page.locator(`[data-hero-card="${id}"]`)).toHaveAttribute(
+      "href", id === "undecided" ? "/start" : `/start/${id}`,
+    );
+  }
+});
+
+test("가로로 넓은 모바일에서도 여섯 번째 위치 점이 마지막 카드를 선택한다", async ({ page }) => {
+  await page.setViewportSize({ width: 767, height: 640 });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  const dots = page.getByRole("group", { name: "정착 유형 카드 위치" }).getByRole("button");
+  await expect(page.locator('[data-hero-card="guinong"]')).toHaveAttribute("data-active", "");
+  await expect(dots).toHaveCount(6);
+  const last = dots.last();
+  const bounds = await last.boundingBox();
+  expect(bounds?.width).toBeGreaterThanOrEqual(44);
+  expect(bounds?.height).toBeGreaterThanOrEqual(44);
+  await last.click();
+  await expect(last).toHaveAttribute("aria-current", "true");
+  await expect(page.locator('[data-hero-card="undecided"]')).toHaveAttribute("data-active", "");
+});

@@ -130,8 +130,6 @@ export async function RegionAsyncData({
     console.warn(`Province map data not found for ${province.id}`);
   }
 
-  const year = new Date().getFullYear();
-
   return (
     <>
       {/* Hero Banner는 page.tsx에서 정적으로 표시 (5/10 리팩터링) — Suspense 안에서 제거 */}
@@ -163,10 +161,10 @@ export async function RegionAsyncData({
         hiraSidoCd={province.hiraSidoCd}
         eduCode={province.eduCode}
         apiFailures={{
-          population: populationResult.status === "rejected",
-          medical: medicalResult.status === "rejected",
-          school: schoolResult.status === "rejected",
-          climate: climateResult.status === "rejected",
+          population: !population,
+          medical: !medical,
+          school: !school,
+          climate: !mainClimate,
         }}
       />
       </div>
@@ -337,7 +335,7 @@ export async function RegionAsyncData({
 
       {/* 데이터 출처 */}
       <div className={s.sourceNotice}>
-        <DataSource source={`${year}년 기준 · 기상청 ASOS · SGIS · 심평원 · 교육부 NEIS`} />
+        <DataSource source="기상청 ASOS · SGIS · 심평원 · 교육부 NEIS" />
       </div>
     </>
   );

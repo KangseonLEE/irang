@@ -194,11 +194,11 @@ export default async function HomePage() {
       </ScrollReveal>
 
       {/* ═══ 2-2. 내 지역 찾기 — 시·도 → 시·군·구 2단 선택 (10/2 회장: 지도·시·도 버튼 제거)
-          10/2 회장: 전폭 띠배너 — 시·도 배경 일러스트 + 얇은 어두운 스크림 + 흰 글씨 ═══ */}
+          10/2 회장: 전폭 띠배너 — 시·도 풍경 배경 + 얇은 어두운 스크림 + 흰 글씨 ═══ */}
       <ScrollReveal trackId="region_map" variant="fade" stagger>
         <section className={s.mapSection} aria-labelledby="landing-map-title">
           <Image
-            src="/images/regions/jeonnam.webp"
+            src="/images/regions/scenes/jeonnam.webp"
             alt=""
             fill
             /* 원본 1672px — 1024~1599 에서 100vw 면 1920 을 요청한다(원본보다 큼, 10/2 QA B⚪-4).
