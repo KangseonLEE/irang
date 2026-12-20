@@ -66,17 +66,27 @@ for (const [lane, scene] of Object.entries(scenes)) {
   });
 }
 
-for (const [lane, label, action, href] of [
-  ["guinong", "귀농", "귀농 비용 살펴보기", "/costs?type=farming"],
-  ["guichon", "귀촌", "내게 맞는 지역 찾기", "/regions/ranking?persona=commuter"],
+for (const [lane, label, action, href, trend, yearlyChange] of [
+  ["guinong", "귀농", "귀농 비용 살펴보기", "/costs?type=farming", "귀농인", true],
+  ["guichon", "귀촌", "내게 맞는 지역 찾기", "/regions/ranking?persona=commuter", "귀촌인", true],
+  ["forest", "귀산촌", "귀산촌 자금 알아보기", "/costs?type=forestry", "귀산촌 가구", true],
+  ["youth", "청년농", "청년농 지원사업 찾기", "/programs?persona=farmYouth", "귀농가구주 중 30대 이하", false],
+  ["smartfarm", "스마트팜", "스마트팜 시설 지원 보기", "/costs?type=smartfarm", "스마트온실 면적", false],
 ] as const) {
   test(`${label} 시작 페이지에 전용 바로가기와 사진 아래 주요 지표가 표시된다`, async ({ page }) => {
     await page.goto(`/start/${lane}`, { waitUntil: "domcontentloaded" });
     const banner = page.locator("header:has(h1)");
+    const art = banner.locator(`[data-settlement-art="${lane}"]`);
+    await expect(art).toBeVisible();
+    await expect(art).toHaveCSS("background-image", /settlement-miniatures\.webp/);
+    await expect(art).toHaveAttribute("aria-hidden", "true");
     await expect(banner.getByRole("link", { name: action })).toHaveAttribute("href", href);
     const metrics = page.getByRole("list", { name: `${label} 주요 지표` });
-    await expect(metrics.getByRole("listitem")).toHaveCount(4);
-    await expect(metrics.getByRole("listitem").filter({ hasText: "전년 대비" })).toHaveCount(1);
+    const items = metrics.getByRole("listitem");
+    await expect(items).toHaveCount(4);
+    await expect(items.filter({ hasText: trend })).toHaveCount(1);
+    await expect(items.filter({ hasText: "전년 대비" })).toHaveCount(yearlyChange ? 1 : 0);
+    if (yearlyChange) await expect(items.filter({ hasText: trend })).toContainText("전년 대비");
     const bannerBottom = await banner.evaluate((el) => el.getBoundingClientRect().bottom);
     expect(await metrics.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(bannerBottom);
   });
@@ -123,7 +133,7 @@ test("랜딩 정착 유형 여섯 장의 그림과 이동 경로가 구분된다
     const positions: string[] = [];
     const urls = new Set<string>();
     for (const el of els) {
-      const image = el.querySelector('[class$="_thumbArt"]')!;
+      const image = el.querySelector(`[data-settlement-art="${el.getAttribute("data-hero-card")}"]`)!;
       const style = getComputedStyle(image);
       const url = style.backgroundImage.match(/url\("([^"]+)"\)/)?.[1];
       if (!url || !image.clientWidth) throw new Error("유형 그림이 없습니다");

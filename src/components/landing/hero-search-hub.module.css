@@ -625,16 +625,8 @@
 .thumbArt {
   width: 64px;
   height: 64px;
-  background: url("/landing/lanes/settlement-miniatures.webp") 0 0 / 300% 200% no-repeat;
-  filter: drop-shadow(0 3px 3px rgba(0, 12, 7, 0.2));
   transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
 }
-
-.typeCard[data-hero-card="guichon"] .thumbArt { background-position: 50% 0; }
-.typeCard[data-hero-card="forest"] .thumbArt { background-position: 100% 0; }
-.typeCard[data-hero-card="youth"] .thumbArt { background-position: 0 100%; }
-.typeCard[data-hero-card="smartfarm"] .thumbArt { background-position: 50% 100%; }
-.typeCard[data-hero-card="undecided"] .thumbArt { background-position: 100% 100%; }
 
 .typeArrow {
   grid-area: arrow;
