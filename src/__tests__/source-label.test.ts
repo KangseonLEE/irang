@@ -19,6 +19,7 @@ describe("source-label", () => {
   });
 
   it("문구 3종", () => {
+    expect(sourceButtonLabel("https://www.fbo.or.kr/")).toBe("기관 홈페이지");
     expect(sourceButtonLabel("https://www.gov.kr/x")).toBe("공고 확인하기");
     expect(sourceButtonLabel("https://www.nongmin.com/x")).toBe("관련 기사 보기");
     expect(sourceButtonLabel("https://example.org/x")).toBe("안내 페이지 열기");

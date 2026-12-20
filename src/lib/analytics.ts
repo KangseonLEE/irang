@@ -232,6 +232,9 @@ export const analytics = {
   searchOverlayOpen: (method: string) =>
     trackEvent({ action: "search_overlay_open", category: "search", label: method }),
 
+  programAlternativeClick: (kind: "category" | "supportType" | "region" | "all") =>
+    trackEvent({ action: "program_alternative_click", category: "programs", label: kind }),
+
   // -- 지원사업 자격 셀프 체크 결과 (2026-09-27) --
   // label `pass` | `miss:<미확인 개수>`. 저장·전송이 없는 기능이라 여기 말고는 흔적이 남지 않는다.
   // "결과 보기"까지 가는 비율과 pass/miss 분포로, 자격 조건 파싱이 실제로 쓸 만한지 판정한다.

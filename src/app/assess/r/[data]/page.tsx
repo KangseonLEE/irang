@@ -9,6 +9,7 @@
  * 하단 CTA로 "나도 진단 받아보기" 전환을 유도합니다.
  */
 
+import { ASSESSMENT_QUESTIONS } from "@/lib/diagnosis/assessment-info";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "@/components/ui/app-link";
@@ -131,7 +132,7 @@ export default async function AssessSharePage({ params }: PageProps) {
       <section className={s.cta}>
         <h2 className={s.ctaTitle}>나도 진단 받아보기</h2>
         <p className={s.ctaDesc}>
-          14문항으로 나의 정착 준비 상태를 점검하고,
+          {ASSESSMENT_QUESTIONS}으로 나의 정착 준비 상태를 점검하고,
           부족한 영역별 보강 방법까지 알아보세요
         </p>
         {/* /assess 는 넘기기만 하는 페이지라 utm 을 잃었다 — 진단 화면으로 바로 (10/6 QA Q2-X5) */}

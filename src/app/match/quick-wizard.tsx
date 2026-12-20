@@ -8,7 +8,7 @@
  * 흐름
  *   1. 4문항 단일 선택 (자동 진행, 400ms 전환)
  *   2. 결과 화면: 페르소나 카드 1개 + 추천 3장 (지역·작물·지원)
- *   3. "더 자세히" CTA → /match?mode=assess (14문항)
+ *   3. "더 자세히" CTA → /match?mode=assess (정밀 진단)
  *
  * 디자인 결정
  *   - match-wizard.tsx 의 CSS 패턴 재사용 (progress bar + 옵션 그리드)
@@ -23,6 +23,7 @@
  *   - quickCheckComplete: 결과 도달 시 (label = 페르소나 ID)
  */
 
+import { ASSESSMENT_QUESTIONS } from "@/lib/diagnosis/assessment-info";
 import { useState, useCallback, useEffect, useRef } from "react";
 import Link from "@/components/ui/app-link";
 import {
@@ -266,7 +267,7 @@ export function QuickWizard({ onBack, review, onRestart }: QuickWizardProps) {
               더 정확한 추천을 원하시나요?
             </h3>
             <p className={qs.upgradeDesc}>
-              14문항 적합도 진단으로 5가지 차원을 점검하고
+              {ASSESSMENT_QUESTIONS} 적합도 진단으로 5가지 차원을 점검하고
               나의 부족한 부분과 함께 더 정밀한 추천을 받아 보세요.
             </p>
             <div className={qs.upgradeActions}>

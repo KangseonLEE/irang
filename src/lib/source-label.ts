@@ -29,8 +29,11 @@ export function classifySource(href: string): SourceKind {
 /** 제목 영역 버튼 문구 */
 export function sourceButtonLabel(href: string): string {
   switch (classifySource(href)) {
-    case "official":
-      return "공고 확인하기";
+    case "official": {
+      // 기관 첫 화면으로 연결하는 링크는 개별 공고처럼 안내하지 않는다.
+      const url = new URL(href);
+      return url.pathname === "/" && !url.search ? "기관 홈페이지" : "공고 확인하기";
+    }
     case "news":
       return "관련 기사 보기";
     default:

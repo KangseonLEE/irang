@@ -1,36 +1,17 @@
-import { FileText } from "lucide-react";
 import s from "./loading.module.css";
 
 export default function ProgramsLoading() {
   return (
     <div className={s.container}>
-      {/* Page Header */}
-      <div className={s.header}>
-        <div className={s.overline}>
-          <FileText size={20} />
-          <span className={s.overlineText}>Programs</span>
-        </div>
-        <h2 className={s.title}>지원사업 검색</h2>
-        <p className={s.description}>
-          지원사업 정보를 불러오는 중이에요
-        </p>
-      </div>
-
-      {/* Filter Skeleton */}
-      <div className={s.filterSkeleton}>
-        <div className={s.filterRow}>
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className={s.skeletonPill} />
-          ))}
-        </div>
+      <p className={s.title} role="status">지원사업을 불러오는 중이에요</p>
+      <div className={s.filterSkeleton} aria-hidden="true">
+        <div className={s.skeletonSearch} />
         <div className={s.filterRow}>
           {Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className={s.skeletonPill} />
           ))}
         </div>
-        <div className={s.filterRow}>
-          <div className={s.skeletonSearch} />
-        </div>
+        <div className={s.skeletonSmall} />
       </div>
 
       {/* Skeleton Cards */}

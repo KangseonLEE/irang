@@ -88,3 +88,9 @@
     justify-content: center;
   }
 }
+
+/* 3열 지원사업 목록은 PC에서도 한 칸이 좁다. */
+@container (max-width: 480px) {
+  .banner { flex-direction: column; align-items: flex-start; }
+  .cta { align-self: stretch; justify-content: center; }
+}

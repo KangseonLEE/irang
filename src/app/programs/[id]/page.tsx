@@ -6,7 +6,8 @@ import { CommunityJumpLink } from "@/components/community/community-jump-link";
 import { PersonaCta } from "@/components/persona/persona-cta";
 import { ShareButton } from "@/components/ui/share-button";
 import { KakaoShareButton } from "@/components/ui/kakao-share-button";
-import { StatusBadge } from "@/components/ui/status-badge";
+import { ProgramOverview } from "./program-overview";
+import { programAlternatives } from "@/lib/programs/alternatives";
 import { ExternalLinkBlock, safeHttpUrl } from "@/components/ui/external-link-block";
 import { BreadcrumbJsonLd } from "@/components/seo/breadcrumb-jsonld";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
@@ -22,8 +23,8 @@ import {
   HelpCircle,
   ChevronDown, ArrowRight } from "lucide-react";
 import { formatApplicationPeriod } from "@/lib/format";
-import { ALWAYS_OPEN, detailStatusLabel, kstToday, programStatusLabel } from "@/lib/program-status";
-import { getProgramByIdAsync, PROGRAMS } from "@/lib/data/programs";
+import { ALWAYS_OPEN, kstToday, programStatusLabel } from "@/lib/program-status";
+import { filterProgramsAsync, getProgramByIdAsync, PROGRAMS } from "@/lib/data/programs";
 import { getProgramGuide } from "@/lib/data/program-guides";
 import { getCropByName } from "@/lib/data/crops";
 import { PROVINCES } from "@/lib/data/regions";
@@ -32,7 +33,7 @@ import { SupportTypeBadge } from "@/components/ui/support-type-badge";
 import { ReferenceNotice } from "@/components/ui/reference-notice";
 import { EligibilityCheck } from "@/components/programs/eligibility-check";
 import { ApplicationTimeline } from "@/components/programs/application-timeline";
-import { sourceBlockLabel } from "@/lib/source-label";
+import { sourceButtonLabel } from "@/lib/source-label";
 import {
   AGE_UNSTATED_LABEL,
   displayAgeRange,
@@ -102,7 +103,11 @@ export default async function ProgramDetailPage({
 
   const guide = getProgramGuide(id);
   const statusLabel = programStatusLabel(program);
-  const badgeLabel = detailStatusLabel(statusLabel, program.linkStatus);
+  const asOf = kstToday();
+  const closed = statusLabel === "마감";
+  const alternatives = closed
+    ? programAlternatives(program, (await filterProgramsAsync({})).programs)
+    : [];
   // 수집 행 요약·설명이 출처 문장뿐이면 숨긴다 — 카드(program-card)와 같은 규칙 (10/3).
   // 수집기가 요약과 설명을 같은 원문 발췌로 채우므로 같으면 "사업 설명"을 한 번 더 보여 주지 않는다.
   const summary = displayText(program.id, program.summary);
@@ -127,7 +132,7 @@ export default async function ProgramDetailPage({
       : null);
   const eligibilityText = displayValue(program.id, program.eligibilityDetail);
   const selfCheckItems = parseEligibilityItems(eligibilityText ?? "");
-  // 연령 항목이 빠진 수집 행은 짚을 조건이 0개일 수 있다 — 그때는 셀프 체크 탭째 뺀다("0개 중 0개 → 모두 충족" 방지)
+  // 연령 항목이 빠진 수집 행은 짚을 조건이 0개일 수 있다 — 그때는 셀프 체크를 뺀다("0개 중 0개 → 모두 충족" 방지)
   const hasSelfCheck = ageConstrained || selfCheckItems.length > 0;
   const audience = {
     ...(eligibilityText ? { audienceType: eligibilityText } : {}),
@@ -169,6 +174,7 @@ export default async function ProgramDetailPage({
     : undefined;
   // 원문 주소는 수집기가 넣은 값일 수 있다 — http(s) 가 아니면 구조화 데이터에 싣지 않는다 (10/16 QA, 링크 블록과 같은 판정)
   const safeSourceUrl = safeHttpUrl(program.sourceUrl);
+  const sourceLabel = sourceButtonLabel(program.sourceUrl);
 
   return (
     <div className={s.page}>
@@ -214,14 +220,68 @@ export default async function ProgramDetailPage({
           ...(validEnd ? { validThrough: validEnd } : {}),
         }}
       />
-      {/* Title + Status */}
-      <div className={s.titleSection}>
-        <div className={s.badgeRow}>
-          {badgeLabel && <StatusBadge status={badgeLabel} />}
-          {supportType && <SupportTypeBadge type={supportType} prefix="지원 유형: " />}
-        </div>
-        <div className={s.titleRow}>
-          <h1 className={s.pageTitle}>{program.title}</h1>
+      <ProgramOverview
+        timing={{
+          status: program.status,
+          applicationStart: program.applicationStart,
+          applicationEnd: program.applicationEnd,
+          applicationCycle: program.applicationCycle,
+          linkStatus: safeSourceUrl ? program.linkStatus : "broken",
+        }}
+        asOf={asOf}
+        amount={supportAmount}
+        age={ageConstrained ? ageLabel : null}
+        organization={program.organization}
+        badges={
+          <>
+            {supportType && <SupportTypeBadge type={supportType} prefix="지원 유형: " />}
+            <span className={s.regionMeta}>{program.region}</span>
+          </>
+        }
+        heading={<h1 className={s.pageTitle}>{program.title}</h1>}
+        alternatives={alternatives}
+        eligibility={hasSelfCheck && !closed && (
+          <EligibilityCheck
+            key={program.id}
+            actionOnly
+            programTitle={program.title}
+            ageMin={program.eligibilityAgeMin}
+            ageMax={program.eligibilityAgeMax}
+            hideAge={!ageConstrained}
+            eligibilityDetail={eligibilityText ?? ""}
+            items={selfCheckItems}
+            organization={program.organization}
+            sourceUrl={safeSourceUrl ?? ""}
+            linkStatus={program.linkStatus}
+          />
+        )}
+        source={
+          <ExternalLinkBlock
+            href={safeSourceUrl ?? ""}
+            label={closed && sourceLabel === "공고 확인하기" ? "지난 공고 보기" : sourceLabel}
+            linkStatus={program.linkStatus}
+            title={program.title}
+          />
+        }
+      />
+      {summary && (closed ? (
+        <details className={s.archive}>
+          <summary>지난 모집 요약 <ChevronDown size={16} aria-hidden="true" /></summary>
+          <p className={s.pageSummary}><SentenceText text={summary} glossary /></p>
+        </details>
+      ) : (
+        <p className={s.pageSummary}><SentenceText text={summary} glossary /></p>
+      ))}
+
+      {/* 브레드크럼 — 히어로(제목 블록) 아래 공통 위치 (2026-10-02 회장). 의견 바로가기는 같은 줄 끝 (9/17) */}
+      <div className={s.topBar}>
+        <Breadcrumb
+          items={[
+            { name: "지원사업 검색", href: "/programs" },
+            { name: program.title },
+          ]}
+        />
+        <div className={s.tools}>
           <div className={s.titleActions}>
             <KakaoShareButton
               title={`${program.title} | 이랑`}
@@ -237,90 +297,15 @@ export default async function ProgramDetailPage({
               showLabel={false}
             />
           </div>
+          <CommunityJumpLink from="program_detail" />
         </div>
-        {/* 문장 단위 줄 나눔 (9/28 회장) — 목록·랜딩 카드는 2줄 clamp 라 제외 */}
-        {summary && <p className={s.pageSummary}><SentenceText text={summary} glossary /></p>}
-        {/* 원문 링크는 사이드 "원문 확인" 카드(사이드바 최상단) 한 곳만 — 제목 아래 버튼과 이중 노출이라
-            회장 9/28 "위젯 것만 남기자". 셀프 체크 결과 모달의 링크는 별도 맥락이라 유지 */}
       </div>
 
-      {/* 브레드크럼 — 히어로(제목 블록) 아래 공통 위치 (2026-10-02 회장). 의견 바로가기는 같은 줄 끝 (9/17) */}
-      <div className={s.topBar}>
-        <Breadcrumb
-          items={[
-            { name: "지원사업 검색", href: "/programs" },
-            { name: program.title },
-          ]}
-        />
-        <CommunityJumpLink from="program_detail" />
-      </div>
-
-      <ReferenceNotice text="지원사업 정보는 지자체 공고를 참고한 자료예요. 신청 전 해당 기관에서 최신 조건을 꼭 확인하세요." />
+      <ReferenceNotice text={closed
+        ? "지난 모집 당시의 조건이에요. 다음 모집 일정과 자격은 담당 기관의 새 공고를 확인하세요."
+        : "지원사업 정보는 공고를 참고한 자료예요. 신청 전 해당 기관에서 최신 조건을 꼭 확인하세요."} />
 
       <div className={s.contentGrid}>
-        {/* Main Info */}
-        {/* 사이드 탭 — 모바일에선 본문 위, 1024+ 에선 오른쪽 컬럼 첫 요소(grid-template-areas). 회장 9/28 */}
-        <div className={s.tabsSlot}>
-            {/* 모바일(<1024)은 탭이 아니라 섹션 스택 — 호갱노노 모바일 문법 (회장 9/28).
-                CSS-only 전환이라 DOM·SSR 링크는 한 벌 그대로다. */}
-            <SidebarTabs
-              stackBelow
-              tabs={[
-                ...(hasSelfCheck
-                  ? [
-                      {
-                        id: "eligibility",
-                        label: "자격 체크",
-                        stackMeta: "공고 기준 · 참고용",
-                        content: (
-                          <EligibilityCheck
-                            key="eligibility"
-                            bare
-                            programTitle={program.title}
-                            ageMin={program.eligibilityAgeMin}
-                            ageMax={program.eligibilityAgeMax}
-                            hideAge={!ageConstrained}
-                            eligibilityDetail={eligibilityText ?? ""}
-                            items={selfCheckItems}
-                            organization={program.organization}
-                            sourceUrl={safeSourceUrl ?? ""}
-                            linkStatus={program.linkStatus}
-                          />
-                        ),
-                      },
-                    ]
-                  : []),
-                ...(relatedCrops.length > 0
-                  ? [
-                      {
-                        id: "crops",
-                        label: "관련 작물",
-                        stackMeta: `${relatedCrops.length}종`,
-                        content: <RelatedCropsCard key="crops" crops={relatedCrops} bare />,
-                      },
-                    ]
-                  : []),
-                {
-                  id: "notes",
-                  label: "현장 이야기",
-                  /* 모바일은 본문 하단에 현장 이야기 섹션이 그대로 있어 티저가 중복이다 */
-                  hideWhenStacked: true,
-                  content: (
-                    <div key="notes" className={st.sideTabNotes}>
-                      <p className={st.sideTabNotesText}>
-                        이 사업을 신청해 봤거나 알아보는 중이라면 한 줄 남겨 주세요. 검토 후 이 페이지에 게시돼요.
-                      </p>
-                      <a href="#community-notes" className={st.sideTabMore} data-community-jump="program_side">
-                        한마디 남기기
-                        <ArrowRight size={14} aria-hidden="true" />
-                      </a>
-                    </div>
-                  ),
-                },
-              ]}
-            />
-        </div>
-
         <div className={s.mainContent}>
           {/* Basic Information */}
           <section className={s.section}>
@@ -507,28 +492,43 @@ export default async function ProgramDetailPage({
           </div>
         </div>
 
-        {/* Sidebar — 원문 확인을 맨 위로 (9/27). 관련 작물 55개가 위에 있어
-            데스크탑 y≈4,051px·모바일 5,268px 로 밀려 있던 카드다 */}
+        {/* 관련 작물은 모바일 본문 뒤, 데스크탑 오른쪽 열에 둔다. */}
+        <div className={s.tabsSlot}>
+          <SidebarTabs
+            stackBelow
+            tabs={[
+              ...(relatedCrops.length > 0
+                ? [
+                    {
+                      id: "crops",
+                      label: "관련 작물",
+                      stackMeta: `${relatedCrops.length}종`,
+                      content: <RelatedCropsCard key="crops" crops={relatedCrops} bare />,
+                    },
+                  ]
+                : []),
+              {
+                id: "notes",
+                label: "현장 이야기",
+                /* 모바일은 본문 하단에 현장 이야기 섹션이 그대로 있어 티저가 중복이다 */
+                hideWhenStacked: true,
+                content: (
+                  <div key="notes" className={st.sideTabNotes}>
+                    <p className={st.sideTabNotesText}>
+                      이 사업을 신청해 봤거나 알아보는 중이라면 한 줄 남겨 주세요. 검토 후 이 페이지에 게시돼요.
+                    </p>
+                    <a href="#community-notes" className={st.sideTabMore} data-community-jump="program_side">
+                      한마디 남기기
+                      <ArrowRight size={14} aria-hidden="true" />
+                    </a>
+                  </div>
+                ),
+              },
+            ]}
+          />
+        </div>
+
         <div className={s.sidebar}>
-          {/* 자격 셀프 체크 · 관련 작물 · 현장 이야기 — 작물·지역 상세와 같은 사이드 탭 (회장 9/28).
-              숨은 패널도 hidden 으로만 감춰 SSR 링크는 유지된다(9/17 규칙). */}
-
-          {/* Source Link */}
-          <div className={s.card}>
-            <div className={s.cardHeader}>
-              <h2 className={s.cardTitle}>원문 확인</h2>
-            </div>
-            <div className={s.cardContent}>
-              <ExternalLinkBlock
-                // http(s) 가 아니면 원문 그대로 넘기지 않는다 — 블록이 깨진 링크 안내로 바꾼다 (10/16 2차 QA)
-                href={safeSourceUrl ?? ""}
-                label={sourceBlockLabel(program.sourceUrl)}
-                linkStatus={program.linkStatus}
-                title={program.title}
-              />
-            </div>
-          </div>
-
           {/* Application Timeline — asOf: 이 스냅샷을 만든 날(KST). 하이드레이션은 이 날 기준으로 서버와 같게 (10/3) */}
           <ApplicationTimeline
             applicationStart={program.applicationStart}
@@ -537,14 +537,11 @@ export default async function ProgramDetailPage({
             statusLabel={statusLabel}
             applicationCycle={program.applicationCycle}
             organization={program.organization}
-            asOf={kstToday()}
+            asOf={asOf}
             linkStatus={program.linkStatus}
           />
 
-          {/* 진단 CTA 는 sticky 탭 카드 **앞**에 — 뒤에 두면 sticky 밑으로 파고들어 안 보인다(9/17 작물 상세 동일) */}
           <PersonaCta from="program_detail" copy="내가 받을 수 있는 지원은 뭘까요?" />
-
-
         </div>
       </div>
     </div>

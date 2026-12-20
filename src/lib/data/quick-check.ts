@@ -7,7 +7,7 @@
  *   - 4문항, 단일 선택, 자동 진행 (약 1분)
  *   - 답변 → 페르소나 5종 중 1개 매핑 (PERSONAS 시스템 재사용)
  *   - 결과 화면: 페르소나 카드 1개 + 추천 3장(지역 ranking · 작물 · programs)
- *   - "더 자세히" CTA → /match?mode=assess (14문항 전환)
+ *   - "더 자세히" CTA → /match?mode=assess (정밀 진단 전환)
  *
  * 페르소나 매핑 로직 (computePersona):
  *   - 농업 의향(farming)이 가장 강한 신호
@@ -201,7 +201,7 @@ const PERSONA_RESULT_MESSAGES: Record<PersonaId, QuickResultMessage> = {
     eyebrow: "추천 방향",
     title: "5가지 차원을 균등하게 보는 게 좋아요",
     description:
-      "특정 방향에 치우치지 않는 지역, 무난한 작물, 일반 지원 사업을 보여드릴게요. 더 정교한 추천을 원하시면 14문항 적합도 진단을 추천해요.",
+      "특정 방향에 치우치지 않는 지역, 무난한 작물, 일반 지원 사업을 보여드릴게요. 내 상황에 맞는 추천은 정착 적합도 진단에서 확인해 보세요.",
   },
 };
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "@/components/ui/app-link";
 import { Loader2, FileText } from "lucide-react";
@@ -25,6 +25,7 @@ import dt from "@/components/ui/data-table.module.css";
 const TABLE_PAGE_SIZE = 20;
 
 interface ProgramListProps {
+  guidance?: ReactNode;
   initialPrograms: SupportProgram[];
   initialHasMore: boolean;
   total: number;
@@ -39,6 +40,7 @@ interface ProgramListProps {
 }
 
 export function ProgramList({
+  guidance,
   initialPrograms,
   initialHasMore,
   // total is received via props but not used in this component
@@ -122,13 +124,17 @@ export function ProgramList({
   }, [hasMore, handleLoadMore]);
 
   if (programs.length === 0) {
+    const broaden = filters.status === "모집중" && (filters.region || filters.category || filters.supportType);
     return (
-      <EmptyState
-        icon={<FileText size={32} />}
-        message="조건에 맞는 지원사업이 없어요. 검색 조건을 변경하거나 필터를 초기화해 보세요."
-        linkHref="/programs"
-        linkText="필터 초기화"
-      />
+      <>
+        <EmptyState
+          icon={<FileText size={32} />}
+          message="조건에 맞는 지원사업이 없어요. 검색 조건을 변경하거나 필터를 초기화해 보세요."
+          linkHref={broaden ? "/programs?status=모집중" : "/programs"}
+          linkText={broaden ? "모집 중인 전체 사업 보기" : "필터 초기화"}
+        />
+        {guidance}
+      </>
     );
   }
 
@@ -187,6 +193,7 @@ export function ProgramList({
           </table>
         </div>
         <Pagination currentPage={currentPage} totalPages={totalPages} />
+        {guidance}
       </>
     );
   }
@@ -196,46 +203,50 @@ export function ProgramList({
   // (5/25 회장 요청 — 정렬 변경 인터랙션 시각 피드백)
   const sortKey = searchParams.get("sort") ?? "deadline";
 
+  const cards = programs.map((program, i) => {
+    const trace = currentPersona
+      ? getProgramPersonaFitTrace(program, currentPersona)
+      : null;
+    // 첫 6개 카드만 stagger (180ms 총) — 더 많으면 어색
+    const animDelay = `${Math.min(i, 5) * 30}ms`;
+    if (trace) {
+      return (
+        <article
+          key={program.id}
+          className={`${s.programCellPersona} ${s.cardAnim}`}
+          style={{ animationDelay: animDelay }}
+        >
+          <ProgramCard program={program} today={today} />
+          {program.crawlGroup && (
+            <CrawlGroupNote group={program.crawlGroup} basePath="/programs" />
+          )}
+          <PersonaScoreExplain trace={trace} subject="이 사업" />
+        </article>
+      );
+    }
+    return (
+      <div
+        key={program.id}
+        className={`${s.programCell} ${s.cardAnim}`}
+        style={{ animationDelay: animDelay }}
+      >
+        <ProgramCard program={program} today={today} />
+        {program.crawlGroup && (
+          <CrawlGroupNote group={program.crawlGroup} basePath="/programs" />
+        )}
+      </div>
+    );
+  });
+
   return (
     <>
 
       {/* 3열 카드 그리드 — sort 변경 시 stagger fade-in */}
       <div key={sortKey} className={s.gridAnim}>
         <CardGrid>
-          {programs.map((program, i) => {
-            const trace = currentPersona
-              ? getProgramPersonaFitTrace(program, currentPersona)
-              : null;
-            // 첫 6개 카드만 stagger (180ms 총) — 더 많으면 어색
-            const animDelay = `${Math.min(i, 5) * 30}ms`;
-            if (trace) {
-              return (
-                <article
-                  key={program.id}
-                  className={`${s.programCellPersona} ${s.cardAnim}`}
-                  style={{ animationDelay: animDelay }}
-                >
-                  <ProgramCard program={program} today={today} />
-                  {program.crawlGroup && (
-                    <CrawlGroupNote group={program.crawlGroup} basePath="/programs" />
-                  )}
-                  <PersonaScoreExplain trace={trace} subject="이 사업" />
-                </article>
-              );
-            }
-            return (
-              <div
-                key={program.id}
-                className={`${s.programCell} ${s.cardAnim}`}
-                style={{ animationDelay: animDelay }}
-              >
-                <ProgramCard program={program} today={today} />
-                {program.crawlGroup && (
-                  <CrawlGroupNote group={program.crawlGroup} basePath="/programs" />
-                )}
-              </div>
-            );
-          })}
+          {cards.slice(0, 2)}
+          {guidance}
+          {cards.slice(2)}
         </CardGrid>
       </div>
 

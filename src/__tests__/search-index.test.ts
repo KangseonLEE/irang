@@ -5,6 +5,8 @@
  */
 
 import { describe, it, expect } from "vitest";
+import { ASSESSMENT_INFO } from "@/lib/diagnosis/assessment-info";
+import { SEARCH_FAQS } from "@/lib/data/search-faq";
 import { NEGATIVE, POSITIVE } from "./fixtures/search-adversarial-corpus";
 import {
   searchItems,
@@ -21,6 +23,15 @@ import {
 // ─── 기본 검색 동작 ───
 
 describe("searchItems (드롭다운 검색)", () => {
+  it("적합도 진단으로 바로 가는 검색 결과와 FAQ는 실제 문항 수와 시간을 안내한다", () => {
+    const href = "/match?mode=assess";
+    const item = searchItems("적합도 진단").find((result) => result.href === href);
+    expect(item?.subtitle).toContain(ASSESSMENT_INFO);
+    const faqs = SEARCH_FAQS.filter((faq) => faq.href === href);
+    expect(faqs.length).toBeGreaterThan(0);
+    for (const faq of faqs) expect(faq.description).toContain(ASSESSMENT_INFO);
+  });
+
   it("빈 쿼리는 빈 배열을 반환한다", () => {
     expect(searchItems("")).toEqual([]);
     expect(searchItems("   ")).toEqual([]);

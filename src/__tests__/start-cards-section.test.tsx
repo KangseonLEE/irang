@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { routePageFile } from "./fixtures/route-page";
 import { StartCardsSection } from "@/components/landing/start-cards-section";
+import { ASSESSMENT_INFO } from "@/lib/diagnosis/assessment-info";
 import { PROGRAMS_DUE_HREF } from "@/components/landing/hero-search-hub";
 
 describe("StartCardsSection — 이랑에서 할 수 있는 것 3카드 (9/7)", () => {
@@ -12,6 +13,11 @@ describe("StartCardsSection — 이랑에서 할 수 있는 것 3카드 (9/7)", 
   it("카드 3장이 전부 <a> 이고 start_card 계측 라벨이 있다", () => {
     expect(html.match(/<a /g)?.length).toBe(3);
     for (const id of ["assess", "ranking", "programs"]) expect(html).toContain(`data-track="start_card:${id}"`);
+  });
+
+  it("정착 적합도 진단 카드에는 진단 화면과 같은 문항 수와 시간이 보인다", () => {
+    expect(html).toContain(ASSESSMENT_INFO);
+    expect(html).not.toContain("5분 진단");
   });
 
   it("href 가 실제 라우트로 존재", () => {

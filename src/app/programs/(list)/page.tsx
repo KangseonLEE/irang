@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { FileText, ArrowRight, Map, Info } from "lucide-react";
-import { PageHeader } from "@/components/ui/page-header";
+import { ArrowRight, Map, ChevronDown } from "lucide-react";
+import { IrangSearch } from "@/components/ui/irang-search";
 import { PersonaCta } from "@/components/persona/persona-cta";
 import { BreadcrumbJsonLd } from "@/components/seo/breadcrumb-jsonld";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -25,7 +25,7 @@ import {
 import { PERSONA_INDEX, type PersonaId } from "@/lib/data/personas";
 import { kstToday } from "@/lib/program-status";
 import { orderProgramsForList, scoringProgramPersona } from "@/lib/programs/list-order";
-import { loadSyncMeta, buildPeriodLabel, getDataYear } from "@/lib/data/loader";
+import { loadSyncMeta, buildPeriodLabel } from "@/lib/data/loader";
 import { shareMetadata } from "@/lib/seo/share-metadata";
 import { POLICY_TEXT, YOUTH_SETTLEMENT } from "@/lib/data/policy-facts";
 import Link from "@/components/ui/app-link";
@@ -34,7 +34,6 @@ import { ProgramList } from "../program-list";
 import { ProgramRequestCta } from "../program-request-cta";
 import { ProgramSortControl } from "../program-sort-control";
 import { RoadmapBanner } from "@/components/roadmap/roadmap-banner";
-import { FilterBar, FilterActions } from "@/components/filter/filter-bar";
 import { FilterShell } from "@/components/filter/filter-shell";
 import s from "../page.module.css";
 
@@ -166,7 +165,6 @@ export default async function ProgramsPage({ searchParams }: PageProps) {
 
   // 기준일 표시 텍스트 (sync 시각 기반 자동 생성, 폴백: 현재 연월)
   const periodLabel = buildPeriodLabel(lastSyncAt, period);
-  const dataYear = getDataYear(lastSyncAt);
 
   // 현재 활성 필터 (URL 빌딩용)
   // 5/22 — includeClosed 제거. status param으로 일원화. UI 표시용 URL value는 default 적용분 포함.
@@ -184,6 +182,30 @@ export default async function ProgramsPage({ searchParams }: PageProps) {
     persona: params.persona,
     sort: currentSort === DEFAULT_PROGRAM_SORT ? undefined : currentSort,
   };
+
+  // 일반 목록은 먼저 공고를 보여 준다. 맞춤 정렬 중일 때는 적용 기준을 상단에 유지한다.
+  const guidance = (
+    <aside className={s.guidance} aria-label="지원사업 찾기 도움말">
+      {!scoringPersona && <PersonaCta from="programs_list" />}
+      <Link href="/programs/roadmap" className={s.guideBanner}>
+        <div className={s.guideBannerIcon} aria-hidden="true">
+          <Map size={18} />
+        </div>
+        <div className={s.guideBannerBody}>
+          <span className={s.guideBannerTitle}>정부사업 신청법</span>
+          <span className={s.guideBannerDesc}><AutoGlossary text="5대 핵심 사업의 자격 요건·신청 절차 안내" /></span>
+        </div>
+        <ArrowRight size={16} className={s.guideBannerArrow} />
+      </Link>
+      <details className={s.seasonNotice}>
+        <summary>모집 시기와 지난 공고 찾는 법 <ChevronDown size={16} aria-hidden="true" /></summary>
+        <p>
+          농촌 정착 지원사업은 보통 1~3월과 7~9월에 모집이 많아요.
+          지난 공고는 필터의 모집 상태에서 ‘마감’을 선택하면 볼 수 있어요.
+        </p>
+      </details>
+    </aside>
+  );
 
   return (
     <>
@@ -222,42 +244,28 @@ export default async function ProgramsPage({ searchParams }: PageProps) {
       {/* 로드맵 단계 컨텍스트 */}
       <Suspense>
         <RoadmapBanner />
-        <PersonaCta persona={scoringPersona} from="programs_list" />
       </Suspense>
-
-      {/* 정부사업 진입 가이드 배너 */}
-      <Link href="/programs/roadmap" className={s.guideBanner}>
-        <div className={s.guideBannerIcon} aria-hidden="true">
-          <Map size={18} />
-        </div>
-        <div className={s.guideBannerBody}>
-          <span className={s.guideBannerTitle}>정부사업 신청법</span>
-          <span className={s.guideBannerDesc}><AutoGlossary text="5대 핵심 사업의 자격 요건·신청 절차 안내" /></span>
-        </div>
-        <ArrowRight size={16} className={s.guideBannerArrow} />
-      </Link>
-
-      {/* Page Header */}
-      <PageHeader
-        icon={<FileText size={20} />}
-        label="Support Programs"
-        title="지원사업 검색"
-        description="나이, 지역, 희망 작물에 맞는 귀농 · 귀촌 지원사업을 찾아보세요."
-        periodLabel={periodLabel}
-        dataNote={`${dataYear}년 데이터만 있어요. 연도는 바꿀 수 없어요.`}
-      />
-
-      {/* 모집 시즌 안내 — 5월 같은 비수기에 활성 공고가 적은 이유 설명 */}
-      <div className={s.seasonNotice} role="note">
-        <Info size={16} aria-hidden="true" className={s.seasonNoticeIcon} />
-        <p className={s.seasonNoticeText}>
-          농촌 정착 지원사업은 보통 <strong>1~3월(상반기) · 7~9월(하반기)</strong>에 모집을 집중해요.
-          그 외 시기에는 활성 공고가 적을 수 있어요. 지난 모집 사례까지 참고하려면 <strong>모집 상태</strong>에서 <strong>마감</strong>을 추가하세요.
-        </p>
+      <div className={s.heading}>
+        <h1>지원사업 검색</h1>
+        <span>{periodLabel} 기준</span>
       </div>
+      {scoringPersona && <PersonaCta persona={scoringPersona} from="programs_list" />}
+      <form className={s.search} action="/programs" method="get" role="search" aria-label="지원사업 검색">
+        {Object.entries(currentFilters).map(([name, value]) =>
+          value && name !== "q" ? <input key={name} type="hidden" name={name} value={value} /> : null,
+        )}
+        <input
+          key={params.q ?? ""}
+          type="search"
+          name="q"
+          defaultValue={params.q ?? ""}
+          placeholder="사업명, 지역, 기관명으로 검색"
+          aria-label="사업명, 지역, 기관명으로 검색"
+        />
+        <button className={s.searchButton} type="submit" aria-label="지원사업 검색"><IrangSearch size={20} aria-hidden="true" /></button>
+        {Object.values(currentFilters).some(Boolean) && <Link href="/programs">초기화</Link>}
+      </form>
 
-      {/* Filter Bar — 데스크탑(>= 640) FilterBar + 모바일(< 640) BottomSheet */}
-      {/* 5/22 Sprint — status 필터 일원화. includeClosed 토글·IncludeClosedHint 제거. */}
       <FilterShell
         basePath="/programs"
         currentFilters={currentFilters}
@@ -294,15 +302,7 @@ export default async function ProgramsPage({ searchParams }: PageProps) {
             currentValue: statusUrlValue,
           },
         ]}
-        mobileActions={
-          <FilterBar>
-            <FilterActions
-              basePath="/programs"
-              currentFilters={currentFilters}
-              searchPlaceholder="지원사업명, 지역, 기관명으로 검색"
-            />
-          </FilterBar>
-        }
+        mobileShortcuts={["status", "region", "age"]}
       />
 
       <ListToolbar count={total}>
@@ -320,6 +320,7 @@ export default async function ProgramsPage({ searchParams }: PageProps) {
       </ListToolbar>
 
       <ProgramList
+        guidance={guidance}
         initialPrograms={programs}
         initialHasMore={hasMore}
         total={total}
