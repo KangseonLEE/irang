@@ -10,7 +10,8 @@
  * → LandingClickTracker 가 `landing_cta_click` 으로 수집(신규 이벤트 0).
  * 진단 진입(`data-assess-entry`)은 `/start` 비교 화면의 CTA 가 맡는다(라벨 `start_compare`).
  *
- * 이미지: 포스터는 **목적 레인 5장(`START_LANES`)에만** 있다 — `/start` 비교 썸네일·`/start/<id>` 허브 띠가 그린다.
+ * 이미지: 세로 포스터는 **목적 레인 5장(`START_LANES`)에만** 있다 — `/start` 비교 썸네일·`/about` 카드가 그린다.
+ * `/start/<id>` 배너는 홈과 같은 가로 배경(settlement-scenes)을 쓴다.
  * 타입(`PurposeLane.image` 필수)이 그 두 화면의 포스터를 보장하고, 파일 실존은 CI `check-cross-reference` H-2 가 막는다
  * (런타임 fs 판정은 서버 번들이 public/ 전체를 추적하던 원인이라 10/3 제거). 예비 귀농·귀촌인(undecided)·게이트 카드는
  * 포스터를 그리는 화면이 없어(보관 히어로 10/3 삭제) 이미지 필드 자체가 없다 — 10/3 undecided.webp(242KB)·
@@ -29,7 +30,7 @@ export interface JourneyLane {
   href: string;
 }
 
-/** 목적 레인 — 포스터를 그리는 화면(`/start`·`/start/<id>`)이 쓰므로 포스터가 반드시 있다 */
+/** 목적 레인 — 포스터를 그리는 화면(`/start`·`/about`)이 쓰므로 포스터가 반드시 있다 */
 interface PurposeLane extends JourneyLane {
   /** 포스터(public 기준 경로) — 실존은 CI H-2 가 보장 */
   image: string;
