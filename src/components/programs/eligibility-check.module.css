@@ -212,7 +212,7 @@
   padding: 12px 14px;
   border-radius: 8px;
   background: color-mix(in srgb, var(--warning-fg, #d97706) 8%, transparent);
-  color: var(--warning-fg, #a16207);
+  color: var(--warning-fg-strong, #92400e);
   font-size: var(--fs-body-sm);
   font-weight: 700;
   line-height: var(--lh-normal);
@@ -343,7 +343,7 @@
 .mResultMiss {
   font-size: var(--fs-caption);
   font-weight: 700;
-  color: var(--warning-fg, #a16207);
+  color: var(--warning-fg-strong, #92400e);
 }
 
 /* ── 모달 결과: 미충족 항목 → 채워야 할 것 + 이랑 안 경로 (2026-09-28) ── */
@@ -415,4 +415,24 @@
   .mobileOnly.mobileOnly {
     display: none;
   }
+}
+
+.quickButton {
+  composes: actionButton actionPrimary from "../ui/action-button.module.css";
+  width: 100%;
+  min-height: 46px;
+}
+
+.quickCheck .quickButton {
+  padding: 10px 6px;
+  font-size: var(--fs-body-sm);
+  border-radius: 6px;
+}
+
+.quickResult {
+  display: block;
+  margin-top: 6px;
+  text-align: center;
+  font-size: var(--fs-caption);
+  color: var(--muted-foreground);
 }

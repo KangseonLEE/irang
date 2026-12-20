@@ -21,7 +21,6 @@
 
 /* ── 타이틀 섹션 ── */
 .titleSection {
-  /* 바로 아래 브레드크럼(.topBar)과 14px (2026-10-02) */
   margin-bottom: 14px;
 }
 
@@ -33,13 +32,126 @@
   margin-bottom: 8px;
 }
 
-/* 제목 + 액션 버튼 행 — 공용 (모바일 <1024 는 제목 아래 별도 행, 배지와 같은 x) */
-.titleRow {
-  composes: titleRow from "../../../components/ui/detail-title.module.css";
+.tools, .titleActions {
+  display: flex;
+  align-items: center;
 }
 
-.titleActions {
-  composes: titleActions from "../../../components/ui/detail-title.module.css";
+.tools { gap: 12px; }
+
+.regionMeta {
+  color: var(--muted-foreground);
+  font-size: var(--fs-caption);
+  font-weight: 600;
+}
+
+.overview {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 16px;
+  padding: 16px;
+  background: color-mix(in srgb, var(--primary) 5%, var(--card));
+  border: 1px solid color-mix(in srgb, var(--primary) 18%, var(--border));
+  border-radius: 10px;
+}
+
+.overviewTitle {
+  margin: 0 0 4px;
+  font-size: var(--fs-section-title);
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: baseline;
+  gap: 8px 18px;
+  margin: 0;
+  font-size: var(--fs-body-sm);
+  line-height: var(--lh-normal);
+}
+
+.facts dt,
+.hint {
+  margin: 0;
+  color: color-mix(in srgb, var(--muted-foreground) 80%, var(--foreground));
+  font-size: var(--fs-body-sm);
+  line-height: var(--lh-normal);
+}
+
+.facts dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.facts dd:first-of-type {
+  font-size: var(--fs-body);
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.alternatives, .actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.actions { margin-top: 12px; }
+.actions > * { flex: 1 1 150px; min-width: 0; }
+
+.primaryAction {
+  composes: actionButton actionPrimary from "../../../components/ui/action-button.module.css";
+}
+
+.regionAction {
+  composes: actionButton actionSecondary from "../../../components/ui/action-button.module.css";
+}
+
+.alternatives a,
+.actions a {
+  min-height: 46px;
+  justify-content: center;
+  font-size: var(--fs-body-sm);
+  padding: 10px 8px;
+  border-radius: 6px;
+}
+
+.alternatives a { flex: 1 1 240px; }
+.actions a { width: 100%; }
+
+.actions .source:not(:only-child) a,
+.actions .archivedSource a,
+.alternatives .regionAction {
+  color: var(--primary);
+  border: 1px solid color-mix(in srgb, var(--primary) 35%, var(--border));
+  background: var(--card);
+}
+
+@media (hover: hover) {
+  .actions .source:not(:only-child) a:hover,
+  .actions .archivedSource a:hover,
+  .alternatives .regionAction:hover {
+    background: var(--primary-tint-soft);
+  }
+}
+
+@media (min-width: 768px) {
+  .overview {
+    padding: 22px 24px;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .alternatives { flex: 0 1 52%; }
+  .facts { font-size: var(--fs-body); gap: 8px 28px; }
+  .hint { max-width: 340px; }
+  .actions { max-width: 520px; }
+  .actions > :only-child { flex: 0 1 260px; }
 }
 
 /* 페이지 제목 */
@@ -54,9 +166,29 @@
   overflow-wrap: break-word;
 }
 
+/* 시제가 남은 지난 소개문은 마감된 모집 요약임을 명시한다. */
+.archive {
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.archive summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--fs-body-sm);
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.archive summary::-webkit-details-marker { display: none; }
+.archive[open] svg { transform: rotate(180deg); }
+
 /* 요약 */
 .pageSummary {
-  margin-top: 8px;
+  margin: 8px 0 16px;
   font-size: var(--fs-body);
   line-height: var(--lh-normal);
   color: var(--muted-foreground, #6b7280);
@@ -122,33 +254,6 @@
   line-height: var(--lh-snug);
   color: var(--foreground, #111827);
   margin: 0 0 8px;
-}
-
-/* ── 카드 (사이드바 전용) ── */
-.card {
-  background: var(--card, #fff);
-  border: 1px solid var(--border, #e5e7eb);
-  border-radius: 8px;
-  /* overflow: hidden 제거 — 용어 툴팁(GlossaryTerm)이 잘리지 않도록 */
-}
-
-.cardHeader {
-  padding: 24px 24px 0;
-}
-
-.cardTitle {
-  font-size: var(--fs-h4);
-  font-weight: 700;
-  line-height: var(--lh-snug);
-  color: var(--foreground, #111827);
-  margin: 0;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.cardContent {
-  padding: 16px 24px 24px;
 }
 
 /* ── 테이블 ── */
@@ -458,7 +563,7 @@
   }
 }
 
-/* ── 사이드 탭 슬롯 (9/28): 모바일은 DOM 순서대로 본문 위, 1024+ 는 오른쪽 컬럼 맨 위 ── */
+/* ── 사이드 탭 슬롯 (9/28): 모바일은 DOM 순서대로 본문 뒤, 1024+ 는 오른쪽 컬럼 맨 위 ── */
 .tabsSlot {
   min-width: 0;
 }
@@ -505,7 +610,7 @@
     gap: 0;
   }
 
-  /* 탭 스택(자격 체크·관련 작물) — 패널 자체가 20px 패딩 + 띠를 든다 */
+  /* 탭 스택(관련 작물) — 패널 자체가 20px 패딩 + 띠를 든다 */
   .tabsSlot {
     margin: 0 -20px;
   }
@@ -528,7 +633,7 @@
     padding-bottom: 20px;
   }
 
-  /* 사이드 위젯(원문 확인·신청 기간·진단 CTA)은 본문 스택 뒤 — 띠 하나로 분리하고 카드 톤 유지 */
+  /* 사이드 위젯(신청 기간·진단 CTA)은 본문 스택 뒤 — 띠 하나로 분리하고 카드 톤 유지 */
   .sidebar {
     gap: 16px;
     margin-top: 8px;

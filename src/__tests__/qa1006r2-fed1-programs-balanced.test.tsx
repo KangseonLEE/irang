@@ -44,7 +44,19 @@ describe("/programs?persona=balanced", () => {
     const t = text(await render("balanced"));
     expect(t).not.toContain("맞춤 정렬 중");
     expect(t).not.toContain("기본 균등 기준");
-    expect(t).toContain("2분 진단 시작");
+    expect(t).toContain("진단 시작 · 15문항 · 약 4분");
+  });
+
+  it("일반 검색은 필터와 공고 두 개를 진단·신청법보다 먼저 그린다", async () => {
+    const html = await render();
+    const links = [...html.matchAll(/href="\/programs\/SP-\d+"/g)];
+    expect(links.length).toBeGreaterThan(2);
+    expect(html.indexOf('type="search"')).toBeGreaterThan(-1);
+    expect(html.indexOf('type="search"')).toBeLessThan(links[0].index);
+    for (const key of ['data-assess-entry="programs_list"', 'href="/programs/roadmap"']) {
+      expect(html.indexOf(key)).toBeGreaterThan(links[1].index);
+      expect(html.indexOf(key)).toBeLessThan(links[2].index);
+    }
   });
 
   it("정렬 선택이 보이고, 카드에 점수 설명 줄이 없다 — 일반 목록과 같은 화면", async () => {

@@ -77,3 +77,36 @@
     background: var(--muted, #f9fafb);
   }
 }
+
+.shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.shortcuts button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex: 1 0 auto;
+  padding: 0 8px;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  color: var(--foreground);
+  background: var(--card);
+  cursor: pointer;
+}
+
+.shortcuts button:last-child {
+  color: var(--primary);
+  background: var(--primary-tint-soft);
+}
+
+@media (max-width: 359px) {
+  .shortcuts { gap: 4px; }
+  .shortcuts button { padding: 0 4px; gap: 2px; }
+}

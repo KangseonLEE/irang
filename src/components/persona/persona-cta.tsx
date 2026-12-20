@@ -1,3 +1,4 @@
+import { ASSESSMENT_INFO } from "@/lib/diagnosis/assessment-info";
 import Link from "@/components/ui/app-link";
 import { Compass, ArrowRight } from "lucide-react";
 import { PERSONA_INDEX, type PersonaId } from "@/lib/data/personas";
@@ -37,7 +38,7 @@ export function PersonaCta({ persona, from, copy }: Props) {
     <div className={s.banner}>
       <div className={s.left}>
         <Compass size={14} className={s.icon} aria-hidden="true" />
-        <span className={s.label}>{applied ? "맞춤 정렬 중" : "유형 진단"}</span>
+        <span className={s.label}>{applied ? "맞춤 정렬 중" : "적합도 진단"}</span>
         <span className={s.text}>
           {applied
             ? `${applied.label} 기준으로 정렬했어요`
@@ -45,7 +46,7 @@ export function PersonaCta({ persona, from, copy }: Props) {
         </span>
       </div>
       <Link href={ASSESS_HREF} className={s.cta} data-assess-entry={from}>
-        {applied ? "다시 진단하기" : "2분 진단 시작"}
+        {applied ? "다시 진단하기" : "진단 시작"} · {ASSESSMENT_INFO}
         <ArrowRight size={14} aria-hidden="true" />
       </Link>
     </div>

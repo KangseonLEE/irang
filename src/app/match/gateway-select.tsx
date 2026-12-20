@@ -5,6 +5,7 @@
  * 정적 프리렌더 + useSearchParams 라 BAILOUT 으로 CSR 에 넘어가, HTML 에는 로딩 스켈레톤만 있었다.
  * 카드 누름(모드 진입)만 ModeCardLink 가 받는다. 카드는 버튼이 아니라 링크라 제목(h2)을 담을 수 있다.
  */
+import { ASSESSMENT_DURATION, ASSESSMENT_QUESTIONS } from "@/lib/diagnosis/assessment-info";
 import Link from "@/components/ui/app-link";
 import {
   ArrowRight,
@@ -35,7 +36,7 @@ export function GatewayIntro() {
         </div>
         <div className={s.infoBannerBody}>
           <ul className={s.infoBannerList}>
-            <li>1분이면 끝나는 빠른 점검부터 14문항 정밀 진단까지 골라서 시작할 수 있어요.</li>
+            <li>1분이면 끝나는 빠른 점검부터 {ASSESSMENT_QUESTIONS} 정밀 진단까지 골라서 시작할 수 있어요.</li>
             <li>어디서부터 봐야 할지 막막하다면 빠른 점검으로 윤곽부터 잡아 보세요.</li>
           </ul>
         </div>
@@ -95,11 +96,11 @@ export function GatewayCards() {
             <div className={s.cardMeta}>
               <span className={s.cardMetaItem}>
                 <ListChecks size={14} aria-hidden="true" />
-                14문항
+                {ASSESSMENT_QUESTIONS}
               </span>
               <span className={s.cardMetaItem}>
                 <Clock size={14} aria-hidden="true" />
-                약 4분
+                {ASSESSMENT_DURATION}
               </span>
             </div>
           </div>

@@ -17,6 +17,8 @@ import s from "./eligibility-check.module.css";
 interface EligibilityCheckProps {
   /** 사이드 탭 패널 안에 놓일 때 — 카드 껍데기·제목 없이 (탭 라벨이 제목) */
   bare?: boolean;
+  /** 상세 상단의 원문 링크 옆에 놓을 때는 본문의 자격 조건을 반복하지 않는다. */
+  actionOnly?: boolean;
   programTitle: string;
   ageMin: number;
   ageMax: number;
@@ -45,6 +47,7 @@ interface EligibilityCheckProps {
  */
 export function EligibilityCheck({
   bare = false,
+  actionOnly = false,
   programTitle,
   ageMin,
   ageMax,
@@ -225,6 +228,19 @@ export function EligibilityCheck({
           )}
         </Modal>
   );
+
+  if (actionOnly) {
+    return (
+      <div className={s.quickCheck}>
+        <button type="button" className={s.quickButton} onClick={openModal}>
+          <Icon icon={ClipboardCheck} size="sm" />
+          {hasResult ? "다시 체크하기" : "자격 셀프 체크하기"}
+        </button>
+        {hasResult && <span className={s.quickResult}>확인한 조건 {checkedCount} / {total}</span>}
+        {modal}
+      </div>
+    );
+  }
 
   return (
     <div className={bare ? s.wrapBare : s.wrap}>

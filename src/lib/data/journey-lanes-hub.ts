@@ -17,6 +17,7 @@
  * **값과 목적지**만 계산한다(직렬화 가능한 평범한 객체 — Server → Client 경계 안전).
  */
 
+import { ASSESSMENT_INFO } from "@/lib/diagnosis/assessment-info";
 import { CROPS, type CropInfo } from "./crops";
 import { CROP_COSTS_BY_TYPE } from "./cost-by-type";
 import { JOURNEY_LANES } from "./journey-lanes";
@@ -289,9 +290,9 @@ function nextStepsFor(id: HubLaneId, laneLabel: string): NextStep[] {
       icon: "trend",
     },
     {
-      label: "2분 유형 진단",
+      label: "정착 적합도 진단",
       href: "/match?mode=assess",
-      desc: "이 길이 나와 맞는지 헷갈린다면 가볍게 확인해 보세요",
+      desc: `${ASSESSMENT_INFO} · 내 정착 준비 상태를 확인해 보세요`,
       icon: "compass",
     },
   ];

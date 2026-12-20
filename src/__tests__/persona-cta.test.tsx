@@ -2,10 +2,18 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { PersonaCta } from "@/components/persona/persona-cta";
 import { PERSONA_INDEX } from "@/lib/data/personas";
+import { DEMOGRAPHIC_QUESTIONS, QUESTIONS } from "@/lib/data/assessment";
+import { TRACK_QUESTIONS } from "@/lib/data/match-questions";
+import { ASSESSMENT_QUESTIONS } from "@/lib/diagnosis/assessment-info";
 import { analytics } from "@/lib/analytics";
 
 /** 진단 진입 CTA — SSR 계약. 유입의 61%가 Organic Search라 SSR 링크는 타협 대상이 아니다. */
 describe("PersonaCta", () => {
+  it("안내 문항 수가 실제 기본 정보·적합도·국가지원 질문의 합과 같다", () => {
+    const total = DEMOGRAPHIC_QUESTIONS.length + QUESTIONS.length + TRACK_QUESTIONS.length;
+    expect(ASSESSMENT_QUESTIONS).toBe(`${total}문항`);
+  });
+
   it("SSR HTML에 /match 링크가 나온다 — /assess 는 리다이렉트 전용이라 쓰지 않는다", () => {
     const html = renderToStaticMarkup(<PersonaCta from="crops_list" />);
     expect(html).toContain('href="/match?mode=assess"');
@@ -26,7 +34,7 @@ describe("PersonaCta", () => {
 
   it("알 수 없는 persona 값은 미적용으로 떨어진다 — 308 strip 이나 수기 URL 대비", () => {
     const html = renderToStaticMarkup(<PersonaCta persona="nope" from="crops_list" />);
-    expect(html).toContain("2분 진단 시작");
+    expect(html).toContain("진단 시작 · 15문항 · 약 4분");
     expect(html).not.toContain("맞춤 정렬 중");
   });
 

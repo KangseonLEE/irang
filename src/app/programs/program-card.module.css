@@ -232,3 +232,14 @@
 @media (min-width: 1024px) {
   .newBadge { font-size: 13px; }
 }
+
+/* 모바일은 공고명·기관·기간 위주로, 설명은 상세 화면에서 읽는다. */
+@media (max-width: 639px) {
+  .card { padding: 16px; gap: 9px; }
+  .title { font-size: var(--fs-body); font-weight: 700; -webkit-line-clamp: 3; }
+  .topRow, .badges { flex-wrap: wrap; gap: 4px; }
+  .summary, .divider, .footer { display: none; }
+  .metaValue { -webkit-line-clamp: 2; }
+  .badges:only-child { margin-left: 0; }
+  .subtitle, .metaItem { font-size: var(--fs-body-sm); }
+}

@@ -17,7 +17,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition, useMemo, type ReactNode } from "react";
-import { RotateCcw } from "lucide-react";
+import { ChevronDown, RotateCcw, SlidersHorizontal } from "lucide-react";
 import {
   BottomSheetFilter,
   type FilterTab,
@@ -46,6 +46,8 @@ interface FilterShellParam {
 interface FilterShellProps {
   /** 데스크탑·모바일 공용 actions — 검색 폼 + 토글 등. dropdown row 위에 노출. */
   mobileActions?: ReactNode;
+  /** 필터 적용 전 자주 쓰는 항목으로 바로 이동하는 모바일 버튼 */
+  mobileShortcuts?: string[];
   /** N종 필터 그룹 정의 */
   params: FilterShellParam[];
   /** base path — 보통 "/programs", "/education" 등 */
@@ -85,12 +87,13 @@ function toCsv(values: readonly string[], options: readonly string[]): string | 
 
 export function FilterShell({
   mobileActions,
+  mobileShortcuts,
   params,
   basePath,
   currentFilters,
 }: FilterShellProps) {
   const router = useRouter();
-  const [sheetOpen, setSheetOpen] = useState(false);
+  const [sheetTab, setSheetTab] = useState<string | null>(null);
   const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
   const [, startTransition] = useTransition();
 
@@ -115,6 +118,10 @@ export function FilterShell({
       }),
     [params],
   );
+
+  // 마지막 그룹은 스크롤만으로 상단에 닿지 않는다. 바로 열 때만 해당 그룹을 첫 탭·첫 영역으로 맞춘다.
+  const shortcut = sheetTab && tabs.find((tab) => tab.id === sheetTab);
+  const sheetTabs = shortcut ? [shortcut, ...tabs.filter((tab) => tab !== shortcut)] : tabs;
 
   // ── 활성 칩 (모바일 1줄 row) ──
   const activeChips: ActiveChip[] = useMemo(() => {
@@ -149,7 +156,7 @@ export function FilterShell({
       changes[p.paramKey] = toCsv(selections[p.paramKey] ?? [], p.options);
     }
     const url = buildUrl(basePath, currentFilters, changes);
-    setSheetOpen(false);
+    setSheetTab(null);
     startTransition(() => router.push(url, { scroll: false }));
   };
 
@@ -157,7 +164,7 @@ export function FilterShell({
     const changes: Record<string, string | undefined> = {};
     for (const p of params) changes[p.paramKey] = undefined;
     const url = buildUrl(basePath, currentFilters, changes);
-    setSheetOpen(false);
+    setSheetTab(null);
     startTransition(() => router.push(url, { scroll: false }));
   };
 
@@ -239,16 +246,32 @@ export function FilterShell({
         {mobileActions && (
           <div className={s.mobileActionsWrap}>{mobileActions}</div>
         )}
-        <ActiveFilterChips
-          activeChips={activeChips}
-          filterCount={filterCount}
-          onOpenFilter={() => setSheetOpen(true)}
-        />
+        {mobileShortcuts && mobileShortcuts.length > 0 && filterCount === 0 ? (
+          <div className={s.shortcuts} role="group" aria-label="필터 분류">
+            {mobileShortcuts.map((key) => {
+              const tab = tabs.find((t) => t.id === key);
+              return tab && (
+                <button key={key} type="button" onClick={() => setSheetTab(key)}>
+                  {tab.label} <ChevronDown size={14} aria-hidden="true" />
+                </button>
+              );
+            })}
+            <button type="button" onClick={() => setSheetTab("")} aria-label="전체 필터 열기">
+              <SlidersHorizontal size={14} aria-hidden="true" /> 전체 필터
+            </button>
+          </div>
+        ) : (
+          <ActiveFilterChips
+            activeChips={activeChips}
+            filterCount={filterCount}
+            onOpenFilter={() => setSheetTab("")}
+          />
+        )}
       </div>
       <BottomSheetFilter
-        open={sheetOpen}
-        onClose={() => setSheetOpen(false)}
-        tabs={tabs}
+        open={sheetTab !== null}
+        onClose={() => setSheetTab(null)}
+        tabs={sheetTabs}
         onApply={handleSheetApply}
         onReset={handleSheetReset}
         title="필터"

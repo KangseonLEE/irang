@@ -1,3 +1,4 @@
+import { ASSESSMENT_DURATION, ASSESSMENT_QUESTIONS } from "@/lib/diagnosis/assessment-info";
 import type { Metadata } from "next";
 import { pageMetadata } from "@/lib/seo/share-metadata";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -8,9 +9,9 @@ import { ServiceGateway } from "./service-gateway";
 
 export const metadata: Metadata = {
   ...pageMetadata({
-    title: "나에게 맞는 농촌 정착 — 1분 빠른 점검부터 14문항 정밀 진단까지",
+    title: `나에게 맞는 농촌 정착 — 1분 빠른 점검부터 ${ASSESSMENT_QUESTIONS} 정밀 진단까지`,
     description:
-      "1분이면 끝나는 빠른 점검, 14문항 적합도 진단, 10문항 유형 진단. 나에게 맞는 지역·작물·지원 사업까지 데이터로 추천해 드려요.",
+      `1분이면 끝나는 빠른 점검, ${ASSESSMENT_QUESTIONS} 적합도 진단, 10문항 유형 진단. 나에게 맞는 지역·작물·지원 사업까지 데이터로 추천해 드려요.`,
     path: "/match",
   }),
   keywords: [
@@ -58,7 +59,7 @@ export default async function MatchPage({ searchParams }: PageProps) {
               name: "농촌 정착 적합도 진단은 무엇인가요?",
               acceptedAnswer: {
                 "@type": "Answer",
-                text: "동기·재정·가족·경험·적응력 5가지 차원으로 약 4분이면 정착 준비도를 점검할 수 있어요. 부족한 차원과 함께 국가지원 트랙을 추천해 드려요.",
+                text: `동기·재정·가족·경험·적응력 5가지 차원으로 ${ASSESSMENT_DURATION}이면 정착 준비도를 점검할 수 있어요. 부족한 차원과 함께 국가지원 트랙을 추천해 드려요.`,
               },
             },
             {
