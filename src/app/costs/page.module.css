@@ -1124,3 +1124,8 @@
 @media (hover: hover) {
   .strategyCardMuted:hover { opacity: 0.9; }
 }
+
+/* 비교 결과 등에서 계산기로 바로 올 때 제목이 유형 탭 아래에 보이도록 한다. */
+.section[id="simulator"] {
+  scroll-margin-top: calc(var(--h-header, 56px) + var(--h-section-nav, 44px) + 12px);
+}

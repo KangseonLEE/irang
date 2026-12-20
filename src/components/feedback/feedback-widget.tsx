@@ -70,7 +70,7 @@ async function saveFeedback(data: {
   }
 }
 
-/** 랜딩 히어로와 상세 화면의 주요 버튼 위에서는 피드백 버튼을 잠시 숨긴다. */
+/** 랜딩 히어로와 상세 버튼, 지역 비교의 선택·수치 영역 위에서는 피드백 버튼을 잠시 숨긴다. */
 function useAvoidPageActions(
   ref: React.RefObject<HTMLElement | null>,
   pathname: string | null,
@@ -81,15 +81,17 @@ function useAvoidPageActions(
     const fab = ref.current;
     if (!enabled || !fab) return;
     const landing = pathname === "/";
-    if (!landing && !/^\/(crops|programs)\/[^/]+$/.test(pathname ?? "")) {
+    const comparing = pathname === "/regions/compare" || pathname === "/regions/ranking";
+    if (!landing && !comparing && !/^\/(crops|programs)\/[^/]+$/.test(pathname ?? "")) {
       fab.removeAttribute("data-over-actions");
       return;
     }
+    const selector = landing ? "[data-landing-hero]" : comparing ? "[data-compare-actions]" : "[data-detail-actions]";
     let raf = 0;
     const measure = () => {
       raf = 0;
       // 본문이 스트리밍되는 동안 대상이 뒤늦게 나타날 수 있다.
-      const targets = document.querySelectorAll(landing ? "[data-landing-hero]" : "[data-detail-actions]");
+      const targets = document.querySelectorAll(selector);
       const f = fab.getBoundingClientRect();
       const overlaps = f.width > 0 && Array.from(targets).some((target) => {
         const r = target.getBoundingClientRect();
@@ -100,6 +102,10 @@ function useAvoidPageActions(
     const schedule = () => {
       if (!raf) raf = requestAnimationFrame(measure);
     };
+    // 탭 전환·선택 변경과 의료 통계의 늦은 도착에도 겹침을 다시 계산한다.
+    const main = comparing ? document.querySelector("main") : null;
+    const observer = main && typeof ResizeObserver !== "undefined" ? new ResizeObserver(schedule) : null;
+    if (main) observer?.observe(main);
     measure();
     // 본문 스트리밍·스타일시트·웹폰트가 늦게 붙어도 맞게 — 다음 프레임과 잠시 뒤 두 번 더 잰다
     schedule();
@@ -108,6 +114,7 @@ function useAvoidPageActions(
     window.addEventListener("resize", schedule, { passive: true });
     window.addEventListener("load", schedule);
     return () => {
+      observer?.disconnect();
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
       window.removeEventListener("load", schedule);

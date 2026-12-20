@@ -55,4 +55,15 @@ describe("fetchSigunguMedicalFacilities — totalCount 0 처리", () => {
     stubHira({ "310701": 0, "310702": 0 });
     await expect(fetchSigunguMedicalFacilities("31", "310702")).resolves.toBeNull();
   });
+
+  it("HTTP 200 오류 본문은 저장분을 건너뛰고 한 번 더 조회한다", async () => {
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(Response.json({ response: { header: { resultCode: "99" } } }))
+      .mockResolvedValueOnce(Response.json({ response: { header: { resultCode: "00" }, body: { totalCount: "64" } } }));
+    vi.stubGlobal("fetch", fetcher);
+    await expect(fetchSigunguMedicalFacilities("360000", "360017")).resolves.toMatchObject({ totalCount: 64 });
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(fetcher.mock.calls[1][1]).toMatchObject({ cache: "no-store" });
+    expect(fetcher.mock.calls[1][1]).not.toHaveProperty("next");
+  });
 });

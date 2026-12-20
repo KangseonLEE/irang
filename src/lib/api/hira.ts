@@ -17,17 +17,32 @@ const HIRA_PATH = "B551182/hospInfoServicev2/getHospBasisList";
 // 시도별 의료기관 호출은 12s + 실패 시 1회 retry 적용.
 const HIRA_FETCH_TIMEOUT = Math.max(FETCH_TIMEOUT, 12_000);
 
-async function fetchHiraJson(url: string, extraHeaders: Record<string, string> = {}): Promise<unknown> {
-  // 1회 retry — 첫 호출 timeout/network 실패 시 한 번 더 시도
+interface HiraResponse {
+  response?: {
+    header?: { resultCode?: string | number };
+    body?: { totalCount?: number | string; items?: { item?: HiraListItem | HiraListItem[] } | "" };
+  };
+}
+
+async function fetchHiraBody(url: string, extraHeaders: Record<string, string>) {
+  // HTTP 200 에도 오류 본문이 올 수 있다. 재시도는 같은 저장 응답을 다시 읽지 않는다.
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
       const res = await fetch(url, {
-        next: { revalidate: 86400 },
+        ...(attempt === 0 ? { next: { revalidate: 86400 } } : { cache: "no-store" as const }),
         signal: AbortSignal.timeout(HIRA_FETCH_TIMEOUT),
         headers: extraHeaders,
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return await res.json();
+      const json: HiraResponse = await res.json();
+      const code = json?.response?.header?.resultCode;
+      const body = json?.response?.body;
+      const total = body?.totalCount;
+      if (code != null && !/^0+$/.test(String(code))) throw new Error("HIRA response error");
+      if (total == null || !/^\d+$/.test(String(total)) || !Number.isSafeInteger(Number(total))) {
+        throw new Error("Invalid HIRA totalCount");
+      }
+      return { totalCount: Number(total), items: body?.items };
     } catch (err) {
       if (attempt === 1) throw err;
       // retry — 짧은 backoff 없이 즉시 재시도 (API 측 transient 실패 가정)
@@ -108,15 +123,7 @@ async function fetchHiraTotal(sidoCd: string, sgguCd?: string): Promise<number |
   if (!req) return null;
 
   try {
-    const json = (await fetchHiraJson(req.url, req.headers)) as {
-      response?: { body?: { totalCount?: number | string } };
-    };
-    const totalCount = json?.response?.body?.totalCount;
-    if (totalCount == null) {
-      throw new Error("totalCount not found in response");
-    }
-    const count = Number(totalCount);
-    return Number.isSafeInteger(count) && count >= 0 ? count : null;
+    return (await fetchHiraBody(req.url, req.headers)).totalCount;
   } catch (error) {
     console.error(
       `Failed to fetch medical facility count for ${sidoCd}${sgguCd ? `/${sgguCd}` : ""}:`,
@@ -279,12 +286,8 @@ async function fetchHiraItems(sidoCd: string, sgguCd: string): Promise<HiraListI
     });
     if (!req) return null;
     try {
-      const json = (await fetchHiraJson(req.url, req.headers)) as {
-        response?: { body?: { totalCount?: number | string; items?: { item?: HiraListItem | HiraListItem[] } | "" } };
-      };
-      const body = json?.response?.body;
-      const total = Number(body?.totalCount);
-      if (!Number.isFinite(total)) throw new Error("totalCount not found in response");
+      const body = await fetchHiraBody(req.url, req.headers);
+      const total = body.totalCount;
       const raw = body?.items && typeof body.items === "object" ? body.items.item : undefined;
       const items = Array.isArray(raw) ? raw : raw ? [raw] : [];
       out.push(...items);

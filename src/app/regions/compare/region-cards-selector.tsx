@@ -5,7 +5,7 @@ import { analytics } from "@/lib/analytics";
 import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition, Fragment } from "react";
 import { Search, Plus, X, MapPin, Loader2 } from "lucide-react";
-import { PROVINCES } from "@/lib/data/regions";
+import { MAX_COMPARE_REGIONS as MAX_SELECTION, selectRegion } from "@/lib/region-comparison";
 import { SIGUNGUS } from "@/lib/data/sigungus";
 import { useActiveOptionScroll } from "@/lib/hooks/use-active-option-scroll";
 import { isComposingEvent, pickOnEnter, rankByName } from "@/lib/ime";
@@ -22,7 +22,6 @@ import {
 } from "@/components/ui/select-combobox";
 import s from "./region-cards-selector.module.css";
 
-const MAX_SELECTION = 3;
 
 /** 시군구 id → 약칭 (검색어가 "충주"처럼 약칭일 때도 잡히도록) */
 const SIGUNGU_SHORT_BY_ID = new Map(SIGUNGUS.map((sg) => [sg.id, sg.shortName]));
@@ -40,11 +39,6 @@ interface Props {
   selectedRegionIds: string[];
 }
 
-/**
- * v2 prototype — `?v2=1` query 분기로 활성화.
- * - 상단 검색 input 1개 (시도+시군구 통합)
- * - 그 아래 3개 카드 그리드 — 카드 자체가 selector + viewer (이미지+select)
- */
 export function RegionCardsSelector({ selectedRegionIds }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -54,6 +48,8 @@ export function RegionCardsSelector({ selectedRegionIds }: Props) {
     setComparePending(isPending);
     return () => setComparePending(false);
   }, [isPending]);
+  const [replaceId, setReplaceId] = useState<string | null>(null);
+  const [candidate, setCandidate] = useState<SearchResult | null>(null);
   const [query, setQuery] = useState("");
   const [isFocused, setIsFocused] = useState(false);
   const [highlightIdx, setHighlightIdx] = useState(0);
@@ -73,7 +69,7 @@ export function RegionCardsSelector({ selectedRegionIds }: Props) {
 
   useEffect(() => {
     const incomingKey = selectedRegionIds.join(",");
-    if (pendingTargetRef.current && pendingTargetRef.current !== incomingKey) {
+    if (pendingTargetRef.current !== null && pendingTargetRef.current !== incomingKey) {
       // 더 오래된 server props가 추월해서 도착 — 무시
       return;
     }
@@ -86,7 +82,7 @@ export function RegionCardsSelector({ selectedRegionIds }: Props) {
     const map = new Map<string, SelectComboboxOption[]>();
     for (const sg of SIGUNGUS) {
       const arr = map.get(sg.sidoId) ?? [
-        { value: "", label: "전체 (시·도 단위)" },
+        { value: "", label: "시·도 전체" },
       ];
       arr.push({ value: sg.id, label: sg.name });
       map.set(sg.sidoId, arr);
@@ -96,33 +92,19 @@ export function RegionCardsSelector({ selectedRegionIds }: Props) {
 
   const trimmedQuery = normalizeRegionQuery(query);
 
-  /**
-   * 항목의 선택 상태 (8/30 회장 버그 리포트: 충북=영동군 + 세종 선택 시 세종만 '선택됨').
-   * 시·도 항목은 그 시·도 전체(`chungbuk`)뿐 아니라 시·군·구까지 좁힌 선택(`chungbuk:yeongdong`)도 선택으로 본다.
-   * 시·군·구 항목은 정확히 그 시·군·구가 골라졌을 때만.
-   */
-  const selectionOf = useCallback(
-    (item: SearchResult): { selected: boolean; detail?: string } => {
-      if (item.type === "sigungu") return { selected: optimisticIds.includes(item.id) };
-      if (optimisticIds.includes(item.id)) return { selected: true };
-      const narrowed = optimisticIds.find((id) => id.startsWith(`${item.id}:`));
-      if (!narrowed) return { selected: false };
-      const sg = SIGUNGUS.find((x) => `${x.sidoId}:${x.id}` === narrowed);
-      return { selected: true, detail: sg?.name };
-    },
-    [optimisticIds],
-  );
+  const activeReplacement = replaceId && optimisticIds.includes(replaceId) ? replaceId : null;
+  const selected = useCallback((item: SearchResult) => optimisticIds.includes(item.id), [optimisticIds]);
 
   const filteredResults = useMemo<SearchResult[]>(() => {
     const base = !trimmedQuery
       ? REGION_SEARCH_INDEX.filter((r) => r.type === "sido")
       : searchRegions(trimmedQuery);
     // 선택된 항목을 위로 (상대 순서 유지) — 키보드 highlightIdx는 이 배열 인덱스라 렌더와 항상 일치
-    const picked = base.filter((r) => selectionOf(r).selected);
-    const rest = base.filter((r) => !selectionOf(r).selected);
+    const picked = base.filter((r) => selected(r));
+    const rest = base.filter((r) => !selected(r));
     return [...picked, ...rest];
-  }, [trimmedQuery, selectionOf]);
-  const selectedCount = useMemo(() => filteredResults.filter((r) => selectionOf(r).selected).length, [filteredResults, selectionOf]);
+  }, [trimmedQuery, selected]);
+  const selectedCount = useMemo(() => filteredResults.filter((r) => selected(r)).length, [filteredResults, selected]);
 
   useEffect(() => {
     if (!isFocused) return;
@@ -141,6 +123,9 @@ export function RegionCardsSelector({ selectedRegionIds }: Props) {
 
   const pushSelection = useCallback(
     (newIds: string[]) => {
+      setReplaceId(null);
+      setCandidate(null);
+      if (newIds === latestRef.current) return;
       const params = new URLSearchParams(searchParams.toString());
       params.delete("stations");
       params.delete("v2"); // 정식 라우트 promote — v2 query 정리
@@ -172,23 +157,38 @@ export function RegionCardsSelector({ selectedRegionIds }: Props) {
     [searchParams, router],
   );
 
+  const beginSearch = (id: string | null) => {
+    setCandidate(null);
+    setReplaceId(id);
+    setQuery("");
+    setHighlightIdx(0);
+    navigatedRef.current = false;
+    inputRef.current?.focus();
+    inputRef.current?.scrollIntoView?.({ block: "nearest" });
+  };
+
+  const cancelChange = useCallback(() => {
+    setReplaceId(null);
+    setCandidate(null);
+    setQuery("");
+    setIsFocused(false);
+    inputRef.current?.blur();
+  }, []);
+
   const addRegion = useCallback(
-    (id: string) => {
-      const current = latestRef.current; // 최신 상태 기반 (race 회피)
-      const provinceId = id.split(":")[0];
-      const existingIdx = current.findIndex(
-        (rid) => rid === provinceId || rid.startsWith(`${provinceId}:`),
-      );
-      if (existingIdx >= 0) {
-        if (current[existingIdx] === id) return;
-        const newIds = [...current];
-        newIds[existingIdx] = id;
-        pushSelection(newIds);
-      } else if (current.length < MAX_SELECTION) {
-        pushSelection([...current, id]);
+    (item: SearchResult) => {
+      const current = latestRef.current;
+      if (current.includes(item.id)) return;
+      if (!activeReplacement && current.length >= MAX_SELECTION) {
+        setCandidate(item);
+      } else {
+        pushSelection(selectRegion(current, item.id, activeReplacement));
       }
+      setQuery("");
+      setIsFocused(false);
+      inputRef.current?.blur();
     },
-    [pushSelection],
+    [activeReplacement, pushSelection],
   );
 
   const removeSlot = useCallback(
@@ -201,11 +201,7 @@ export function RegionCardsSelector({ selectedRegionIds }: Props) {
       const current = latestRef.current;
       const provinceId = slotId.split(":")[0];
       const newId = sigunguId ? `${provinceId}:${sigunguId}` : provinceId;
-      const idx = current.indexOf(slotId);
-      if (idx < 0) return;
-      const newIds = [...current];
-      newIds[idx] = newId;
-      pushSelection(newIds);
+      pushSelection(selectRegion(current, newId, slotId));
     },
     [pushSelection],
   );
@@ -218,6 +214,10 @@ export function RegionCardsSelector({ selectedRegionIds }: Props) {
       // 덮었다 (10/6 QA1 Q3-🟡8). 기본 동작(포커스 이동)은 그대로 둔다.
       if (e.key === "Tab") {
         setIsFocused(false);
+        return;
+      }
+      if (e.key === "Escape" && !isComposingEvent(e)) {
+        cancelChange();
         return;
       }
       if (!isFocused || filteredResults.length === 0) return;
@@ -245,18 +245,10 @@ export function RegionCardsSelector({ selectedRegionIds }: Props) {
               ),
               highlighted,
             );
-        if (target) {
-          addRegion(target.id);
-          setQuery("");
-          setIsFocused(false);
-          inputRef.current?.blur();
-        }
-      } else if (e.key === "Escape") {
-        setIsFocused(false);
-        inputRef.current?.blur();
+        if (target) addRegion(target);
       }
     },
-    [isFocused, filteredResults, highlightIdx, addRegion, trimmedQuery],
+    [isFocused, filteredResults, highlightIdx, addRegion, trimmedQuery, cancelChange],
   );
 
   /** 포커스가 검색 영역 밖으로 나가면 닫기 — 마우스 바깥 클릭은 mousedown 핸들러가 맡는다.
@@ -272,38 +264,19 @@ export function RegionCardsSelector({ selectedRegionIds }: Props) {
 
   useActiveOptionScroll(dropdownRef, highlightIdx, showDropdown);
 
-  const slots: (
-    | {
-        id: string;
-        provinceId: string;
-        provinceName: string;
-        provinceShortName: string;
-        sigunguId: string | null;
-        sigunguName?: string;
-      }
-    | null
-  )[] = [null, null, null];
-  optimisticIds.forEach((id, i) => {
-    if (i >= MAX_SELECTION) return;
-    const [provinceId, sigunguId] = id.split(":");
-    const province = PROVINCES.find((p) => p.id === provinceId);
-    if (!province) return;
-    const sigungu = sigunguId
-      ? SIGUNGUS.find((sg) => sg.id === sigunguId && sg.sidoId === provinceId)
-      : null;
-    slots[i] = {
-      id,
-      provinceId,
-      provinceName: province.name,
-      provinceShortName: province.shortName,
-      sigunguId: sigunguId ?? null,
-      sigunguName: sigungu?.name,
-    };
-  });
+  const slots = Array.from({ length: MAX_SELECTION }, (_, i) =>
+    REGION_SEARCH_INDEX.find((option) => option.id === optimisticIds[i]),
+  );
+  const replacing = slots.find((slot) => slot?.id === activeReplacement);
 
   return (
-    <div className={s.wrap}>
-      {/* 상단 검색 */}
+    <div className={s.wrap} data-compare-actions="">
+      {replacing && (
+        <div className={s.changePrompt} role="status">
+          <strong>{replacing.label} 대신 비교할 지역을 검색하세요</strong>
+          <button type="button" onClick={cancelChange}>취소</button>
+        </div>
+      )}
       <div className={s.searchRow}>
         <div className={s.searchWrap} onBlur={handleBlur}>
           <Search size={18} className={s.searchIcon} aria-hidden="true" />
@@ -316,9 +289,14 @@ export function RegionCardsSelector({ selectedRegionIds }: Props) {
               setHighlightIdx(0);
               navigatedRef.current = false;
             }}
-            onFocus={() => setIsFocused(true)}
+            onFocus={() => {
+              setCandidate(null);
+              setHighlightIdx(0);
+              navigatedRef.current = false;
+              setIsFocused(true);
+            }}
             onKeyDown={handleKeyDown}
-            placeholder={reachedLimit ? "3곳 모두 골랐어요" : "지역명으로 검색해 보세요 (예: 전남, 순천시, 춘천)"}
+            placeholder={reachedLimit || replacing ? "교체할 지역 검색" : "지역 검색 (예: 전남, 순천시, 춘천)"}
             className={s.searchInput}
             role="combobox"
             aria-label="지역 검색"
@@ -331,7 +309,6 @@ export function RegionCardsSelector({ selectedRegionIds }: Props) {
                 ? `region-cards-opt-${highlightIdx}`
                 : undefined
             }
-            disabled={reachedLimit}
           />
           {query && (
             <button
@@ -354,7 +331,7 @@ export function RegionCardsSelector({ selectedRegionIds }: Props) {
                 <div className={s.dropdownHint}>시·도를 고르거나, 입력해서 시·군·구까지 찾아보세요</div>
               )}
               {filteredResults.map((item, idx) => {
-                const { selected: isAlready, detail } = selectionOf(item);
+                const isAlready = selected(item);
                 const groupHeader =
                   selectedCount > 0 && idx === 0
                     ? `선택된 지역 ${selectedCount}곳`
@@ -371,13 +348,9 @@ export function RegionCardsSelector({ selectedRegionIds }: Props) {
                     role="option"
                     id={`region-cards-opt-${idx}`}
                     aria-selected={highlightIdx === idx}
+                    aria-disabled={isAlready}
                     className={highlightIdx === idx ? s.dropdownItemActive : s.dropdownItem}
-                    onClick={() => {
-                      addRegion(item.id);
-                      setQuery("");
-                      setIsFocused(false);
-                      inputRef.current?.blur();
-                    }}
+                    onClick={() => addRegion(item)}
                     onMouseEnter={() => setHighlightIdx(idx)}
                   >
                     <MapPin size={14} className={s.dropdownItemIcon} aria-hidden="true" />
@@ -386,7 +359,7 @@ export function RegionCardsSelector({ selectedRegionIds }: Props) {
                       {item.type === "sido" ? "시·도" : "시·군·구"}
                     </span>
                     {isAlready && (
-                      <span className={s.dropdownItemBadge}>{detail ? `선택됨 · ${detail}` : "선택됨"}</span>
+                      <span className={s.dropdownItemBadge}>선택됨</span>
                     )}
                   </button>
                   </Fragment>
@@ -419,7 +392,23 @@ export function RegionCardsSelector({ selectedRegionIds }: Props) {
         </div>
       </div>
 
-      {/* 3개 카드 그리드 */}
+      {candidate && reachedLimit && (
+        <div
+          className={s.changePrompt}
+          role="group"
+          aria-label="교체할 지역 선택"
+          onKeyDown={(event) => { if (event.key === "Escape") cancelChange(); }}
+        >
+          <strong role="status">새 후보 {candidate.label} · 교체할 자리를 골라주세요</strong>
+          {slots.map((slot, i) => slot && (
+            <button type="button" key={slot.id} autoFocus={i === 0}
+              onClick={() => pushSelection(selectRegion(latestRef.current, candidate.id, slot.id))}>
+              {slot.label}
+            </button>
+          ))}
+          <button type="button" onClick={cancelChange}>취소</button>
+        </div>
+      )}
       <div className={s.cards}>
         {slots.map((slot, i) => {
           if (!slot) {
@@ -428,10 +417,7 @@ export function RegionCardsSelector({ selectedRegionIds }: Props) {
                 key={`empty-${i}`}
                 type="button"
                 className={s.cardEmpty}
-                onClick={() => {
-                  inputRef.current?.focus();
-                  setIsFocused(true);
-                }}
+                onClick={() => beginSearch(null)}
                 aria-label={`${i + 1}번째 슬롯에 지역 추가`}
                 disabled={isPending}
               >
@@ -444,16 +430,18 @@ export function RegionCardsSelector({ selectedRegionIds }: Props) {
               </button>
             );
           }
-          const sigunguOptions =
-            sigunguOptionsByProvince.get(slot.provinceId) ?? [];
+          const sigunguOptions = (sigunguOptionsByProvince.get(slot.provinceId) ?? []).filter(({ value }) => {
+            const id = value ? `${slot.provinceId}:${value}` : slot.provinceId;
+            return id === slot.id || !optimisticIds.includes(id);
+          });
           return (
-            <div key={slot.id} className={s.cardFilled}>
+            <div key={slot.id} className={s.cardFilled} data-replacing={slot.id === activeReplacement}>
               <span className={s.cardIndex}>{i + 1}</span>
               <button
                 type="button"
                 className={s.cardRemoveBtn}
                 onClick={() => removeSlot(slot.id)}
-                aria-label={`${slot.provinceShortName} 해제`}
+                aria-label={`${slot.label} 해제`}
                 disabled={isPending}
               >
                 <X size={16} aria-hidden="true" />
@@ -463,17 +451,13 @@ export function RegionCardsSelector({ selectedRegionIds }: Props) {
                   src={`/images/regions/scenes/${slot.provinceId}.webp`}
                   alt=""
                   fill
-                  sizes="(max-width: 768px) 100vw, 33vw"
+                  sizes="(max-width: 767px) 64px, 33vw"
                   className={s.cardImage}
                   preload={i === 0}
                 />
               </div>
               <div className={s.cardBody}>
-                <div className={s.cardProvinceTop}>
-                  <MapPin size={14} aria-hidden="true" />
-                  <span>{slot.provinceName}</span>
-                </div>
-                <div className={s.cardProvinceMain}>{slot.provinceShortName}</div>
+                <strong>{sigunguOptions.length > 1 ? slot.provinceShortName : slot.label}</strong>
                 {sigunguOptions.length > 1 && (
                   <div className={s.cardSelectWrap}>
                     <SelectCombobox
@@ -482,11 +466,13 @@ export function RegionCardsSelector({ selectedRegionIds }: Props) {
                       onChange={(next) => changeSlotSigungu(slot.id, next)}
                       options={sigunguOptions}
                       matchKeys={sigunguMatchKeys}
-                      ariaLabel={`${slot.provinceShortName} 시·군·구 선택`}
+                      ariaLabel={`${slot.label} 시·군·구 선택`}
                       disabled={isPending}
                     />
                   </div>
                 )}
+                <button type="button" className={s.replaceButton} onClick={() => beginSearch(slot.id)}
+                  aria-label={`${slot.label} 교체`}>교체</button>
               </div>
             </div>
           );

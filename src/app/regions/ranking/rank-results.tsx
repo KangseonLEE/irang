@@ -14,7 +14,8 @@
 
 import { useState } from "react";
 import Link from "@/components/ui/app-link";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { MAX_COMPARE_REGIONS } from "@/lib/region-comparison";
+import { Check, Plus, X, ChevronDown, ChevronUp } from "lucide-react";
 import { SigunguDetailModal } from "@/components/region/sigungu-detail-modal";
 import type { DimensionScores, DimensionId } from "@/lib/data/dimension-scores";
 import type { Persona } from "@/lib/data/personas";
@@ -93,6 +94,10 @@ export function RankResults({
   // 선택된 항목의 sgisCode를 보관. null이면 modal 닫힘.
   const [activeSgisCode, setActiveSgisCode] = useState<string | null>(null);
 
+  const [picked, setPicked] = useState<{ id: string; label: string }[]>([]);
+  const remove = (id: string) => setPicked((prev) => prev.filter((place) => place.id !== id));
+  const atLimit = picked.length >= MAX_COMPARE_REGIONS;
+
   const isFullyExpanded = visibleCount >= ranked.length;
   const isInitial = visibleCount <= INITIAL_LIMIT_RANKING;
   const visibleItems = ranked.slice(0, visibleCount);
@@ -119,7 +124,7 @@ export function RankResults({
     : -1;
   const activeItem = activeIndex >= 0 ? ranked[activeIndex] : null;
 
-  if (ranked.length === 0) {
+  if (ranked.length === 0 && !picked.length) {
     return (
       <div className={s.empty}>
         <p>해당 조건에 맞는 시군구가 없어요.</p>
@@ -129,8 +134,29 @@ export function RankResults({
 
   return (
     <>
+      <section className={s.compareBar} data-compare-actions="" aria-label="비교할 지역">
+        <div className={s.compareList}>
+          <strong role="status">비교 {picked.length}/{MAX_COMPARE_REGIONS}</strong>
+          {picked.map(({ id, label }) => (
+            <button key={id} type="button" onClick={() => remove(id)} aria-label={`${label} 비교에서 빼기`}>
+              {label} <X size={14} aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+        {picked.length >= 2 ? (
+          <Link className={s.compareGo} href={`/regions/compare?regions=${picked.map(({ id }) => id).join(",")}`}>
+            {picked.length}곳 비교하기
+          </Link>
+        ) : (
+          <span>{picked.length ? "한 곳 더 담아주세요" : "비교할 지역을 2~3곳 담아보세요"}</span>
+        )}
+      </section>
+      {ranked.length === 0 && <p className={s.empty}>해당 조건에 맞는 시군구가 없어요.</p>}
       <ol className={s.rankList}>
         {visibleItems.map((item, idx) => {
+          const id = `${item.province.id}:${item.sg.id}`;
+          const label = `${item.province.shortName} ${item.sg.name}`;
+          const isPicked = picked.some((place) => place.id === id);
           const medalLinkClass =
             idx === 0
               ? s.rankLinkGold
@@ -166,50 +192,69 @@ export function RankResults({
               >
                 {idx + 1}
               </div>
-              <Link
-                href={`/regions/${item.province.id}/${item.sg.id}`}
-                className={`${s.rankLink} ${medalLinkClass}`}
-                onClick={(e) => {
-                  // 회장 결재 Sprint 1 (2026-05-16) — 카드 클릭 → modal open.
-                  // Link href는 SEO crawler 보존용. 중간 버튼/Ctrl 클릭은 기본 동작 허용.
-                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
-                  e.preventDefault();
-                  setActiveSgisCode(item.score.sgisCode);
-                }}
-                aria-label={`${idx + 1}위 ${item.sg.name} 상세 정보 열기`}
-              >
-                <div className={s.cardHeader}>
-                  <div className={s.rankBody}>
-                    <span className={s.rankName}>{item.sg.name}</span>
-                    <span className={s.rankSido}>{item.province.shortName}</span>
+              <div className={`${s.rankLink} ${medalLinkClass}`} data-picked={isPicked}>
+                <Link
+                  href={`/regions/${item.province.id}/${item.sg.id}`}
+                  className={s.detailLink}
+                  onClick={(e) => {
+                    // 회장 결재 Sprint 1 (2026-05-16) — 카드 클릭 → modal open.
+                    // Link href는 SEO crawler 보존용. 중간 버튼/Ctrl 클릭은 기본 동작 허용.
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
+                    e.preventDefault();
+                    setActiveSgisCode(item.score.sgisCode);
+                  }}
+                  aria-label={`${idx + 1}위 ${item.sg.name} 상세 정보 열기`}
+                >
+                  <div className={s.cardHeader}>
+                    <div className={s.rankBody}>
+                      <span className={s.rankName}>{item.sg.name}</span>
+                      <span className={s.rankSido}>{item.province.shortName}</span>
+                    </div>
+                    <div className={s.rankScoreBox}>
+                      <span className={`${s.rankScore} ${getToneClass(item.value)}`}>
+                        {item.value}
+                        <span className={s.rankScoreUnit}>점</span>
+                      </span>
+                      <span className={s.rankSummary}>
+                        {mode === "persona"
+                          ? getPersonaSummary(item.value)
+                          : getDimensionSummary(dim, item.value)}
+                      </span>
+                    </div>
                   </div>
-                  <div className={s.rankScoreBox}>
-                    <span className={`${s.rankScore} ${getToneClass(item.value)}`}>
-                      {item.value}
-                      <span className={s.rankScoreUnit}>점</span>
-                    </span>
-                    <span className={s.rankSummary}>
-                      {mode === "persona"
-                        ? getPersonaSummary(item.value)
-                        : getDimensionSummary(dim, item.value)}
-                    </span>
-                  </div>
-                </div>
-                {showMetaRow && (
-                  <ul className={s.metaRow} aria-label="시군구 보조 정보">
-                    {mainCrop && (
-                      <li className={`${s.metaChip} ${s.metaChipCrop}`}>
-                        주요 작물 · {mainCrop}
-                      </li>
-                    )}
-                    {urgentDeadlineCount > 0 && (
-                      <li className={`${s.metaChip} ${s.metaChipUrgent}`}>
-                        D-7 마감 임박 {urgentDeadlineCount}건
-                      </li>
-                    )}
-                  </ul>
-                )}
-              </Link>
+                  {showMetaRow && (
+                    <ul className={s.metaRow} aria-label="시군구 보조 정보">
+                      {mainCrop && (
+                        <li className={`${s.metaChip} ${s.metaChipCrop}`}>
+                          주요 작물 · {mainCrop}
+                        </li>
+                      )}
+                      {urgentDeadlineCount > 0 && (
+                        <li className={`${s.metaChip} ${s.metaChipUrgent}`}>
+                          D-7 마감 임박 {urgentDeadlineCount}건
+                        </li>
+                      )}
+                    </ul>
+                  )}
+                </Link>
+                <button
+                  type="button"
+                  className={s.pickBtn} data-compare-actions=""
+                  disabled={!isPicked && atLimit}
+                  aria-pressed={isPicked}
+                  aria-label={`${label} 비교 담기`}
+                  onClick={() => {
+                    if (isPicked) remove(id);
+                    else setPicked((prev) =>
+                      prev.length >= MAX_COMPARE_REGIONS || prev.some((place) => place.id === id)
+                        ? prev : [...prev, { id, label }],
+                    );
+                  }}
+                >
+                  {isPicked ? <Check size={15} aria-hidden="true" /> : <Plus size={15} aria-hidden="true" />}
+                  {isPicked ? "담기 취소" : "비교 담기"}
+                </button>
+              </div>
             </li>
           );
         })}

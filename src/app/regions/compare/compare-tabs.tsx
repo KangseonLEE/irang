@@ -46,8 +46,7 @@ export function CompareTabs({ activeTab, baseQuery, regionCount = 0 }: Props) {
     analytics.compareView(activeTab, regionCount);
   }, [activeTab, regionCount]);
 
-  // 탭 링크 클릭 감지 — TabBar를 div로 감싸면 sticky 컨테이닝 블록이 그 div가 되어 고정이 풀린다(8/30 실측)
-  // → DOM 래퍼 없이 document 캡처 리스너로 "탭바 안 <a> 클릭"만 표시해 둔다.
+  // 사용자가 직접 탭을 바꾼 경우에만 콘텐츠로 이동한다.
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
       const t = e.target;
@@ -63,7 +62,7 @@ export function CompareTabs({ activeTab, baseQuery, regionCount = 0 }: Props) {
     if (!window.matchMedia(MOBILE_QUERY).matches) return;
 
     const anchor = document.getElementById(CONTENT_ANCHOR_ID);
-    const tabs = document.querySelector<HTMLElement>("[role='tablist'][aria-label='비교 항목 선택']");
+    const tabs = document.getElementById("compare-navigation");
     if (!anchor || !tabs) return;
 
     // 1차: 앵커를 대략 위치로 → 보정은 두 번: 즉시(헤더 표시/숨김 반영) + 스켈레톤→실제 콘텐츠 교체 뒤

@@ -16,7 +16,9 @@ import {
 } from "@/lib/api/weather";
 import { CROPS, CROP_DETAILS } from "@/lib/data/crops";
 import { getCropImageSrc } from "@/lib/crop-image";
-import { STATIONS } from "@/lib/data/stations";
+import { PROVINCES } from "@/lib/data/regions";
+import { MAX_COMPARE_REGIONS } from "@/lib/region-comparison";
+import { StationNotice } from "./station-notice";
 import {
   parseClimateTemp,
   evaluateTemperatureFit,
@@ -28,7 +30,6 @@ import { ReferenceNotice } from "@/components/ui/reference-notice";
 import type { RegionItem } from "./region-item";
 import { withJosa } from "@/lib/format";
 import { CROP_SIGUNGU_AREAS } from "@/lib/data/crop-sigungu-areas";
-import { MAIN_CROPS_RESIDENCE_SKEW } from "@/lib/data/sigungu-main-crops";
 import s from "./suitability-view.module.css";
 import metric from "./climate-view.module.css";
 
@@ -37,30 +38,10 @@ interface Props {
   selectedCropId: string | null;
 }
 
-const PROVINCE_SHORT: Record<string, string> = {
-  서울특별시: "서울",
-  경기도: "경기",
-  강원도: "강원",
-  충청북도: "충북",
-  충청남도: "충남",
-  전라북도: "전북",
-  전라남도: "전남",
-  경상북도: "경북",
-  경상남도: "경남",
-  제주특별자치도: "제주",
-  대전광역시: "대전",
-  대구광역시: "대구",
-  광주광역시: "광주",
-  인천광역시: "인천",
-  부산광역시: "부산",
-  울산광역시: "울산",
-  세종특별자치시: "세종",
-};
-
-const FIT_TONE: Record<TempFit, { dot: string; label: string; tone: string }> = {
-  good: { dot: "🟢", label: "적합", tone: "fitGood" },
-  marginal: { dot: "🟡", label: "보통", tone: "fitMarginal" },
-  poor: { dot: "🔴", label: "부적합", tone: "fitPoor" },
+const FIT_TONE: Record<TempFit, { label: string; tone: string }> = {
+  good: { label: "적합", tone: "fitGood" },
+  marginal: { label: "보통", tone: "fitMarginal" },
+  poor: { label: "부적합", tone: "fitPoor" },
 };
 
 /**
@@ -70,8 +51,8 @@ const FIT_TONE: Record<TempFit, { dot: string; label: string; tone: string }> = 
  * - 추천 적합 지역 칩 + 작물 총평
  */
 export async function SuitabilityView({ regions, selectedCropId }: Props) {
-  const stationIds = regions.map((r) => r.station.stnId);
-  const climateData = await fetchMultipleClimateData(stationIds);
+  const stationIds = [...new Set(regions.map((r) => r.station.stnId))];
+  const climateData = selectedCropId ? await fetchMultipleClimateData(stationIds) : [];
   const climateByStation = new Map(climateData.map((c) => [c.stnId, c]));
 
   const crop = selectedCropId
@@ -105,6 +86,7 @@ export async function SuitabilityView({ regions, selectedCropId }: Props) {
       {crop && detail && (
         <>
           <CropSummary crop={crop} detail={detail} />
+          <StationNotice regions={regions} />
 
           <SuitabilityMetrics
             regions={regions}
@@ -132,7 +114,7 @@ export async function SuitabilityView({ regions, selectedCropId }: Props) {
         </>
       )}
 
-      <ReferenceNotice text="적합성 판정은 작물별 권장 기온 범위와 해당 지역 실측 평균기온을 비교한 참고치예요. 실제 재배에는 토양·일조·관행이 함께 작용해요." />
+      <ReferenceNotice text="기온 적합도는 시·도 대표 관측소 평균기온을 이용한 추정치예요. 생육적온은 평균기온에 11℃를 더해 비교해요. 실제 재배 전에는 토양·일조·시설 조건도 확인하세요." />
       <DataSource source="기상청 ASOS · 농촌진흥청 작물별 재배 권장 환경" />
     </>
   );
@@ -174,12 +156,10 @@ function CropSummary({
 // ============================================================================
 
 interface VerdictResult {
-  station: RegionItem["station"];
   region: RegionItem;
   climate: ClimateData | undefined;
-  isMajorRegion: boolean;
-  tempFit: TempFit;
-  isFacility: boolean;
+  isMajorRegion: boolean | null;
+  tempFit: TempFit | null;
   verdict: string;
 }
 
@@ -194,30 +174,24 @@ function SuitabilityMetrics({
   detail: (typeof CROP_DETAILS)[number];
   cropName: string;
 }) {
+  const parsed = parseClimateTemp(detail.cultivation.climate);
+  const sigunguTop = CROP_SIGUNGU_AREAS[detail.id]?.top;
+  const isFacility = parsed?.type === "facilityControlled";
+  const periods = new Set([...climateByStation.values()].map((c) => c.period));
   const results: VerdictResult[] = regions.map((region) => {
     const climate = climateByStation.get(region.station.stnId);
-    // 시·군·구를 고른 경우 시·도 주산지를 그대로 물려주지 않는다(10/10 3차 QA — 주소지 쏠림으로 뺀 안양이 '쌀 주산지'로 보였다).
-    // 총조사 시·군·구 재배면적 상위 목록이 있는 작물은 그 목록으로, 없으면 시·도 주산지이면서 주소지 쏠림 단위가 아닐 때만.
-    const sigunguTop = CROP_SIGUNGU_AREAS[detail.id]?.top;
-    const skew = region.sigungu ? MAIN_CROPS_RESIDENCE_SKEW[region.sigungu.id] : undefined;
-    const isMajorRegion = region.sigungu
-      ? sigunguTop
-        ? sigunguTop.some((t) => t.sigunguId === region.sigungu!.id)
-        : detail.majorRegions.includes(region.station.province) && !skew?.all
-      : detail.majorRegions.includes(region.station.province);
-    const parsed = parseClimateTemp(detail.cultivation.climate);
-    const tempFit: TempFit =
-      parsed && climate
-        ? evaluateTemperatureFit(parsed, climate.avgTemp)
-        : "marginal";
-    const isFacility = parsed?.type === "facilityControlled";
+    const local = region.sigungu;
+    const isMajorRegion = local
+      ? sigunguTop?.some((t) => t.sigunguId === local.id) ?? null
+      : detail.majorRegions.includes(region.province.name);
+    const tempFit = parsed && !isFacility && parsed.min !== null && climate && Number.isFinite(climate.avgTemp)
+      ? evaluateTemperatureFit(parsed, climate.avgTemp)
+      : null;
     return {
-      station: region.station,
       region,
       climate,
       isMajorRegion,
       tempFit,
-      isFacility,
       verdict: generateVerdict(
         region.label,
         isMajorRegion,
@@ -236,17 +210,13 @@ function SuitabilityMetrics({
         rows={results.map((r) => ({
           regionId: r.region.id,
           regionLabel: r.region.label,
-          badge: r.isMajorRegion ? "✅ 주산지" : "⚠ 주산지 외",
-          tone: r.isMajorRegion ? "fitGood" : "fitMarginal",
+          badge: r.isMajorRegion === null ? "자료 없음" : r.isMajorRegion ? "주산지" : "목록 외",
+          tone: r.isMajorRegion ? "fitGood" : "fitUnknown",
           subText: null,
         }))}
-        footerLabel={
-          results.every((r) => r.isMajorRegion)
-            ? "전부 주산지예요"
-            : results.some((r) => r.isMajorRegion)
-              ? "주산지가 일부 있어요"
-              : "선택한 지역 모두 주산지 외예요"
-        }
+        footerLabel={regions.some((r) => r.sigungu)
+          ? "시·군·구는 재배면적 상위 목록을 기준으로 표시해요."
+          : "시·도별 주요 산지 목록을 기준으로 표시해요."}
       />
 
       <BadgeMetricCard
@@ -255,12 +225,17 @@ function SuitabilityMetrics({
         rows={results.map((r) => ({
           regionId: r.region.id,
           regionLabel: r.region.label,
-          badge: `${FIT_TONE[r.tempFit].dot} ${FIT_TONE[r.tempFit].label}`,
-          tone: FIT_TONE[r.tempFit].tone,
-          subText: r.climate ? `실측 ${r.climate.avgTemp}℃` : null,
+          badge: r.tempFit ? FIT_TONE[r.tempFit].label : isFacility ? "시설재배" : "판단 보류",
+          tone: r.tempFit ? FIT_TONE[r.tempFit].tone : "fitUnknown",
+          subText: r.climate ? `${r.climate.avgTemp}℃` : "자료 없음",
         }))}
         footerLabel={(() => {
-          const good = results.filter((r) => r.tempFit === "good").length;
+          if (isFacility) return "시설 내 온도 조절이 필요한 작물이에요.";
+          if (periods.size > 1) return "관측 기간이 달라 전체 적합 지역 수를 집계하지 않았어요.";
+          const known = results.filter((r) => r.tempFit !== null);
+          if (!known.length) return "기온 또는 재배 기준이 부족해 판단을 보류했어요.";
+          const good = known.filter((r) => r.tempFit === "good").length;
+          if (known.length < results.length) return `판정 가능한 ${known.length}곳 중 ${good}곳 적합`;
           if (good === results.length) return "모든 지역 기온 적합";
           if (good === 0) return "기온 적합 지역 없음";
           return `${good}곳이 기온 적합`;
@@ -311,7 +286,7 @@ function BadgeMetricCard({
         </span>
         <h3 className={metric.metricCardTitle}>{title}</h3>
       </header>
-      <ul className={s.badgeRowList}>
+      <ul className={s.badgeRowList} data-compare-actions="">
         {rows.map((r) => (
           <li key={r.regionId} className={s.badgeRow}>
             <span className={s.badgeRowLabel}>{r.regionLabel}</span>
@@ -375,24 +350,14 @@ function SuggestionStrip({
   cropName: string;
   cropId: string;
 }) {
-  const selectedProvinces = new Set(regions.map((r) => r.station.province));
-  const hasNonMajor = regions.some(
-    (r) => !detail.majorRegions.includes(r.station.province),
+  if (regions.length >= MAX_COMPARE_REGIONS) return null;
+  const selectedProvinces = new Set(regions.map((r) => r.province.name));
+  if (regions.every((r) => detail.majorRegions.includes(r.province.name))) return null;
+  const suggestions = PROVINCES.filter((p) =>
+    detail.majorRegions.includes(p.name) && !selectedProvinces.has(p.name),
   );
-  if (!hasNonMajor) return null;
-
-  const suggestions = detail.majorRegions
-    .filter((region) => !selectedProvinces.has(region))
-    .map((region) => {
-      const station = STATIONS.find((st) => st.province === region);
-      const shortName = PROVINCE_SHORT[region] ?? region;
-      return station ? { name: shortName, stnId: station.stnId } : null;
-    })
-    .filter((v): v is NonNullable<typeof v> => v !== null);
-
-  if (suggestions.length === 0) return null;
-
-  const currentStnIds = regions.map((r) => r.station.stnId);
+  if (!suggestions.length) return null;
+  const currentIds = regions.map((r) => r.id);
 
   return (
     <section className={s.suggestion} aria-label="추천 적합 지역">
@@ -404,11 +369,10 @@ function SuggestionStrip({
       </div>
       <div className={s.suggestionChips}>
         {suggestions.map((sg) => {
-          const newStations = [...currentStnIds, sg.stnId].slice(-3);
-          const compareUrl = `/regions/compare?stations=${newStations.join(",")}&crop=${cropId}&tab=suitability`;
+          const compareUrl = `/regions/compare?regions=${[...currentIds, sg.id].join(",")}&crop=${cropId}&tab=suitability`;
           return (
-            <Link key={sg.stnId} href={compareUrl} className={s.suggestionChip} scroll={false}>
-              {sg.name}
+            <Link key={sg.id} href={compareUrl} className={s.suggestionChip} scroll={false}>
+              {sg.shortName}
               <span className={s.suggestionChipArrow}>+비교</span>
             </Link>
           );
@@ -424,13 +388,16 @@ function SuggestionStrip({
 
 function generateVerdict(
   stationName: string,
-  isMajorRegion: boolean,
-  tempFit: TempFit,
+  isMajorRegion: boolean | null,
+  tempFit: TempFit | null,
   cropName: string,
   isFacility: boolean,
 ): string {
+  if (isFacility) return "시설 내 온도 조절이 필요해요. 난방·냉방 비용을 함께 확인하세요.";
+  if (!tempFit) return "관측값이나 권장 기온 정보가 부족해 기온 적합도를 판단하기 어려워요.";
+  if (isMajorRegion === null) return `대표 관측소 기준 기온 적합도는 ‘${FIT_TONE[tempFit].label}’이에요. 시·군·구 주산지 자료는 없어요.`;
   if (isMajorRegion && tempFit === "good") {
-    return `${withJosa(stationName, "은")} ${cropName} 주산지로 재배 여건이 우수해요.`;
+    return `${withJosa(stationName, "은")} ${cropName} 주산지로, 대표 관측소 기온도 권장 범위에 들어요.`;
   }
   if (isMajorRegion && tempFit === "marginal") {
     return `${withJosa(stationName, "은")} 주산지지만 기온이 다소 경계예요. 품종 선택에 주의가 필요해요.`;
@@ -438,14 +405,11 @@ function generateVerdict(
   if (isMajorRegion && tempFit === "poor") {
     return `${withJosa(stationName, "은")} 주산지지만 기온 적합도가 낮아요. 시설재배를 고려해 보세요.`;
   }
-  if (isFacility) {
-    return `${withJosa(stationName, "은")} 주산지 외 지역이지만 시설재배로 충분히 가능해요.`;
-  }
   if (!isMajorRegion && tempFit === "good") {
-    return `${withJosa(stationName, "은")} 주산지는 아니지만 기후 조건은 양호해요. 소규모 시도에 적합해요.`;
+    return `${withJosa(stationName, "은")} 주산지 목록에 없지만 대표 관측소 기온이 권장 범위에 들어요.`;
   }
   if (!isMajorRegion && tempFit === "marginal") {
-    return `${withJosa(stationName, "은")} 주산지 외이며 기후도 경계 수준이에요. 신중한 검토가 필요해요.`;
+    return `${withJosa(stationName, "은")} 주산지 목록에 없고 기온도 경계 수준이에요. 신중한 검토가 필요해요.`;
   }
-  return `${withJosa(stationName, "은")} ${cropName} 재배에 적합하지 않은 조건이에요. 다른 작물을 고려해 보세요.`;
+  return `${withJosa(stationName, "은")} ${cropName} 권장 기온 범위에서 벗어나요. 재배 시기와 시설 조건을 확인하세요.`;
 }
