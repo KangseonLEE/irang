@@ -42,7 +42,7 @@ describe("/match 모드 — URL 이 정한다", () => {
     expect(mode({ persona: "family" })).toBe("select");
   });
 
-  it("14문항 결과의 '맞춤 지역 찾기'(experience·lifestyle) → 정착 유형 진단", () => {
+  it("15문항 결과의 '맞춤 지역 찾기'(experience·lifestyle) → 정착 유형 진단", () => {
     expect(mode({ experience: "none", lifestyle: "farming" })).toBe("match");
     expect(mode({ lifestyle: "" })).toBe("match");
   });
@@ -86,9 +86,10 @@ describe("빠른 점검 결과 링크 — '기본 균등'", () => {
   for (const a of age) for (const f of family) for (const fa of farming) for (const c of capital)
     allAnswers.push({ ageGroup: a, family: f, farming: fa, capital: c } as QuickAnswers);
 
-  it("전제: 135조합 중 24개가 균등", () => {
+  it("균등 순위 51개 중 27개는 비청년 전업 영농", () => {
     expect(allAnswers).toHaveLength(135);
-    expect(allAnswers.filter((a) => mapToPersona(a) === "balanced")).toHaveLength(24);
+    expect(allAnswers.filter((a) => mapToPersona(a) === "balanced")).toHaveLength(51);
+    expect(allAnswers.filter((a) => a.farming === "main" && mapToPersona(a) === "balanced")).toHaveLength(27);
   });
 
   it("균등 — 작물·지원사업은 전체 목록, 지역 순위는 균등 가중치 그대로", () => {
@@ -113,7 +114,8 @@ describe("적합도 진단 공유 — 결과 주소 /a/{code}", () => {
     const totals: Record<string, number> = { starter: 12, sprout: 22, seedling: 30, ready: 38 };
     for (const tier of RESULT_TIERS) {
       for (const age of [undefined, "youth", "30s", "40s", "50s", "60plus"]) {
-        const percents = [50, 38, 75, 63, 25];
+        const total = totals[tier.id];
+        const percents = DIMENSIONS.map((_, i) => Math.round((Math.floor(total / 5) + Number(i < total % 5)) / 8 * 100));
         const code = encodeAssessScore(tier.id, totals[tier.id], dims(percents), age);
         expect(code, `${tier.id}/${age}`).not.toBeNull();
         const decoded = decodeAssessScore(code!);
@@ -127,7 +129,7 @@ describe("적합도 진단 공유 — 결과 주소 /a/{code}", () => {
 
   it("모르는 등급은 null, 공유 주소는 단축 경로", () => {
     expect(encodeAssessScore("nope", 20, dims([0, 0, 0, 0, 0]))).toBeNull();
-    expect(assessSharePath("2-22-50-38-75-63-25-3")).toBe("/a/2-22-50-38-75-63-25-3");
+    expect(assessSharePath("2-20-50-38-75-63-25-3")).toBe("/a/2-20-50-38-75-63-25-3");
   });
 
   it("위저드가 진단 첫 화면(/assess)이 아니라 결과 주소를 복사한다", () => {

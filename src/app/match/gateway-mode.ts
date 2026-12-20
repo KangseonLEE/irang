@@ -19,7 +19,7 @@ function first(v: ParamValue): string | undefined {
 
 /**
  * - `?mode=quick|assess|match` → 그 위저드
- * - `?experience=`·`?lifestyle=` (14문항 결과의 "맞춤 지역 찾기" 딥링크) → 정착 유형 진단(미리 채움)
+ * - `?experience=`·`?lifestyle=` (15문항 결과의 "맞춤 지역 찾기" 딥링크) → 정착 유형 진단(미리 채움)
  * - 그 밖 → 서비스 선택 화면
  */
 export function resolveGatewayMode(get: (key: string) => ParamValue): GatewayMode {

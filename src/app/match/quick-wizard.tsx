@@ -11,7 +11,7 @@
  *   3. "더 자세히" CTA → /match?mode=assess (정밀 진단)
  *
  * 디자인 결정
- *   - match-wizard.tsx 의 CSS 패턴 재사용 (progress bar + 옵션 그리드)
+ *   - 네 단계와 현재 선택을 한눈에 볼 수 있는 전용 화면
  *   - 결과 화면은 페르소나 라벨·메시지 + 3개 deep link 카드로 단순화
  *   - URL deep link: /regions/ranking?persona=... (Phase 6 A안 완료된 시스템) — '기본 균등'은 quick-links.ts
  *   - 결과는 "이전 진단 결과"(localStorage)에 남긴다 (2026-10-06 — 재방문 지표. 예전엔 저장 안 함)
@@ -34,11 +34,14 @@ import {
   Wheat,
   HandCoins,
   ClipboardCheck,
+  Check,
+  ChevronRight,
+  Zap,
 } from "lucide-react";
 import {
   QUICK_QUESTIONS,
   mapToPersona,
-  getResultMessage,
+  quickResult,
   type QuickAnswers,
 } from "@/lib/data/quick-check";
 import { getPersona } from "@/lib/data/personas";
@@ -52,9 +55,6 @@ import { useDiagnosisHistory } from "@/lib/diagnosis/use-diagnosis-history";
 import { useWizardBackGuard } from "@/lib/diagnosis/use-wizard-back-guard";
 import s from "./match-wizard.module.css";
 import qs from "./quick-wizard.module.css";
-
-// Sprint I (2026-05-20): 질문 화면은 qs.* (assessment-wizard 패턴 그린 변종) 사용.
-// 결과 화면은 기존 s.progressWrap/progressBar/progressFill 유지 (match-wizard 패턴).
 
 interface QuickWizardProps {
   onBack?: () => void;
@@ -81,7 +81,6 @@ export function QuickWizard({ onBack, review, onRestart }: QuickWizardProps) {
   const savedAnswersRef = useRef<string | null>(null);
 
   const currentQuestion = QUICK_QUESTIONS[step];
-  const progress = showResult ? 100 : ((step + 1) / totalSteps) * 100;
 
   // 시작 이벤트 (마운트 시 1회) — 다시 보기는 새 점검이 아니다
   useEffect(() => {
@@ -177,9 +176,8 @@ export function QuickWizard({ onBack, review, onRestart }: QuickWizardProps) {
 
   /* ═══ 결과 화면 ═══ */
   if (showResult) {
-    const persona = mapToPersona(answers);
+    const { persona, message, capitalHint, farming } = quickResult(answers);
     const personaInfo = getPersona(persona);
-    const message = getResultMessage(persona);
     const recommend = quickRecommendationLinks(persona);
     /** '기본 균등'은 작물·지원사업을 맞춤 정렬하지 않고 전체 목록으로 보낸다 */
     const generic = persona === "balanced";
@@ -206,13 +204,14 @@ export function QuickWizard({ onBack, review, onRestart }: QuickWizardProps) {
           <h1 id="quick-result-title" className={qs.resultTitle}>
             {message.title}
           </h1>
-          {personaInfo && (
+          {personaInfo && !farming && (
             <div className={qs.personaChip}>
               <span className={qs.personaLabel}>{personaInfo.label}</span>
               <span className={qs.personaDesc}>{personaInfo.desc}</span>
             </div>
           )}
           <p className={qs.resultDesc}>{message.description}</p>
+          {capitalHint && <p className={qs.capitalHint}>{capitalHint}</p>}
         </section>
 
         <section className={qs.recommendGrid} aria-label="추천 페이지">
@@ -223,7 +222,7 @@ export function QuickWizard({ onBack, review, onRestart }: QuickWizardProps) {
             <div className={qs.recommendBody}>
               <h2 className={qs.recommendTitle}>맞춤 지역 순위</h2>
               <p className={qs.recommendDesc}>
-                {personaInfo?.label ?? "맞춤"} 페르소나 기준 상위 지역을 바로 보여드려요
+                {generic ? "다섯 가지 지표를 같은 비중으로 비교해요" : `${personaInfo?.label} 기준으로 지역을 비교해요`}
               </p>
             </div>
             <ArrowRight size={16} className={qs.recommendArrow} aria-hidden="true" />
@@ -290,61 +289,42 @@ export function QuickWizard({ onBack, review, onRestart }: QuickWizardProps) {
     );
   }
 
-  /* ═══ 질문 화면 (Sprint I — assessment-wizard 패턴 그린 변종) ═══ */
   return (
     <div className={qs.page}>
-      <div className={qs.progressWrap}>
-        <div
-          className={qs.progressBar}
-          role="progressbar"
-          aria-valuenow={step + 1}
-          aria-valuemin={1}
-          aria-valuemax={totalSteps}
-          aria-valuetext={`빠른 점검 ${step + 1} / ${totalSteps}`}
-          aria-label="진행률"
-        >
-          <div className={qs.progressFill} style={{ width: `${progress}%` }} />
-        </div>
-        <span className={qs.progressLabel}>
-          {step + 1} / {totalSteps}
-        </span>
+      <div className={qs.top}>
+        <button type="button" onClick={handleBack} className={qs.navBtnBack}
+          aria-label={step === 0 ? "이전 화면으로" : "이전 단계로"}>
+          <ArrowLeft size={17} aria-hidden="true" />
+          {step === 0 ? "처음으로" : "이전"}
+        </button>
+        <span className={qs.mode}><Zap size={16} aria-hidden="true" />빠른 점검</span>
+        <span className={qs.count}>{step + 1} / {totalSteps}</span>
       </div>
-
-      <button
-        type="button"
-        onClick={handleBack}
-        className={qs.navBtnBack}
-        aria-label={step === 0 ? "이전 화면으로" : "이전 단계로"}
-      >
-        <ArrowLeft size={16} />
-        {step === 0 ? "처음으로" : "이전"}
-      </button>
-
+      <div className={qs.progress} role="progressbar" aria-label="빠른 점검 진행률"
+        aria-valuenow={step + 1} aria-valuemin={1} aria-valuemax={totalSteps}
+        aria-valuetext={`${totalSteps}단계 중 ${step + 1}단계, ${currentQuestion.stepLabel}`}>
+        {QUICK_QUESTIONS.map((q, index) => (
+          <span key={q.id} data-state={index === step ? "current" : index < step ? "done" : "next"}>
+            {index < step && <Check size={14} aria-hidden="true" />}{q.stepLabel}
+          </span>
+        ))}
+      </div>
       <div className={qs.questionWrap}>
-        <span className={qs.dimensionTag}>빠른 점검</span>
-        <h1 className={qs.questionTitle}>{currentQuestion.title}</h1>
+        <h1 className={qs.questionTitle} aria-live="polite">{currentQuestion.title}</h1>
         <p className={qs.questionSubtitle}>{currentQuestion.subtitle}</p>
-
         <div className={qs.optionsList}>
-          {currentQuestion.options.map((option, i) => {
+          {currentQuestion.options.map((option) => {
+            const Icon = option.icon;
             const selected = answers[currentQuestion.id] === option.id;
             return (
-              <button
-                key={option.id}
-                type="button"
-                onClick={() => handleSelect(option.id)}
-                className={`${qs.optionCard} ${selected ? qs.optionSelected : ""}`}
-                aria-pressed={selected}
-              >
-                <span className={qs.optionNumber}>
-                  {String.fromCharCode(65 + i)}
-                </span>
+              <button key={option.id} type="button" onClick={() => handleSelect(option.id)}
+                className={qs.optionCard} aria-pressed={selected}>
+                <span aria-hidden="true" className={qs.optionIcon}><Icon size={21} /></span>
                 <span className={qs.optionBody}>
                   <span className={qs.optionLabel}>{option.label}</span>
-                  {option.description && (
-                    <span className={qs.optionDesc}>{option.description}</span>
-                  )}
+                  {option.description && <span className={qs.optionDesc}>{option.description}</span>}
                 </span>
+                {selected ? <Check size={19} aria-hidden="true" /> : <ChevronRight size={18} aria-hidden="true" />}
               </button>
             );
           })}

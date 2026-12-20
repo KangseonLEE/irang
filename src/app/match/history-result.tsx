@@ -19,8 +19,8 @@ import { FARM_TYPES, migrateFarmTypeId } from "@/lib/data/match-questions";
 import type { FarmTypeId } from "@/lib/data/match-questions";
 import { PROVINCES } from "@/lib/data/regions";
 import { CROPS } from "@/lib/data/crops";
-import { PROGRAMS } from "@/lib/data/programs";
-import { deriveStatus, programStatusLabel } from "@/lib/program-status";
+import { getRecommendedPrograms } from "@/lib/match-scoring";
+import { programStatusLabel } from "@/lib/program-status";
 import { displaySupportType } from "@/lib/programs/display";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { CropLinkCard } from "@/components/crops/crop-link-card";
@@ -28,15 +28,9 @@ import { ReferenceNotice } from "@/components/ui/reference-notice";
 import { PersonalizedRoadmap } from "@/components/match/personalized-roadmap";
 import s from "./match-wizard.module.css";
 
-/** 상태 우선순위 (모집중 > 모집예정 > 마감) */
-const STATUS_PRIORITY: Record<string, number> = {
-  "모집중": 0,
-  "모집예정": 1,
-  "마감": 2,
-};
-
 interface HistoryResultProps {
   farmTypeId: FarmTypeId;
+  ageGroup?: string;
   regionIds: string[];
   cropIds: string[];
   onBack: () => void;
@@ -44,6 +38,7 @@ interface HistoryResultProps {
 
 export function HistoryResult({
   farmTypeId,
+  ageGroup,
   regionIds,
   cropIds,
   onBack,
@@ -66,17 +61,7 @@ export function HistoryResult({
     .map((cid) => CROPS.find((c) => c.id === cid))
     .filter((c): c is NonNullable<typeof c> => c != null);
 
-  const programs = farmType.programIds
-    .map((pid) => PROGRAMS.find((p) => p.id === pid))
-    .filter((p): p is NonNullable<typeof p> => p != null)
-    .map((p) => ({
-      ...p,
-      status: deriveStatus(p.applicationStart, p.applicationEnd),
-    }))
-    .sort(
-      (a, b) =>
-        (STATUS_PRIORITY[a.status] ?? 9) - (STATUS_PRIORITY[b.status] ?? 9)
-    );
+  const programs = getRecommendedPrograms(farmType, ageGroup);
 
   return (
     <div className={s.page} data-assess-result="match">
@@ -152,8 +137,9 @@ export function HistoryResult({
         <section className={`${s.resultSection} ${s.programSection}`}>
           <h2 className={s.resultSectionTitle}>
             <FileText size={18} />
-            {farmType.label}에 맞는 지원사업
+            {farmType.label} 관련 지원사업
           </h2>
+          <p className={s.questionSubtitle}>연령과 영농 경력 등 세부 신청 조건은 각 공고에서 확인하세요.</p>
           <div className={s.programCards}>
             {programs.map((prog) => (
               <Link
@@ -168,11 +154,6 @@ export function HistoryResult({
                     <StatusBadge status={programStatusLabel(prog)} />
                   </div>
                   <p className={s.programCardDesc}>{prog.summary}</p>
-                  {prog.status === "마감" && (
-                    <p className={s.programClosedHint}>
-                      매년 유사 시기에 재공고되는 사업이에요
-                    </p>
-                  )}
                   <div className={s.programCardMeta}>
                     {/* 수집 행의 "보조금"은 수집기 기본값이라 감춘다 (lib/programs/display, 10/6 QA) */}
                     {displaySupportType(prog.id, prog.supportType) && (

@@ -107,7 +107,10 @@ const ALLOWED: { file: string; contains: string; reason: string }[] = [
   { file: "src/lib/data/glossary.ts", contains: "후계농업경영인은 「후계농어업인 및 청년농어업인 육성", reason: "후계농업경영인 용어 정의(1.5%) — 다른 사업" },
   { file: "src/lib/data/landing.ts", contains: "2026년 농림축산식품사업 시행지침서. 귀농 농업창업 자금은 최대 3억원 한도", reason: "외부 뉴스 기사 요약(폴백 카드) — 기사 문장 인용, 값은 policy-facts 와 같음" },
   { file: "src/lib/data/landing.ts", contains: "'정착 교육 100시간+' — 은 지웠다", reason: "주석 안 문장(블록 주석 끝 줄)" },
-  { file: "src/lib/data/assessment.ts", contains: 'label: "3억 원 이상 확보했고, 자금 계획도 세워두었어요"', reason: "진단 보유 자금 선택지 — 정책 한도가 아님" },
+  { file: "src/lib/data/assessment.ts", contains: 'label: "1억 원 이상 3억 원 미만을 준비했어요"', reason: "적합도 진단 보유 자금의 중간 구간" },
+  { file: "src/lib/data/assessment.ts", contains: 'label: "3억 원 이상 준비했어요"', reason: "진단 보유 자금 선택지 — 정책 한도가 아님" },
+  { file: "src/lib/data/match-questions.ts", contains: 'label: "1억 원 이상 3억 원 미만",', reason: "진단 보유 자금의 중간 구간" },
+  { file: "src/lib/data/quick-check.ts", contains: 'label: "1억 이상 3억 미만", icon: Coins', reason: "빠른 점검 보유 자금의 중간 구간" },
   { file: "src/lib/data/match-questions.ts", contains: 'label: "3억 원 이상",', reason: "진단 보유 자금 선택지" },
   { file: "src/lib/data/quick-check.ts", contains: 'label: "3억 이상", icon: PiggyBank', reason: "빠른 진단 보유 자금 선택지" },
 ];

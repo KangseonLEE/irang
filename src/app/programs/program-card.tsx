@@ -1,5 +1,5 @@
 import Link from "@/components/ui/app-link";
-import { MapPin, Calendar } from "lucide-react";
+import { ArrowRight, MapPin, Calendar } from "lucide-react";
 import type { SupportProgram } from "@/lib/data/programs";
 import { formatApplicationPeriod } from "@/lib/format";
 import { daysUntilDeadline, ALWAYS_OPEN, isNewProgram, programStatusLabel } from "@/lib/program-status";
@@ -18,11 +18,14 @@ const SUPPORT_TYPE_LABELS: Record<string, string> = {
   컨설팅: "컨설팅 지원",
 };
 
+/** 줄 끝에서 숫자와 단위가 갈라지지 않게 묶되, 공고의 원문과 띄어쓰기는 유지한다. */
+function amountText(amount: string) {
+  return amount.split(/(\d[\d,.]*(?:억|만|천|백)?\s*원)/g).map((part, index) =>
+    index % 2 === 1 ? <span className={s.money} key={index}>{part}</span> : part,
+  );
+}
+
 /**
- * 카드 hierarchy — Sprint Q (2026-05-20)
- * 상단: 유형 + 상태/신규/마감D-N → 제목 → 지원금액(강조) → 기관·지역 → 신청기간 → 요약
- * 데이터의 핵심 숫자(지원금)를 위로 끌어올려 토스 스타일 정보 위계 적용.
- *
  * `today`(KST YYYY-MM-DD): 클라이언트 ProgramList 안에서 SSR 되므로 D-N·신규·임박 판정의 기준일을
  * 부모가 `useKstToday(asOf)` 로 넘긴다 — 렌더 중 오늘을 직접 읽으면 하이드레이션이 어긋난다 (10/3).
  */
@@ -69,25 +72,33 @@ export function ProgramCard({ program, today }: { program: SupportProgram; today
             />
             <StatusBadge status={statusLabel} />
           </div>
+          <ArrowRight className={s.arrow} size={17} aria-hidden="true" />
         </div>
 
         {/* 제목 — /programs 목록은 h1(페이지 제목) 바로 아래라 h2 (10/4 axe heading-order: h1 다음 h3 건너뜀).
             .title 이 margin·글자 크기·굵기를 모두 정해 두어 h3 → h2 로 바꿔도 화면은 같다 */}
         <h2 className={s.title}>{program.title}</h2>
 
-        {/* 지원금액 — 데이터 핵심 강조 (토스 레퍼런스) */}
-        {amount && <p className={s.amountLead}>{amount}</p>}
+        {/* 금액이 있으면 해당 조건을 우선하고, 금액이 없는 공고만 요약을 보여준다. */}
+        {amount ? (
+          <p className={s.amountLead}>{amountText(amount)}</p>
+        ) : summary && summary !== program.title ? (
+          <p className={s.summary}>{summary}</p>
+        ) : null}
+
+        <hr className={s.divider} />
 
         {/* 기관 + 지역 */}
         <div className={s.subtitle}>
           <MapPin size={13} />
           <span className={s.region}>{program.region}</span>
-          <span className={s.dot} />
-          <span className={s.org}>{program.organization}</span>
+          {program.organization && program.organization !== program.region && (
+            <>
+              <span className={s.dot} />
+              <span className={s.org}>{program.organization}</span>
+            </>
+          )}
         </div>
-
-        {/* 구분선 */}
-        <hr className={s.divider} />
 
         {/* 신청기간 */}
         <div className={s.metaGrid}>
@@ -97,16 +108,6 @@ export function ProgramCard({ program, today }: { program: SupportProgram; today
               {formatApplicationPeriod(program.applicationStart, program.applicationEnd, program.applicationCycle)}
             </span>
           </div>
-        </div>
-
-        {/* 요약 — 정보가 없으면 자리를 남기지 않는다(하단 CTA 는 margin-top:auto 로 바닥에 붙는다) */}
-        {summary && <p className={s.summary}>{summary}</p>}
-
-        {/* 하단: 상세보기 CTA */}
-        <div className={s.footer}>
-          <span className={s.detailLink} aria-hidden="true">
-            상세보기
-          </span>
         </div>
       </div>
     </Link>

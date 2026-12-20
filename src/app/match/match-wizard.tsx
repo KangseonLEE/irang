@@ -5,7 +5,6 @@ import { useSearchParams } from "next/navigation";
 import { ArrowRight, ArrowLeft } from "lucide-react";
 import {
   QUESTIONS,
-  isValidOptionId,
   type Answers,
 } from "@/lib/data/match-questions";
 import {
@@ -13,8 +12,8 @@ import {
   scoreProvinces,
   recommendCrops,
   getRecommendedPrograms,
-  type MatchDimensionScores,
 } from "@/lib/match-scoring";
+import { AGE_OPTIONS, readMatchPrefill } from "@/lib/diagnosis/match-prefill";
 import { analytics } from "@/lib/analytics";
 import {
   generateResultId,
@@ -34,13 +33,13 @@ interface MatchWizardProps {
 export function MatchWizard({ onBack }: MatchWizardProps) {
   const searchParams = useSearchParams();
   const [step, setStep] = useState(0);
-  const [answers, setAnswers] = useState<Answers>({});
+  const [prefill, setPrefill] = useState(() => readMatchPrefill(searchParams));
+  const [answers, setAnswers] = useState<Answers>(prefill.answers);
   const [showResult, setShowResult] = useState(false);
-  const [prefilled, setPrefilled] = useState<Set<string>>(new Set());
   const [resultId, setResultId] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const [dimScores, setDimScores] = useState<MatchDimensionScores | undefined>();
-  const [ageGroup, setAgeGroup] = useState<string | undefined>();
+  const dimScores = prefill.scores;
+  const [ageGroup, setAgeGroup] = useState(prefill.ageGroup);
   const { addResult } = useDiagnosisHistory();
 
   // 빠른 연타 클릭 방어 — setTimeout 전환 중 추가 클릭 차단
@@ -66,50 +65,6 @@ export function MatchWizard({ onBack }: MatchWizardProps) {
       analytics.matchStepView(step + 1, q.id);
     }
   }, [step]);
-
-  // URL 쿼리 파라미터로 pre-fill (진단 결과 → 맞춤추천 연결용)
-  useEffect(() => {
-    const experience = searchParams.get("experience");
-    const lifestyle = searchParams.get("lifestyle");
-    const newAnswers: Answers = {};
-    const newPrefilled = new Set<string>();
-
-    if (experience && isValidOptionId("experience", experience)) {
-      newAnswers.experience = [experience];
-      newPrefilled.add("experience");
-    }
-    if (lifestyle && isValidOptionId("lifestyle", lifestyle)) {
-      newAnswers.lifestyle = [lifestyle];
-      newPrefilled.add("lifestyle");
-    }
-
-    if (Object.keys(newAnswers).length > 0) {
-      /* eslint-disable react-hooks/set-state-in-effect */
-      setAnswers((prev) => ({ ...prev, ...newAnswers }));
-      setPrefilled(newPrefilled);
-      /* eslint-enable react-hooks/set-state-in-effect */
-    }
-
-    // 적합도 진단 차원 점수 파싱
-    const dims: MatchDimensionScores = {};
-    const dimKeys = ["motivation", "finance", "family", "experience", "adaptability"] as const;
-    for (const key of dimKeys) {
-      const val = searchParams.get(key);
-      if (val != null) {
-        const n = Number(val);
-        if (!Number.isNaN(n) && n >= 0 && n <= 100) dims[key] = n;
-      }
-    }
-    if (Object.keys(dims).length > 0) {
-      setDimScores(dims);
-    }
-
-    // 연령대 파싱 (진단에서 전달)
-    const age = searchParams.get("ageGroup");
-    if (age) {
-      setAgeGroup(age);
-    }
-  }, [searchParams]);
 
   const currentQuestion = QUESTIONS[step];
   const totalSteps = QUESTIONS.length;
@@ -153,6 +108,7 @@ export function MatchWizard({ onBack }: MatchWizardProps) {
   );
 
   const handleNext = useCallback(() => {
+    if (transitionRef.current) return;
     if (step < totalSteps - 1) {
       setStep((s) => s + 1);
     } else {
@@ -175,6 +131,8 @@ export function MatchWizard({ onBack }: MatchWizardProps) {
     savedKeyRef.current = null; // "다시 시작하기"로 새로 마치면 같은 답이어도 새 결과로 센다
     setStep(0);
     setAnswers({});
+    setPrefill({ answers: {}, ageGroup: undefined, scores: undefined });
+    setAgeGroup(undefined);
     setShowResult(false);
     window.scrollTo(0, 0);
   }, []);
@@ -205,6 +163,7 @@ export function MatchWizard({ onBack }: MatchWizardProps) {
       kind: "match",
       resultId: id,
       farmTypeId: ft.id,
+      ageGroup,
       farmTypeLabel: ft.label,
       topRegions: provinces.slice(0, 3).map((p) => p.province.shortName),
       topRegionIds: provinces.slice(0, 3).map((p) => p.province.id),
@@ -218,7 +177,7 @@ export function MatchWizard({ onBack }: MatchWizardProps) {
       farm_type_id: ft.id,
       top_regions: provinces.slice(0, 3).map((p) => p.province.id),
       top_crops: crops.slice(0, 4).map((c) => c.crop.id),
-      recommended_programs: ft.programIds.slice(0, 5),
+      recommended_programs: getRecommendedPrograms(ft, ageGroup).map((program) => program.id),
       // 바깥 유입 주소는 저장 때 document.referrer 로, utm 은 첫 방문 꼬리표(utm_source 컬럼)로 따로 남는다 (10/20)
       referrer: null,
       age_group: ageGroup ?? null,
@@ -249,11 +208,13 @@ export function MatchWizard({ onBack }: MatchWizardProps) {
   );
 
   const recommendedPrograms = useMemo(
-    () => (farmType ? getRecommendedPrograms(farmType) : []),
-    [farmType]
+    () => (farmType ? getRecommendedPrograms(farmType, ageGroup) : []),
+    [farmType, ageGroup]
   );
 
   const selectedForCurrent = answers[currentQuestion?.id] || [];
+  const isPrefilled = selectedForCurrent.length > 0 &&
+    prefill.answers[currentQuestion?.id]?.[0] === selectedForCurrent[0];
 
   // 방어: step이 범위를 넘은 경우 결과 화면으로 전환
   if (!showResult && !currentQuestion) {
@@ -279,7 +240,7 @@ export function MatchWizard({ onBack }: MatchWizardProps) {
   /* ── 질문 화면 ── */
   return (
     <div className={s.page}>
-      {/* 진행 바 */}
+      <div className={s.modeTitle}>정착 유형 진단</div>
       <div className={s.progressWrap}>
         <div
           className={s.progressBar}
@@ -300,25 +261,36 @@ export function MatchWizard({ onBack }: MatchWizardProps) {
         </span>
       </div>
 
-      {/* 이전 버튼 — 진행바 바로 아래 */}
-      <button
-        onClick={handleBack}
-        className={s.navBtnBack}
-        type="button"
-      >
-        <ArrowLeft size={16} />
-        {step === 0 ? "처음으로" : "이전"}
-      </button>
+      <div className={s.controls}>
+        <button
+          onClick={handleBack}
+          className={s.navBtnBack}
+          type="button"
+        >
+          <ArrowLeft size={16} />
+          {step === 0 ? "처음으로" : "이전"}
+        </button>
+        {step === 0 && (
+          <label className={s.ageLabel}>
+            연령대
+            <select value={ageGroup ?? ""} onChange={(e) => setAgeGroup(e.target.value || undefined)}>
+              <option value="">선택 안 함</option>
+              {AGE_OPTIONS.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </label>
+        )}
+      </div>
 
       {/* 질문 */}
       <div className={s.questionWrap}>
-        <h1 className={s.questionTitle}>{currentQuestion.title}</h1>
-        <p className={s.questionSubtitle}>{currentQuestion.subtitle}</p>
+        {step === 0 && <p className={s.ageNote}>연령은 선택 사항이에요. 만 39세 이하를 선택하면 청년농형도 함께 검토해요.</p>}
+        <h1 aria-live="polite" className={s.questionTitle}>{currentQuestion.title}</h1>
+        <p className={s.questionSubtitle}>{currentQuestion.subtitle}{currentQuestion.multiple && " · 복수 선택 가능"}</p>
 
         {/* pre-fill 안내 */}
-        {prefilled.has(currentQuestion.id) && selectedForCurrent.length > 0 && (
+        {isPrefilled && (
           <p className={s.prefillHint}>
-            적합성 진단 결과를 바탕으로 미리 선택되었어요. 바꿔도 돼요.
+            적합도 진단에서 답한 내용을 미리 선택했어요. 바꿔도 돼요.
           </p>
         )}
 
@@ -330,6 +302,7 @@ export function MatchWizard({ onBack }: MatchWizardProps) {
               <button
                 key={opt.id}
                 className={`${s.optionCard} ${isSelected ? s.optionSelected : ""}`}
+                aria-pressed={isSelected}
                 onClick={() => handleSelect(opt.id)}
                 type="button"
               >
@@ -353,16 +326,15 @@ export function MatchWizard({ onBack }: MatchWizardProps) {
 
       {/* 하단 네비게이션 (다음/건너뛰기) */}
       <div className={s.navBar}>
-        {/* pre-fill된 단일 선택 질문: 건너뛰기 버튼 표시 */}
+        {/* 적합도 진단에서 답한 문항은 그대로 확정할 수 있다. */}
         {!currentQuestion.multiple &&
-          prefilled.has(currentQuestion.id) &&
-          selectedForCurrent.length > 0 && (
+          isPrefilled && (
             <button
               onClick={handleNext}
               className={s.navBtnNext}
               type="button"
             >
-              이대로 넘어가기
+              {step === totalSteps - 1 ? "결과 보기" : "이대로 넘어가기"}
               <ArrowRight size={16} />
             </button>
           )}

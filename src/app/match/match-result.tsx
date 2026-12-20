@@ -106,7 +106,7 @@ export function MatchResult({
       </section>
 
       {/* 페르소나 추천 — 시군구 deep link + 추천 picks (작물 + 사업) */}
-      <PersonaRecommendationSection ageGroup={ageGroup} />
+      <PersonaRecommendationSection ageGroup={ageGroup} rankingOnly />
 
       {/* 추천 작물 */}
       <section className={s.resultSection}>
@@ -132,8 +132,9 @@ export function MatchResult({
         <section className={`${s.resultSection} ${s.programSection}`}>
           <h2 className={s.resultSectionTitle}>
             <FileText size={18} />
-            {farmType.label}에 맞는 지원사업
+            {farmType.label} 관련 지원사업
           </h2>
+          <p className={s.questionSubtitle}>연령과 영농 경력 등 세부 신청 조건은 각 공고에서 확인하세요.</p>
           <div className={s.programCards}>
             {recommendedPrograms.map((prog) => (
               <Link
@@ -148,11 +149,6 @@ export function MatchResult({
                     <StatusBadge status={programStatusLabel(prog)} />
                   </div>
                   <p className={s.programCardDesc}>{prog.summary}</p>
-                  {prog.status === "마감" && (
-                    <p className={s.programClosedHint}>
-                      매년 유사 시기에 재공고되는 사업이에요
-                    </p>
-                  )}
                   <div className={s.programCardMeta}>
                     {/* 수집 행의 "보조금"은 수집기 기본값이라 감춘다 (lib/programs/display, 10/6 QA) */}
                     {displaySupportType(prog.id, prog.supportType) && (

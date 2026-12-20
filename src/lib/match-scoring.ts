@@ -123,7 +123,9 @@ export function classifyFarmType(
   // 연령 보정: 청년(≤39)이면 청년농 가산.
   // 청년농형은 만 39세 이하 전용 트랙(청년 정착지원금 등) — 연령이 청년으로
   // 확인되지 않으면(비청년·미응답) 후보에서 제외해 신청 불가 사업 추천을 막는다.
-  if (ageGroup === "youth") {
+  // 기존 직업 유지나 산림 활동을 고른 사람에게 연령만으로 청년 창업농을 권하지 않는다.
+  const income = answers["income-goal"]?.[0];
+  if (ageGroup === "youth" && (income === "farming" || income === "smart-agri")) {
     scores.cheongnyeon += 8;
   } else {
     scores.cheongnyeon = -1;
@@ -147,16 +149,28 @@ const STATUS_PRIORITY: Record<SupportProgram["status"], number> = {
   "마감": 2,
 };
 
-/** 유형별 추천 지원사업 조회 — 날짜 기반 상태 자동 갱신 + 모집중 우선 정렬 */
-export function getRecommendedPrograms(farmType: FarmType): SupportProgram[] {
+const AGE_RANGES: Record<string, [number, number]> = {
+  youth: [0, 39], "30s": [35, 39], "40s": [40, 49], "50s": [50, 59], "60plus": [60, Infinity],
+};
+
+/** 연령대 일부가 겹치면 세부 자격은 공고에서 확인한다. */
+export function matchesProgramAge(p: SupportProgram, ageGroup?: string) {
+  const range = ageGroup && Object.hasOwn(AGE_RANGES, ageGroup) ? AGE_RANGES[ageGroup] : undefined;
+  return range
+    ? p.eligibilityAgeMin <= range[1] && p.eligibilityAgeMax >= range[0]
+    : p.category !== "youth" && p.eligibilityAgeMax > 39;
+}
+
+/** 진단·저장·이전 결과·공유에서 같은 후보와 순서를 쓴다. */
+export function getRecommendedPrograms(farmType: FarmType, ageGroup?: string): SupportProgram[] {
   return farmType.programIds
     .map((id) => PROGRAMS.find((p) => p.id === id))
     .filter((p): p is SupportProgram => p != null)
-    .map((p) => ({
-      ...p,
-      status: deriveStatus(p.applicationStart, p.applicationEnd),
-    }))
-    .sort((a, b) => (STATUS_PRIORITY[a.status] ?? 9) - (STATUS_PRIORITY[b.status] ?? 9));
+    .filter((p) => matchesProgramAge(p, ageGroup))
+    .map((p) => ({ ...p, status: deriveStatus(p.applicationStart, p.applicationEnd) }))
+    .filter((p) => p.status !== "마감")
+    .sort((a, b) => STATUS_PRIORITY[a.status] - STATUS_PRIORITY[b.status])
+    .slice(0, 5);
 }
 
 /* ══════════════════════════════════════════════

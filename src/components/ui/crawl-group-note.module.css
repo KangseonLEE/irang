@@ -72,3 +72,30 @@
     color: var(--primary);
   }
 }
+
+.disclosure {
+  margin-top: 6px;
+  border-radius: 8px;
+  background: var(--muted);
+  color: var(--primary);
+}
+
+.disclosure summary {
+  display: flex;
+  align-items: center;
+  padding: 8px 12px;
+  min-height: 44px;
+  gap: 6px;
+  font-size: var(--fs-caption);
+  font-weight: 650;
+  cursor: pointer;
+  list-style: none;
+  border-radius: inherit;
+}
+
+.disclosure summary::-webkit-details-marker { display: none; }
+.disclosure summary svg:last-child { margin-left: auto; }
+.disclosure[open] summary svg:last-child { transform: rotate(180deg); }
+.disclosure summary:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.disclosure .chips { padding: 0 12px 12px; }
+.disclosure .chip { min-height: 36px; max-width: 100%; overflow-wrap: anywhere; }

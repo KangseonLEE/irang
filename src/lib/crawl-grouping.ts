@@ -23,6 +23,8 @@ interface CrawlGroupMember {
   id: string;
   region: string;
   status: RowStatus;
+  sigungu?: string;
+  applicationEnd?: string;
 }
 
 /** 크롤 그룹 정보 — 대표 row의 crawlGroup 필드로 부착된다. */
@@ -38,6 +40,7 @@ export interface CrawlGroupable {
   id: string;
   title: string;
   region: string;
+  sigungu?: string;
   status: RowStatus;
   applicationEnd: string;
   createdAt?: string;
@@ -214,6 +217,22 @@ function pickRepresentative<T extends CrawlGroupable>(members: T[]): T {
   })[0];
 }
 
+/** 원문에 군 단위 약칭만 있어도 같은 시·도 안에서 확인되는 경우 정식 이름으로 표시한다. */
+function groupMember(row: CrawlGroupable): CrawlGroupMember {
+  const sigungu = row.sigungu?.trim();
+  const province = sigungu && PROVINCES.find((p) => p.name === row.region || p.shortName === row.region);
+  const county = province && SIGUNGUS.find((g) =>
+    g.sidoId === province.id && (g.name === sigungu || g.shortName === sigungu),
+  );
+  return {
+    id: row.id,
+    region: row.region,
+    status: row.status,
+    ...(sigungu ? { sigungu: county ? county.name : sigungu } : {}),
+    ...(row.applicationEnd ? { applicationEnd: row.applicationEnd } : {}),
+  };
+}
+
 /** 나머지 멤버 표시 순서 — 활성 우선, 그 안에서 마감 임박순. */
 function sortMembersForDisplay<T extends CrawlGroupable>(members: T[]): T[] {
   return [...members].sort((a, b) => {
@@ -261,11 +280,7 @@ export function groupCrawlRows<T extends CrawlGroupable>(rows: T[]): T[] {
       ...rep,
       crawlGroup: {
         size: members.length,
-        others: others.map((m) => ({
-          id: m.id,
-          region: m.region,
-          status: m.status,
-        })),
+        others: others.map(groupMember),
       },
     });
   }

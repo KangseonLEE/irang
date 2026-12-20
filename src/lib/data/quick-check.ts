@@ -9,18 +9,6 @@
  *   - 결과 화면: 페르소나 카드 1개 + 추천 3장(지역 ranking · 작물 · programs)
  *   - "더 자세히" CTA → /match?mode=assess (정밀 진단 전환)
  *
- * 페르소나 매핑 로직 (computePersona):
- *   - 농업 의향(farming)이 가장 강한 신호
- *     - "main" → farmYouth (자본·연령 무관, 본업 의지 우선)
- *     - "none" → commuter
- *   - 그 외:
- *     - 자녀 동반(family=children) → family
- *     - 60+ 연령 → elderRural
- *     - 기본값 → balanced
- *
- * 인프라
- *   - QuickAnswers는 4문항 ID-값 매핑
- *   - mapToPersona() 순수 함수 (UI 의존성 없음 → 테스트 용이)
  */
 
 import {
@@ -49,6 +37,7 @@ interface QuickOption {
 
 export interface QuickQuestion {
   id: keyof QuickAnswers;
+  stepLabel: string;
   title: string;
   subtitle: string;
   options: QuickOption[];
@@ -68,18 +57,20 @@ export interface QuickAnswers {
 export const QUICK_QUESTIONS: QuickQuestion[] = [
   {
     id: "ageGroup",
+    stepLabel: "연령",
     title: "연령대를 알려주세요",
-    subtitle: "연령에 따라 어울리는 정착 방향이 달라요",
+    subtitle: "지원사업과 지역을 추천할 때 참고해요.",
     options: [
-      { id: "youth", label: "20대~34세", icon: Sprout, description: "청년 영농 지원 대상" },
-      { id: "30s", label: "35~39세", icon: Leaf },
+      { id: "youth", label: "만 34세 이하", icon: Sprout },
+      { id: "30s", label: "만 35~39세", icon: Leaf },
       { id: "40s", label: "40대", icon: User },
       { id: "50s", label: "50대", icon: User },
-      { id: "60plus", label: "60대 이상", icon: User, description: "은퇴 후 귀촌" },
+      { id: "60plus", label: "60대 이상", icon: User },
     ],
   },
   {
     id: "family",
+    stepLabel: "가족",
     title: "함께 가는 사람이 있나요?",
     subtitle: "정착 지역 선택의 우선순위가 달라져요",
     options: [
@@ -90,6 +81,7 @@ export const QUICK_QUESTIONS: QuickQuestion[] = [
   },
   {
     id: "farming",
+    stepLabel: "농업",
     title: "농업 비중은 어느 정도일까요?",
     subtitle: "본격 영농이냐 시골 거주냐의 갈림길이에요",
     options: [
@@ -100,11 +92,12 @@ export const QUICK_QUESTIONS: QuickQuestion[] = [
   },
   {
     id: "capital",
+    stepLabel: "자금",
     title: "준비된 자본 규모는?",
     subtitle: "정착·창업 비용 계획에 참고해요",
     options: [
       { id: "low", label: "1억 미만", icon: Wallet, description: "임차·소규모 시작" },
-      { id: "mid", label: "1~3억", icon: Coins, description: "토지 매입·시설 일부" },
+      { id: "mid", label: "1억 이상 3억 미만", icon: Coins, description: "농지와 시설 비용 비교" },
       { id: "high", label: "3억 이상", icon: PiggyBank, description: "시설 농업·창업" },
     ],
   },
@@ -116,7 +109,7 @@ export const QUICK_QUESTIONS: QuickQuestion[] = [
  * 4문항 답변 → 페르소나 5종 중 1개 매핑
  *
  * 우선순위 (위에서 아래로):
- *   1. farming="main" → farmYouth (본업 의지가 가장 강한 신호)
+ *   1. farming="main" → 만 39세 이하만 farmYouth, 그 외는 균등 순위와 영농 안내
  *   2. farming="none" → commuter (농업 안 함이 명확한 분리)
  *   3. family="children" → family (자녀 양육 우선)
  *   4. ageGroup="60plus" → elderRural (은퇴 귀촌)
@@ -128,7 +121,9 @@ export const QUICK_QUESTIONS: QuickQuestion[] = [
  *   - 연령은 농업·자녀가 명확하지 않을 때만 분류 기준
  */
 export function mapToPersona(answers: QuickAnswers): PersonaId {
-  if (answers.farming === "main") return "farmYouth";
+  if (answers.farming === "main") {
+    return answers.ageGroup === "youth" || answers.ageGroup === "30s" ? "farmYouth" : "balanced";
+  }
   if (answers.farming === "none") return "commuter";
   if (answers.family === "children") return "family";
   if (answers.ageGroup === "60plus") return "elderRural";
@@ -193,18 +188,39 @@ const PERSONA_RESULT_MESSAGES: Record<PersonaId, QuickResultMessage> = {
   },
   commuter: {
     eyebrow: "추천 방향",
-    title: "도시 통근하며 시골 거주가 잘 맞아요",
+    title: "농사 외의 일을 이어가는 귀촌을 살펴보세요",
     description:
-      "도시 접근성과 의료가 받쳐주는 지역, 부담 적은 작물, 정주 지원 사업을 우선 보여드릴게요.",
+      "지역의 인구 변화와 의료 여건을 중심으로 살펴보고, 일터와의 거리도 함께 비교해 보세요.",
   },
   balanced: {
     eyebrow: "추천 방향",
-    title: "5가지 차원을 균등하게 보는 게 좋아요",
+    title: "생활 여건과 영농 환경을 함께 비교해 보세요",
     description:
-      "특정 방향에 치우치지 않는 지역, 무난한 작물, 일반 지원 사업을 보여드릴게요. 내 상황에 맞는 추천은 정착 적합도 진단에서 확인해 보세요.",
+      "인구 추세, 농가 활동, 의료, 학교, 농촌 정착 다섯 항목에 같은 비중을 두고 지역을 비교해요.",
   },
 };
 
 export function getResultMessage(persona: PersonaId): QuickResultMessage {
   return PERSONA_RESULT_MESSAGES[persona];
+}
+
+/** 전업 영농과 청년 지원 대상 여부를 구분한다. 지역 비교는 기존 다섯 가중치를 그대로 쓴다. */
+export function quickResult(answers: QuickAnswers) {
+  const persona = mapToPersona(answers);
+  const farming = answers.farming === "main" && persona === "balanced";
+  const message: QuickResultMessage = farming ? {
+    eyebrow: "추천 방향",
+    title: "농업을 본업으로 하는 귀농을 살펴보세요",
+    description: "정착할 지역의 생활 여건과 농가 활동을 함께 비교하고, 농지 확보와 영농 교육부터 계획해 보세요.",
+  } : getResultMessage(persona);
+  const capitalHints = {
+    low: "임차 비용과 초기 생활비부터 따로 계산해 보세요.",
+    mid: "임차와 매입에 드는 초기 비용을 비교해 보세요.",
+    high: "매입 후 남길 생활비와 예비비도 함께 계산해 보세요.",
+  };
+  const capital = QUICK_QUESTIONS.find((q) => q.id === "capital")?.options.find((o) => o.id === answers.capital);
+  const capitalHint = capital && answers.capital
+    ? `준비 자금 ${capital.label} · ${capitalHints[answers.capital]}`
+    : undefined;
+  return { persona, farming, message, capitalHint };
 }

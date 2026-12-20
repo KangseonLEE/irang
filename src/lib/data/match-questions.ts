@@ -208,19 +208,19 @@ export const QUESTIONS: Question[] = [
     options: [
       {
         id: "under-30m",
-        label: "3천만 원 이하",
+        label: "3천만 원 미만",
         icon: Wallet,
         description: "소규모 텃밭·시설 없이 시작",
       },
       {
         id: "30m-100m",
-        label: "3천만~1억 원",
+        label: "3천만 원 이상 1억 원 미만",
         icon: PiggyBank,
         description: "소규모 시설·농기계 기본 확보",
       },
       {
         id: "100m-300m",
-        label: "1억~3억 원",
+        label: "1억 원 이상 3억 원 미만",
         icon: Banknote,
         description: "중규모 농지+시설 투자 가능",
       },
@@ -276,13 +276,13 @@ export const QUESTIONS: Question[] = [
       },
       {
         id: "1-3y",
-        label: "1~3년 후",
+        label: "1년 초과 3년 미만",
         icon: CalendarClock,
         description: "교육과 체험을 병행하며 준비",
       },
       {
         id: "over-3y",
-        label: "3년 이후",
+        label: "3년 이상",
         icon: Hourglass,
         description: "장기적으로 정보 수집 중",
       },
@@ -381,7 +381,7 @@ export const FARM_TYPES: FarmType[] = [
     description:
       "도시를 떠나 농촌에 정착하여 직접 농사를 짓고, 농산물 판매를 주된 소득으로 삼는 전통적인 귀농 경로예요. 농지 확보, 작물 선정, 영농 기술 습득이 핵심이며, 정부의 농촌 정착 지원금과 농지 임대 사업을 적극 활용할 수 있어요.",
     traits: ["전업 농업", "농산물 판매", "농지 기반"],
-    programIds: ["SP-001", "SP-003", "SP-005", "SP-011", "SP-014"],
+    programIds: ["SP-001", "SP-018", "SP-011", "SP-017", "SP-023"],
   },
   {
     id: "guichon",
@@ -391,7 +391,7 @@ export const FARM_TYPES: FarmType[] = [
     description:
       "농촌 지역으로 이주하되 기존 직업(원격근무·프리랜서)을 유지하거나 농업 외 활동으로 생계를 꾸리는 유형이에요. 전원생활의 여유를 누리면서도 도시 소득을 유지할 수 있어, 초기 정착 부담이 상대적으로 적어요.",
     traits: ["농촌 거주", "기존 직업 유지", "전원생활"],
-    programIds: ["SP-009", "SP-010", "SP-011", "SP-008", "SP-014"],
+    programIds: ["SP-017", "SP-011"],
   },
   {
     id: "guisanchon",
@@ -401,7 +401,7 @@ export const FARM_TYPES: FarmType[] = [
     description:
       "산간 지역으로 이주하여 임산물 채취, 산림 체험 관광, 약초 재배 등 산림 자원을 활용한 생활을 꿈꾸는 유형이에요. 산촌 특화 지원사업과 산림청 프로그램을 통해 정착 비용을 줄일 수 있어요.",
     traits: ["산촌 정착", "임산물·산림", "자연 밀착"],
-    programIds: ["SP-005", "SP-010", "SP-009", "SP-011", "SP-014"],
+    programIds: ["SP-057", "SP-017", "SP-011"],
   },
   {
     id: "smartfarm",
@@ -409,9 +409,9 @@ export const FARM_TYPES: FarmType[] = [
     emoji: "📊",
     tagline: "기술로 농업의 미래를 열어가는 당신",
     description:
-      "ICT 기술과 데이터를 활용한 스마트 농업에 관심이 많은 유형이에요. 스마트팜 청년창업 보육센터, 혁신밸리 임대형 스마트팜 등 정부 인프라를 활용해 초기 시설 투자 부담을 크게 줄일 수 있어요.",
+      "ICT 기술과 데이터를 활용한 스마트 농업에 관심이 많은 유형이에요. 시설원예 현대화 지원과 스마트팜 교육을 살펴보고 초기 시설 투자비를 비교해 보세요.",
     traits: ["ICT 기반", "시설원예", "데이터 농업"],
-    programIds: ["SP-012", "SP-003", "SP-004", "SP-002", "SP-011"],
+    programIds: ["SP-054", "SP-012", "SP-003", "SP-004", "SP-002", "SP-011"],
   },
   {
     id: "cheongnyeon",
@@ -421,7 +421,7 @@ export const FARM_TYPES: FarmType[] = [
     description:
       `${POLICY_TEXT.youthAgeMaxLabel} 청년이 농업을 창업으로 접근하는 유형이에요. 청년농업인 영농정착지원금(${POLICY_TEXT.youthMonthlyMax}, 최장 ${YOUTH_SETTLEMENT.monthlyManwonByYear.value.length}년), 스마트팜 청년창업 보육 등 청년 전용 지원사업이 풍부해요.`,
     traits: ["청년 전용 지원", "창업 마인드", "빠른 정착"],
-    programIds: ["SP-012", "SP-002", "SP-003", "SP-001", "SP-004"],
+    programIds: ["SP-002", "SP-012", "SP-018", "SP-001", "SP-011", "SP-023"],
   },
 ];
 
