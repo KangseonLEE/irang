@@ -147,12 +147,18 @@ export function provinceGuCodes(sidoCd: string): string[] {
 type HiraSnapshot = { counts: Map<string, number>; total: number };
 const pendingSnapshots = new Map<string, Promise<HiraSnapshot | null>>();
 
-async function readHiraSnapshot(sidoCd: string, signal: AbortSignal) {
+function hiraSnapshotTag(sidoCd: string) {
+  return `hira-counts:${sidoCd}`;
+}
+
+async function readHiraSnapshot(sidoCd: string, signal: AbortSignal, bypassCache = false) {
   const req = buildDataGoKrRequest("hira-counts", { sidoCd });
   if (!req) return null;
   const res = await fetch(req.url, {
     headers: req.headers,
-    next: { revalidate: 86400 },
+    ...(bypassCache
+      ? { cache: "no-store" as const }
+      : { next: { revalidate: 86400, tags: [hiraSnapshotTag(sidoCd)] } }),
     signal: AbortSignal.any([signal, AbortSignal.timeout(1500)]),
   });
   if (!res.ok) return null;
@@ -171,6 +177,27 @@ async function readHiraSnapshot(sidoCd: string, signal: AbortSignal) {
     total += n;
   }
   return isHiraCount(total) ? { counts, total } : null;
+}
+
+/** 목록이 카드와 다를 때만 Worker의 최신 집계를 확인한다. 목록 한 건으로 시·도 합을 보정하지 않는다. */
+export async function changedHiraSnapshotTag(units: HiraUnit[], listTotal: number) {
+  const sidoCd = units[0]?.sidoCd;
+  if (!sidoCd || !isDataGoKrProxied() || units.some((u) => u.sidoCd !== sidoCd)) return null;
+  const totalForList = (snapshot: HiraSnapshot | null) => {
+    if (!snapshot) return null;
+    let sum = 0;
+    for (const { sgguCd } of units) {
+      const count = sgguCd ? snapshot.counts.get(sgguCd) : snapshot.total;
+      if (count === undefined) return null;
+      sum += count;
+    }
+    return sum;
+  };
+  const signal = AbortSignal.timeout(3000);
+  const cached = totalForList(await readHiraSnapshot(sidoCd, signal));
+  if (cached === null || cached === listTotal) return null;
+  const latest = totalForList(await readHiraSnapshot(sidoCd, signal, true));
+  return latest === listTotal ? hiraSnapshotTag(sidoCd) : null;
 }
 
 async function cardCount(unit: HiraUnit, signal: AbortSignal) {

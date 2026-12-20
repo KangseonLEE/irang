@@ -9,6 +9,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import worker from "../../workers/datagokr-proxy/src/index";
+import units from "../../workers/datagokr-proxy/src/hira-warm-list.json";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -172,6 +173,30 @@ describe("data.go.kr 프록시 Worker — KV 쓰기 실패·한도", () => {
     expect(await result.json()).toMatchObject({ done: 40, failed: 0, next: 40 });
     expect(peak).toBe(4);
     expect(upstream).toHaveBeenCalledTimes(40);
+  });
+
+  it("예열 중 일시 실패한 지역은 가장 오래된 4곳만 다시 조회하고 영덕 58곳을 저장한다", async () => {
+    const offset = units.findIndex((u) => u.sgguCd === "370012") - 4;
+    const batch = units.slice(offset, offset + 40);
+    const codes = batch.map((u) => u.sgguCd);
+    const called: string[] = [];
+    const put = vi.fn();
+    const getWithMetadata = vi.fn(async (keys: string[]) => new Map(keys.map((key, i) =>
+      [key, { value: ok(59), metadata: { storedAt: 100 - i } }] as const)));
+    vi.stubGlobal("fetch", async (url: string) => {
+      const code = new URL(url).searchParams.get("sgguCd")!;
+      const index = codes.indexOf(code);
+      called.push(code);
+      if (index < 5 && called.length <= batch.length) return Response.json({ response: { header: { resultCode: 99 } } });
+      if (index === 5) return new Response("busy", { status: 429 });
+      if (index === 6) return Response.json({ response: { header: { resultCode: "30" } } });
+      return new Response(ok(code === "370012" ? 58 : 100));
+    });
+    const res = await call(`/warm?offset=${offset}`, APP, env({ DATAGOKR_CACHE: { ...kv, put, getWithMetadata } }));
+    expect(called.slice(batch.length)).toEqual(codes.slice(1, 5).reverse());
+    expect(getWithMetadata).toHaveBeenCalledTimes(1);
+    expect(put).toHaveBeenCalledWith(expect.stringContaining("sgguCd=370012"), ok(58), expect.anything());
+    expect(await res.json()).toMatchObject({ done: batch.length - 3, failed: 3 });
   });
 
   it("cron 예열은 커서 저장이 실패해도 예외를 던지지 않는다", async () => {
