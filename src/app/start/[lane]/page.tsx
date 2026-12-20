@@ -10,11 +10,13 @@ import {
   Compass,
   GraduationCap,
   HandCoins,
+  House,
   Lightbulb,
   MapPin,
   MessageSquareQuote,
   Sprout,
   TrendingUp,
+  UsersRound,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
@@ -34,6 +36,7 @@ import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import { AutoGlossary } from "@/components/ui/auto-glossary";
 import { Icon } from "@/components/ui/icon";
 import { START_LANES } from "@/lib/data/journey-lanes";
+import type { LaneTile } from "@/lib/data/journey-lanes-stats";
 import type { TrendTypeId } from "@/lib/data/landing";
 import {
   SETTLEMENT_SCENE_IMAGE,
@@ -112,6 +115,29 @@ const RELATED_ICONS: Record<RelatedIconName, LucideIcon> = {
   compass: Compass,
 };
 
+const GUIDE_INTRO = {
+  guinong: {
+    icon: Sprout,
+    text: "어떤 작물로 농사를 시작할까요? 작물별 소득과 노동일을 비교하고, 농지와 시설에 필요한 자금을 가늠해 보세요.",
+    action: "귀농 비용 살펴보기",
+    step: "wallet",
+  },
+  guichon: {
+    icon: House,
+    text: "지금 하는 일을 이어가며 농촌에서 살고 싶다면, 출퇴근이 편하고 병원과 학교가 가까운 지역을 찾아보세요.",
+    action: "내게 맞는 지역 찾기",
+    step: "map",
+  },
+} as const;
+
+const GUIDE_METRICS: Record<LaneTile["kind"], { icon: LucideIcon; label?: string }> = {
+  programs: { icon: HandCoins, label: "관련 지원사업" },
+  difficulty: { icon: Sprout, label: "작물 기준 진입 난이도" },
+  trend: { icon: UsersRound },
+  investment: { icon: Wallet },
+  extra: { icon: BarChart3 },
+};
+
 /** 교육·체험 로더 — 실패해도 페이지는 지원사업만으로 선다(빈 배열 = 빈 상태 안내) */
 async function loadOpportunities(): Promise<{ courses: EducationCourse[]; events: FarmEvent[] }> {
   const [edu, ev] = await Promise.all([
@@ -131,6 +157,28 @@ export default async function LaneHubPage({ params }: { params: Promise<{ lane: 
   const [programs, { courses, events }] = await Promise.all([loadHubPrograms(), loadOpportunities()]);
   const hub = buildLaneHub(id, programs);
   const trend = hub.trend;
+  const guide = id === "guinong" || id === "guichon" ? GUIDE_INTRO[id] : null;
+  const firstStep = guide && hub.nextSteps.find((step) => step.icon === guide.step);
+  const metrics = (
+    <ul className={s.tiles} aria-label={`${lane.label} 주요 지표`}>
+      {hub.tiles.map((t) => {
+        const metric = guide && GUIDE_METRICS[t.kind];
+        return (
+          <li key={t.kind} className={s.tile}>
+            <span className={s.tileLabel}>
+              {metric && <metric.icon size={16} aria-hidden="true" />}
+              {metric?.label ?? t.label}
+            </span>
+            <span className={s.tileValue}>
+              {t.value}
+              {guide && t.kind === "trend" && <span className={s.changeBasis}>전년 대비</span>}
+            </span>
+            <span className={s.tileSource}>{t.source}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
   // 대표 작물 비용 출처가 모두 같으면 카드마다 반복하지 않고 목록 아래 한 줄로 (10/3 회장 배치 정리)
   const costSharedSource =
     hub.costCards.length > 0 && hub.costCards.every((c) => c.source === hub.costCards[0].source)
@@ -235,7 +283,7 @@ export default async function LaneHubPage({ params }: { params: Promise<{ lane: 
 
   return (
     <DetailPage
-      className={s.page}
+      className={guide ? `${s.page} ${s.guide}` : s.page}
       trail={[
         { name: "정착 유형", href: "/start" },
         { name: lane.label, href: `/start/${id}` },
@@ -257,26 +305,26 @@ export default async function LaneHubPage({ params }: { params: Promise<{ lane: 
         </span>
         <div className={s.stripBody}>
           <div className={s.stripText}>
-            <p className={s.eyebrow}>시작 유형</p>
+            <p className={s.eyebrow}>
+              {guide ? <><guide.icon size={18} aria-hidden="true" />{lane.desc}</> : "시작 유형"}
+            </p>
             <h1 className={s.title}>{lane.label}으로 시작하기</h1>
             <p className={s.intro}>
-              <AutoGlossary text={lane.intro} />
+              <AutoGlossary text={guide?.text ?? lane.intro} />
             </p>
-            <ul className={s.tiles}>
-              {hub.tiles.map((t) => (
-                <li key={t.label} className={s.tile}>
-                  <span className={s.tileValue}>{t.value}</span>
-                  <span className={s.tileLabel}>{t.label}</span>
-                  <span className={s.tileSource}>{t.source}</span>
-                </li>
-              ))}
-            </ul>
+            {guide && firstStep && (
+              <Link className={s.firstStep} href={firstStep.href} data-track={`start_hub_next:${id}`}>
+                {guide.action} <ArrowRight size={17} aria-hidden="true" />
+              </Link>
+            )}
+            {!guide && metrics}
           </div>
           {/* 사람 일러스트(charImage)는 두지 않는다 — 모바일은 원래 숨김, 768+ 는 회장 10/2 지시로 제외.
               CSS 로만 숨기면 next/image 가 이미지를 그대로 내려받으므로 요소 자체를 렌더하지 않는다. */}
         </div>
       </header>
 
+      {guide && metrics}
       <AnchorTabNav sections={SECTIONS} />
 
       {/* ── 현황 — 대표 작물 비용 + 왜 이 길을 택할까 ── */}

@@ -66,6 +66,41 @@ for (const [lane, scene] of Object.entries(scenes)) {
   });
 }
 
+for (const [lane, label, action, href] of [
+  ["guinong", "귀농", "귀농 비용 살펴보기", "/costs?type=farming"],
+  ["guichon", "귀촌", "내게 맞는 지역 찾기", "/regions/ranking?persona=commuter"],
+] as const) {
+  test(`${label} 시작 페이지에 전용 바로가기와 사진 아래 주요 지표가 표시된다`, async ({ page }) => {
+    await page.goto(`/start/${lane}`, { waitUntil: "domcontentloaded" });
+    const banner = page.locator("header:has(h1)");
+    await expect(banner.getByRole("link", { name: action })).toHaveAttribute("href", href);
+    const metrics = page.getByRole("list", { name: `${label} 주요 지표` });
+    await expect(metrics.getByRole("listitem")).toHaveCount(4);
+    await expect(metrics.getByRole("listitem").filter({ hasText: "전년 대비" })).toHaveCount(1);
+    const bannerBottom = await banner.evaluate((el) => el.getBoundingClientRect().bottom);
+    expect(await metrics.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(bannerBottom);
+  });
+}
+
+test("어디서부터 시작할까요 세 카드의 일러스트가 각 카드 안에 표시된다", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  const cards = page.getByRole("list", { name: "시작하기 좋은 세 가지" }).getByRole("link");
+  await expect(cards).toHaveCount(3);
+  for (const card of await cards.all()) {
+    const image = card.locator("img");
+    await image.scrollIntoViewIfNeeded();
+    const fits = await image.evaluate(async (img: HTMLImageElement) => {
+      await img.decode();
+      const art = img.parentElement!.getBoundingClientRect();
+      const rect = img.getBoundingClientRect();
+      return rect.width > 0 && rect.height > 0 && rect.left >= art.left && rect.right <= art.right
+        && rect.top >= art.top && rect.bottom <= art.bottom;
+    });
+    expect(fits).toBe(true);
+  }
+});
+
 test("내 지역 찾기 다음 제목 앞에 빈 체험 섹션 간격이 쌓이지 않는다", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/", { waitUntil: "domcontentloaded" });

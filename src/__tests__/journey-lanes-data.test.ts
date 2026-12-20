@@ -159,9 +159,11 @@ describe("레인 데이터 타일 — 서버 계산 (9/29 S2)", () => {
     expect(stats.forest[2].source).toBe(mountainSummary.source);
   });
 
-  it("타일은 화면에 그리는 필드만 갖는다 — 안 쓰는 note 가 RSC 페이로드에 실리지 않게", () => {
-    for (const tiles of Object.values(stats)) {
-      for (const t of tiles) expect(Object.keys(t).sort()).toEqual(["label", "source", "value"]);
+  it("타일에는 아이콘과 증감 기준을 결정하는 종류, 라벨, 출처, 값만 담는다", () => {
+    for (const [id, tiles] of Object.entries(stats)) {
+      const last = id === "forest" || id === "smartfarm" ? "extra" : "investment";
+      expect(tiles.map((t) => t.kind), id).toEqual(["programs", "difficulty", "trend", last]);
+      for (const t of tiles) expect(Object.keys(t).sort()).toEqual(["kind", "label", "source", "value"]);
     }
   });
 

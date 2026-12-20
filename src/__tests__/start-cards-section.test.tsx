@@ -42,10 +42,10 @@ describe("StartCardsSection — 이랑에서 할 수 있는 것 3카드 (9/7)", 
   });
 
   it("일러스트 3장이 public 에 실존", () => {
-    for (const f of ["farm-youth", "commuter", "family"]) {
+    for (const f of ["readiness", "location", "support"]) {
       // next/image 가 src 를 /_next/image?url=%2F... 로 감싸므로 인코딩된 경로로 확인
-      expect(html).toContain(encodeURIComponent(`/landing/personas/${f}.webp`));
-      expect(existsSync(join(process.cwd(), "public", "landing", "personas", `${f}.webp`)), f).toBe(true);
+      expect(html).toContain(encodeURIComponent(`/landing/start/${f}.webp`));
+      expect(existsSync(join(process.cwd(), "public", "landing", "start", `${f}.webp`)), f).toBe(true);
     }
   });
 

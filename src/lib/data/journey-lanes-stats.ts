@@ -29,13 +29,17 @@ import { deriveStatus, isUnannounced } from "../program-status";
 import type { PersonaId } from "./personas";
 import type { CostTypeId } from "./landing";
 
-export interface LaneTile {
+interface TileContent {
   /** 큰 값 — "12건", "보통", "+9.1%" */
   value: string;
   /** 값이 무엇인지 */
   label: string;
   /** 작은 글씨 출처 */
   source: string;
+}
+
+export interface LaneTile extends TileContent {
+  kind: "programs" | "difficulty" | "trend" | "investment" | "extra";
 }
 
 export type LaneStats = Record<string, LaneTile[]>;
@@ -178,7 +182,7 @@ function pct(now: number, before: number): string {
 
 /* ── 레인별 타일 ── */
 
-function programTile(programs: SupportProgram[], laneId: string): LaneTile {
+function programTile(programs: SupportProgram[], laneId: string): TileContent {
   const matched = matchLanePrograms(programs, laneId);
   return {
     value: `${matched.length}건`,
@@ -187,7 +191,7 @@ function programTile(programs: SupportProgram[], laneId: string): LaneTile {
   };
 }
 
-function difficultyTile(laneId: string): LaneTile | null {
+function difficultyTile(laneId: string): TileContent | null {
   if (laneId === "undecided") {
     return {
       value: "진단으로",
@@ -222,7 +226,7 @@ function difficultyTile(laneId: string): LaneTile | null {
   };
 }
 
-function trendTile(laneId: string): LaneTile | null {
+function trendTile(laneId: string): TileContent | null {
   const last = <T,>(arr: readonly T[]) => arr[arr.length - 1];
   const prev = <T,>(arr: readonly T[]) => arr[arr.length - 2];
 
@@ -287,7 +291,7 @@ function trendTile(laneId: string): LaneTile | null {
  * 비용 타일 — 실태조사 투자액(농지·가축·시설). 10/10 정정: 예전엔 비용 화면 작물 행의 '초기 투자금' 범위를 평균했는데
  * 그 범위에 원문이 없어 지웠다. 공식 투자액이 있는 귀농·귀촌·청년(30대 이하)만 만들고, 귀산촌·스마트팜은 보완 타일로 넘긴다.
  */
-function costTile(laneId: string): LaneTile | null {
+function costTile(laneId: string): TileContent | null {
   const type = LANE_COST_TYPE[laneId];
   const source = `농림축산식품부 ${settlementSurvey.year} 귀농귀촌 실태조사`;
   const man = (n: number) => `${n.toLocaleString("ko-KR")}만 원`;
@@ -301,7 +305,7 @@ function costTile(laneId: string): LaneTile | null {
 }
 
 /** 비용 타일이 없는 레인을 위한 보완 타일 */
-function extraTile(laneId: string): LaneTile | null {
+function extraTile(laneId: string): TileContent | null {
   /* 10/10: 귀촌은 실태조사 투자액 타일이 생겨 시·군·구 수 보완 타일이 필요 없어졌다.
      귀산촌·스마트팜은 공식 투자액이 없어 '규모' 지표로 채운다 — 화면 비교 표 4번째 행 "투자액 · 규모" */
   if (laneId === "forest") {
@@ -336,9 +340,16 @@ export function buildLaneStats(laneIds: readonly string[], programs: readonly Su
   const list = [...programs];
   const out: LaneStats = {};
   for (const id of laneIds) {
-    out[id] = [programTile(list, id), difficultyTile(id), trendTile(id), costTile(id) ?? extraTile(id)]
-      .filter((t): t is LaneTile => t !== null)
-      .map((t) => ({ ...t, source: shortenSource(t.source) }));
+    const cost = costTile(id);
+    const tiles: [LaneTile["kind"], TileContent | null][] = [
+      ["programs", programTile(list, id)],
+      ["difficulty", difficultyTile(id)],
+      ["trend", trendTile(id)],
+      cost ? ["investment", cost] : ["extra", extraTile(id)],
+    ];
+    out[id] = tiles.flatMap(([kind, t]) =>
+      t ? [{ kind, ...t, source: shortenSource(t.source) }] : [],
+    );
   }
   return out;
 }
