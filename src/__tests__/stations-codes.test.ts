@@ -12,6 +12,16 @@ import { PROVINCES } from "@/lib/data/regions";
 import { STATIONS } from "@/lib/data/stations";
 import { hiraCountRequests } from "@/lib/api/hira";
 
+// 기상청 2024 기상연감 지상관측 지점 목록 (https://www.weather.go.kr/kma/resources/introduce/yearbook_2024.pdf#page=375)
+it("서비스에서 쓰는 지점번호와 지점명이 기상청 ASOS 목록과 일치한다", () => {
+  expect(Object.fromEntries(STATIONS.map(({ stnId, name }) => [stnId, name]))).toEqual({
+    101: "춘천", 108: "서울", 112: "인천", 119: "수원", 131: "청주", 133: "대전",
+    143: "대구", 146: "전주", 152: "울산", 156: "광주", 159: "부산", 184: "제주",
+    189: "서귀포", 192: "진주", 211: "인제", 217: "정선군", 238: "금산", 239: "세종",
+    259: "강진군", 262: "고흥", 271: "봉화", 272: "영주", 289: "산청",
+  });
+});
+
 describe("관측소 표 ↔ 시·도 표 코드", () => {
   for (const st of STATIONS) {
     it(`${st.stnId} ${st.name}`, () => {

@@ -13,7 +13,7 @@ import type { FarmEvent } from "@/lib/data/events";
 export interface EventImage {
   src: string;
   alt: string;
-  /** photo = 마을 사진 / poster = 행사 포스터·홍보 이미지(잘리지 않게) / illustration = 시·도 배경 일러스트 */
+  /** photo = 마을 사진 / poster = 행사 포스터·홍보 이미지(잘리지 않게) / illustration = 지역·활동 일러스트 */
   kind: "photo" | "poster" | "illustration";
   /** true = 외부 원본(마을 사진·포스터) / false = 시·도 배경 일러스트 폴백 */
   isPhoto: boolean;
@@ -56,6 +56,35 @@ export function getEventImage(
     return { src: event.imageUrl, alt: `${village} 사진`, kind: "photo", isPhoto: true, credit: "사진: 그린대로" };
   }
   return { src: regionFallbackImage(event.region), alt: "", kind: "illustration", isPhoto: false };
+}
+
+// 원본이 없는 행사만 대상으로 한다. 같은 지역·같은 날의 두 마을도 구별할 수 있게
+// 활동에 맞는 그림과 지역 풍경 중 이 목록에서 가장 오래 쓰지 않은 그림을 고른다.
+function eventSubjects(event: FarmEvent): string[] {
+  if (/스마트팜|시설원예|온실/.test(event.title)) return ["greenhouse", "tour", "basket"];
+  if (/견학|팸투어|탐방/.test(event.title)) return ["tour", "orchard", "school"];
+  if (event.type === "박람회" || event.type === "축제") return ["market", "basket"];
+  if (/귀농형|영농체험/.test(event.title)) return ["tractor", "basket", "orchard"];
+  if (event.type === "살아보기" || /한 달|한달|전원생활/.test(event.title)) {
+    return ["cottage", "mailbox", "orchard"];
+  }
+  if (/학교|교육|멘토링/.test(event.title)) return ["school", "basket", "tractor", "orchard"];
+  return ["basket", "mailbox", "tour"];
+}
+
+export function eventCardImages(events: readonly FarmEvent[]): EventImage[] {
+  const lastUsed = new Map<string, number>();
+  return events.map((event, index) => {
+    const image = getEventImage(event);
+    if (image.kind !== "illustration") return image;
+    const options = eventSubjects(event).map((name) => `/images/events/illustrations/${name}.webp`);
+    options.push(image.src);
+    const src = options.reduce((best, next) =>
+      (lastUsed.get(next) ?? -1) < (lastUsed.get(best) ?? -1) ? next : best,
+    );
+    lastUsed.set(src, index);
+    return { ...image, src };
+  });
 }
 
 /**

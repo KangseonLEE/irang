@@ -43,6 +43,52 @@
   transition: transform 0.3s ease;
 }
 
+/* 원본 사진이 없는 행사는 활동·지역 그림에 실제 마을·시작일을 겹쳐 회차를 구별한다.
+   오른쪽에는 풍경을 남기고 왼쪽의 계절별 색 위에만 글씨를 둔다. */
+.media[data-season] {
+  --ink: 22, 60, 75;
+  container-type: inline-size;
+}
+
+.media[data-season="1"] { --ink: 26, 79, 54; }
+.media[data-season="2"] { --ink: 12, 73, 74; }
+.media[data-season="3"] { --ink: 104, 56, 31; }
+
+.postcard {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  padding-left: 6%;
+  background: linear-gradient(95deg, rgba(var(--ink), 0.96), rgba(var(--ink), 0.82) 52%, rgba(var(--ink), 0.04) 90%);
+  color: white;
+  pointer-events: none;
+}
+
+.postcardDate {
+  font-size: clamp(11px, 4cqi, 14px);
+  font-weight: 600;
+}
+
+.postcardPlace {
+  font-size: clamp(17px, 8cqi, 32px);
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  font-weight: 800;
+  max-width: 76%;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+
+.media[data-season] .chip {
+  left: 6%;
+  bottom: 7%;
+  background: rgba(0, 0, 0, 0.32);
+}
+
 /* 행사 포스터 — 잘리지 않게 놓고, 뒤에 같은 이미지를 흐리게 깔아 남는 자리를 채운다(10/8).
    포스터는 hover 확대(.image)를 주지 않는다 — 자르기 여유가 좁은 배너는 3% 확대만으로 글자가 가장자리에 닿는다 */
 .backdrop {
@@ -92,7 +138,7 @@
   font-weight: 600;
   letter-spacing: 0.02em;
   color: #fff;
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(0, 0, 0, 0.62);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   border: 1px solid rgba(255, 255, 255, 0.14);

@@ -16,6 +16,8 @@ import { getSidoCenter } from "@/lib/data/centers";
 import { CenterCard } from "@/components/region/center-card";
 import { IrangSprout as Sprout } from "@/lib/icons/irang-sprout";
 import { PROVINCES } from "@/lib/data/regions";
+import { IS_BUILD_PHASE } from "@/lib/api/_build-phase";
+import { fetchMultipleClimateData } from "@/lib/api/weather";
 import { getSigungusBySidoId } from "@/lib/data/sigungus";
 import { CROPS, CROP_DETAILS } from "@/lib/data/crops";
 import { Icon } from "@/components/ui/icon";
@@ -55,6 +57,15 @@ interface PageProps {
 }
 
 export async function generateStaticParams() {
+  // 여러 지역을 한꺼번에 렌더하면 의료·인구 API 요청과 기상청의 큰 일자료 응답이
+  // 몰린다. 빌드에서만 먼저 소량씩 집계하고, 실패한 지점은 페이지에서 재시도한다.
+  if (IS_BUILD_PHASE) {
+    const ids = [...new Set(PROVINCES.flatMap((province) => province.stationIds))];
+    const batchSize = 4;
+    for (let i = 0; i < ids.length; i += batchSize) {
+      await fetchMultipleClimateData(ids.slice(i, i + batchSize));
+    }
+  }
   return PROVINCES.map((p) => ({ id: p.id }));
 }
 
@@ -73,7 +84,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const province = PROVINCES.find((p) => p.id === id);
   if (!province) notFound();
   const title = `${province.shortName} 귀농 — 지원사업·정착금·기후·작물 정보`;
-  const description = `${province.shortName} 정착 준비에 필요한 청년·40대·50대 맞춤 지원사업, 정착금, 기후 환경, 추천 작물을 한눈에 확인하세요.`;
+  const description = `${province.name} 귀농·귀촌을 준비하시나요? ${province.highlights.slice(0, 3).join(" · ")} 등 지역의 특징과 지원사업을 살펴보고 시·군·구별 인구와 의료·교육 시설을 확인하세요.`;
   // 공유 카드 제목·설명 = 검색 결과 제목·설명 (10/6 "귀농" 복원과 일치 — QA1 Q2-W3)
   return pageMetadata({
     title,
@@ -285,12 +296,12 @@ export default async function RegionDetailPage({ params }: PageProps) {
       <section className={s.hero} id="region-hero">
         <div className={s.heroBanner}>
           <Image
-            src={`/images/regions/${province.id}.webp`}
-            alt={`${province.name} 풍경 일러스트`}
+            src={`/images/regions/scenes/${province.id}.webp`}
+            alt=""
             fill
             sizes="(max-width: 768px) 100vw, 1280px"
             style={{ objectFit: "cover" }}
-            priority
+            preload
           />
         </div>
 

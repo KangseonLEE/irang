@@ -63,6 +63,17 @@ describe("랜딩 히어로 A안 — 검색 + 정착 유형 (10/1)", () => {
     }
   });
 
+  it("정착 유형별 장식 일러스트는 링크 이름에 중복 낭독되지 않는다", () => {
+    const container = new DOMParser().parseFromString(html, "text/html");
+    const cards = container.querySelectorAll("[data-hero-card]");
+    expect(cards).toHaveLength(6);
+    for (const card of cards) {
+      expect(card.firstElementChild?.getAttribute("aria-hidden")).toBe("true");
+      expect(card.firstElementChild?.querySelector("svg")).toBeNull();
+    }
+    expect(existsSync(join(process.cwd(), "public/landing/lanes/settlement-miniatures.webp"))).toBe(true);
+  });
+
   it("인기 검색어 칩은 인코딩된 /search?q= 링크", () => {
     expect(html).toContain(`/search?q=${encodeURIComponent("전남 귀농")}`);
   });

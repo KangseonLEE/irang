@@ -14,7 +14,6 @@ import shared from "./page.module.css";
 
 interface Props {
   regions: RegionItem[];
-  year: number;
 }
 
 /**
@@ -23,7 +22,7 @@ interface Props {
  * - 가운데: Radar + 한줄 요약 + 인사이트
  * - 하단: Region description + 정확한 수치 detail table
  */
-export async function ClimateView({ regions, year }: Props) {
+export async function ClimateView({ regions }: Props) {
   const stationIds = regions.map((r) => r.station.stnId);
   const climateData = await fetchMultipleClimateData(stationIds);
 
@@ -39,20 +38,35 @@ export async function ClimateView({ regions, year }: Props) {
 
   const climateByStation = new Map(climateData.map((c) => [c.stnId, c]));
 
+  const samePeriod = climateData.every((item) => item.period === climateData[0].period);
+  const unavailable = regions.filter((r) => !climateByStation.has(r.station.stnId));
+
   // metric별 region 값 추출 (placeholder region은 null)
   const metrics = buildMetricRows(regions, climateByStation);
 
   return (
     <>
+      {unavailable.length > 0 && (
+        <p className={shared.viewEmptyText}>
+          {unavailable.map((r) => r.label).join(", ")} 기후 자료가 없어 해당 값은 제외했어요.
+        </p>
+      )}
+      {!samePeriod && (
+        <p className={shared.viewEmptyText}>
+          관측 기간이 달라 순위와 차트 대신 관측소별 수치만 표시해요.
+        </p>
+      )}
       {/* Hero Metric Cards — 토스 스타일 */}
-      <div className={s.metricGrid}>
-        {metrics.map((m) => (
-          <MetricStatCard key={m.id} metric={m} />
-        ))}
-      </div>
+      {samePeriod && (
+        <div className={s.metricGrid}>
+          {metrics.map((m) => (
+            <MetricStatCard key={m.id} metric={m} />
+          ))}
+        </div>
+      )}
 
       {/* 기후 비교 차트 + 인사이트 (데스크탑 2단) */}
-      {regions.length >= 2 && (
+      {samePeriod && regions.length - unavailable.length >= 2 && (
         <div className={shared.climateCompareGrid}>
           <section
             className={shared.chartSection}
@@ -111,7 +125,9 @@ export async function ClimateView({ regions, year }: Props) {
               정확한 수치 비교
             </h2>
             <p className={shared.tableCardDesc}>
-              {year}년 {climateData[0]?.period} 기준 관측 데이터
+              {samePeriod
+                ? `${climateData[0].period} 기준 관측 데이터`
+                : climateData.map((item) => `${item.stnName} ${item.period}`).join(" · ")}
             </p>
           </div>
           <SwipeHint />
@@ -145,7 +161,7 @@ export async function ClimateView({ regions, year }: Props) {
                   values={regions.map(
                     (r) => climateByStation.get(r.station.stnId)?.maxTemp ?? null,
                   )}
-                  highlight="max"
+                  highlight={samePeriod ? "max" : "none"}
                 />
                 <ComparisonRow
                   label="최저기온"
@@ -153,7 +169,7 @@ export async function ClimateView({ regions, year }: Props) {
                   values={regions.map(
                     (r) => climateByStation.get(r.station.stnId)?.minTemp ?? null,
                   )}
-                  highlight="min"
+                  highlight={samePeriod ? "min" : "none"}
                 />
                 <ComparisonRow
                   label="누적 강수량"
@@ -172,7 +188,7 @@ export async function ClimateView({ regions, year }: Props) {
                     (r) =>
                       climateByStation.get(r.station.stnId)?.totalSunshine ?? null,
                   )}
-                  highlight="max"
+                  highlight={samePeriod ? "max" : "none"}
                 />
                 <ComparisonRow
                   label="평균 습도"

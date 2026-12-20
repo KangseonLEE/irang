@@ -189,7 +189,6 @@ export default async function SigunguDetailPage({ params }: PageProps) {
     });
   }
 
-  const year = new Date().getFullYear();
 
   // 지역 관련 지원사업 · 교육 · 행사 — DB ∪ 정적, 상태는 날짜에서 파생, 마감 제외,
   // 이 시·군·구 → 시·도 → 전국 순 (10/6 QA1: 정적 status 로 지난 행사가 "접수중"이던 것 교정).
@@ -762,7 +761,7 @@ export default async function SigunguDetailPage({ params }: PageProps) {
 
       {/* ── 데이터 출처 ── */}
       <footer className={s.sourceNotice}>
-        <DataSource source={`${year}년 기준 · 기상청 ASOS · SGIS 통계지리정보 · 건강보험심사평가원 · 교육부 NEIS`} />
+        <DataSource source="기상청 ASOS · SGIS 통계지리정보 · 건강보험심사평가원 · 교육부 NEIS" />
       </footer>
     </div>
   );
