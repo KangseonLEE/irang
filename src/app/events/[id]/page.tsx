@@ -9,8 +9,7 @@ import { KakaoShareButton } from "@/components/ui/kakao-share-button";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { DeadlineBadge } from "@/components/ui/deadline-badge";
 import { ExternalLinkBlock, safeHttpUrl } from "@/components/ui/external-link-block";
-import { BreadcrumbJsonLd } from "@/components/seo/breadcrumb-jsonld";
-import { Breadcrumb } from "@/components/ui/breadcrumb";
+import { DetailPage } from "@/components/layout/detail-page";
 import { JsonLd } from "@/components/seo/json-ld";
 import type { Event } from "schema-dts";
 import { CalendarDays } from "lucide-react";
@@ -162,8 +161,7 @@ export default async function EventDetailPage({
   ];
 
   return (
-    <div className={s.page}>
-      <BreadcrumbJsonLd items={breadcrumbTrail} />
+    <DetailPage className={s.page} trail={breadcrumbTrail}>
       <JsonLd<Event>
         data={{
           "@context": "https://schema.org",
@@ -274,9 +272,6 @@ export default async function EventDetailPage({
         </div>
       </div>
 
-      {/* 브레드크럼 — 히어로(사진·제목) 아래 공통 위치 (2026-10-02 회장) */}
-      <Breadcrumb className={s.breadcrumbBar} items={breadcrumbTrail} />
-
       <div className={s.contentGrid}>
         {/* Main content */}
         <div className={s.mainContent}>
@@ -377,6 +372,6 @@ export default async function EventDetailPage({
       </div>
 
       <ReferenceNotice text="행사 정보는 주최 기관 공고를 참고한 자료예요. 참가 전 해당 기관에서 최신 일정을 확인하세요." />
-    </div>
+    </DetailPage>
   );
 }

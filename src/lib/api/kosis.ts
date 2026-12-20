@@ -66,10 +66,10 @@ export interface RiceIncomeData {
  *
  * @returns 최신 연도의 소득 데이터, 조회 실패 시 null
  */
-export async function fetchRiceIncome(): Promise<RiceIncomeData | null> {
+export async function fetchRiceIncome(targetYear?: number): Promise<RiceIncomeData | null> {
   const apiKey = process.env.KOSIS_API_KEY;
   if (!apiKey) return null;
-  return latestIncome((year) => fetchRiceIncomeFromKOSIS(apiKey, year), "쌀");
+  return latestIncome((year) => fetchRiceIncomeFromKOSIS(apiKey, year), "쌀", targetYear);
 }
 
 /**
@@ -81,9 +81,12 @@ export async function fetchRiceIncome(): Promise<RiceIncomeData | null> {
 async function latestIncome(
   readYear: (year: number) => Promise<RiceIncomeData | null | typeof KOSIS_NO_DATA>,
   label: string,
+  targetYear?: number,
 ): Promise<RiceIncomeData | null> {
   const currentYear = new Date().getFullYear();
-  for (const year of [currentYear - 1, currentYear - 2]) {
+  // 상세 화면은 전년산만 채택한다. 연도를 지정하면 공표 전에도 이전 연도를 다시 요청하지 않는다.
+  const years = targetYear === undefined ? [currentYear - 1, currentYear - 2] : [targetYear];
+  for (const year of years) {
     try {
       const data = await readYear(year);
       if (data === KOSIS_NO_DATA) continue;
@@ -103,7 +106,7 @@ async function fetchRiceIncomeFromKOSIS(
   const url = new URL(API_BASE);
   url.searchParams.set("method", "getList");
   url.searchParams.set("apiKey", apiKey);
-  url.searchParams.set("itmId", "ALL");
+  url.searchParams.set("itmId", "T20"); // 10a당만 요청 (T40은 농가당)
   url.searchParams.set("objL1", "00"); // 전국평균
   url.searchParams.set("objL2", "ALL"); // 소득항목
   url.searchParams.set("objL3", "");
@@ -181,12 +184,13 @@ export const CROP_INCOME_TABLE: Record<string, string> = {
  */
 export async function fetchCropIncome(
   tblId: string,
+  targetYear?: number,
 ): Promise<RiceIncomeData | null> {
   const apiKey = process.env.KOSIS_API_KEY;
   if (!apiKey) return null;
 
   // 전년산부터 — 자료 없음일 때만 2년 전, 실패면 null(정적 값 유지) (latestIncome)
-  return latestIncome((year) => fetchCropIncomeFromKOSIS(tblId, apiKey, year), tblId);
+  return latestIncome((year) => fetchCropIncomeFromKOSIS(tblId, apiKey, year), tblId, targetYear);
 }
 
 async function fetchCropIncomeFromKOSIS(
@@ -197,7 +201,7 @@ async function fetchCropIncomeFromKOSIS(
   const url = new URL(API_BASE);
   url.searchParams.set("method", "getList");
   url.searchParams.set("apiKey", apiKey);
-  url.searchParams.set("itmId", "ALL");
+  url.searchParams.set("itmId", "T20"); // 10a당만 요청 (T40은 농가당)
   url.searchParams.set("objL1", "ALL");
   url.searchParams.set("objL2", "");
   url.searchParams.set("format", "json");
@@ -233,7 +237,7 @@ function parseCropIncomeItems(
 
   for (const item of raw) {
     // "10a당" 데이터만 사용 ("농가당" 제외)
-    if (item.ITM_NM !== "10a당") continue;
+    if (item.ITM_NM !== "10a당" || item.UNIT_NM !== "원" || item.PRD_DE !== String(year)) continue;
 
     const value = parseFloat(item.DT);
     if (isNaN(value)) continue;

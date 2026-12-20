@@ -22,8 +22,7 @@ import { FarmerAvatar } from "@/components/avatar/farmer-avatar";
 import { getInterviewImageSrc } from "@/lib/interview-image";
 import { CropLinkCard } from "@/components/crops/crop-link-card";
 import { AutoGlossary } from "@/components/ui/auto-glossary";
-import { BreadcrumbJsonLd } from "@/components/seo/breadcrumb-jsonld";
-import { Breadcrumb } from "@/components/ui/breadcrumb";
+import { DetailPage } from "@/components/layout/detail-page";
 import { JsonLd } from "@/components/seo/json-ld";
 import type { Article } from "schema-dts";
 import { InterviewCorrectionNotice } from "@/components/interview/correction-notice";
@@ -125,11 +124,13 @@ export default async function InterviewDetailPage({
   const articleDescription = `${regionShort}에서 ${withJosa(cropForSentence(person.crop), "을")} 재배하는 ${person.name}님의 정착 경험담. ${person.story.slice(0, 140)}`;
 
   return (
-    <div className={s.page}>
-      <BreadcrumbJsonLd items={[
+    <DetailPage
+      className={s.page}
+      trail={[
         { name: "정착 이야기", href: "/interviews" },
         { name: `${person.name}님의 이야기`, href: `/interviews/${id}` },
-      ]} />
+      ]}
+    >
       {/* ── Article schema (본문 동의자만 — 미동의자는 위에서 redirect 처리됨) ── */}
       <JsonLd<Article>
         data={{
@@ -239,15 +240,6 @@ export default async function InterviewDetailPage({
           )}
         </div>
       </section>
-
-      {/* ═══ 브레드크럼 — 히어로 아래 공통 위치 (2026-10-02 회장) ═══ */}
-      <Breadcrumb
-        className={s.breadcrumbBar}
-        items={[
-          { name: "정착 이야기", href: "/interviews" },
-          { name: `${person.name}님의 이야기` },
-        ]}
-      />
 
       {/* ═══ 본문: 이야기 (메인 콘텐츠, 가장 넓은 공간) ═══ */}
       <section className={s.storySection}>
@@ -397,6 +389,6 @@ export default async function InterviewDetailPage({
 
       {/* ═══ 정정·삭제 요청 안내 ═══ */}
       <InterviewCorrectionNotice />
-    </div>
+    </DetailPage>
   );
 }

@@ -49,11 +49,7 @@ import {
   getMajorSigunguLinksForCrop,
   SIGUNGUS,
 } from "@/lib/data/sigungus";
-import {
-  fetchRiceIncome,
-  fetchCropIncome,
-  CROP_INCOME_TABLE,
-} from "@/lib/api/kosis";
+import { resolveCropIncome } from "@/lib/crops/resolve-crop-income";
 import { CROP_AREAS, type CropAreaStat } from "@/lib/data/crop-areas";
 import { CROP_SIGUNGU_AREAS, CROP_SIGUNGU_YEAR, type CropSigunguArea } from "@/lib/data/crop-sigungu-areas";
 import { PROGRAMS } from "@/lib/data/programs";
@@ -65,8 +61,7 @@ import { CropUpdateNotice } from "@/components/crops/crop-update-notice";
 import { getCropAreaUpdate, type CropAreaUpdate } from "@/lib/crops/area-update";
 import { Icon } from "@/components/ui/icon";
 import { ReferenceNotice } from "@/components/ui/reference-notice";
-import { BreadcrumbJsonLd } from "@/components/seo/breadcrumb-jsonld";
-import { Breadcrumb } from "@/components/ui/breadcrumb";
+import { DetailPage } from "@/components/layout/detail-page";
 import { JsonLd } from "@/components/seo/json-ld";
 import type { Article } from "schema-dts";
 import { YouthCaseCards } from "@/components/youth-cases/youth-case-cards";
@@ -80,7 +75,6 @@ import { canRenderVarietiesChart } from "@/components/crops/variety-income-utils
 import { AnchorTabNav } from "@/components/ui/anchor-tab-nav";
 import { cropSeoDescription, cropSeoTitle } from "@/lib/crops/seo";
 import { officialIncomeAgency } from "@/lib/crops/income";
-import { isPlausibleKosisIncome } from "@/lib/crops/kosis-income-guard";
 import { majorRegionBasis, type MajorRegionBasis } from "@/lib/crops/major-regions";
 import { CROP_INCOME_SURVEY } from "@/lib/data/crop-income-source";
 import s from "./page.module.css";
@@ -186,7 +180,14 @@ function cropCategoryHref(category: string): string {
 
 function CropMinimalFallback({ crop }: { crop: typeof CROPS[number] }) {
   return (
-    <div className={s.page}>
+    <DetailPage
+      className={s.page}
+      trail={[
+        { name: "작물 목록", href: "/crops" },
+        { name: crop.category, href: cropCategoryHref(crop.category) },
+        { name: crop.name, href: `/crops/${crop.id}` },
+      ]}
+    >
       <div className={s.hero}>
         <div className={s.heroEmoji} aria-hidden="true">{crop.emoji}</div>
         <h1 className={s.heroTitle}>{crop.name}</h1>
@@ -197,16 +198,6 @@ function CropMinimalFallback({ crop }: { crop: typeof CROPS[number] }) {
             난이도 {crop.difficulty}
           </span>
         </div>
-      </div>
-
-      <div className={s.topBar}>
-        <Breadcrumb
-          items={[
-            { name: "작물 목록", href: "/crops" },
-            { name: crop.category, href: cropCategoryHref(crop.category) },
-            { name: crop.name },
-          ]}
-        />
       </div>
 
       <section className={s.fallbackNotice}>
@@ -225,7 +216,7 @@ function CropMinimalFallback({ crop }: { crop: typeof CROPS[number] }) {
           </Link>
         </div>
       </section>
-    </div>
+    </DetailPage>
   );
 }
 
@@ -253,34 +244,7 @@ export default async function CropDetailPage({
   // 시·도 재배면적 — scripts/collect-crop-areas.ts 가 KOSIS 원천과 대조해 고정한 자료(실행 중 외부 호출 0, 10/9)
   const cropArea = CROP_AREAS[id] ?? null;
 
-  // KOSIS 생산비조사에서 최신 소득 데이터 자동 갱신 (쌀·마늘·양파·콩).
-  // 연도·항목 정합(총수입 − 경영비 = 소득)·정적 값 대비 범위를 통과할 때만 바꾼다(10/10, lib/crops/kosis-income-guard)
-  let incomeData = data.detail.income;
-  const thisYear = Number(kstToday().slice(0, 4));
-  if (id === "rice") {
-    const riceIncome = await fetchRiceIncome().catch(() => null);
-    if (isPlausibleKosisIncome(riceIncome, data.detail.income.revenueRange, thisYear)) {
-      const per10a = Math.round(riceIncome.income / 10000);
-      const per1ha = Math.round((riceIncome.income * 10) / 10000);
-      incomeData = {
-        ...incomeData,
-        revenueRange: `10a당 약 ${per10a}만 원 (3,000평 재배 시 연 약 ${per1ha.toLocaleString("ko-KR")}만 원)`,
-        source: `통계청 농축산물생산비조사 ${riceIncome.year}년산 (소득 = 총수입 − 경영비)`,
-      };
-    }
-  } else if (id in CROP_INCOME_TABLE) {
-    const tblId = CROP_INCOME_TABLE[id];
-    const cropIncome = await fetchCropIncome(tblId).catch(() => null);
-    if (isPlausibleKosisIncome(cropIncome, data.detail.income.revenueRange, thisYear)) {
-      const per10a = Math.round(cropIncome.income / 10000);
-      const per3000 = Math.round((cropIncome.income * 10) / 10000);
-      incomeData = {
-        ...incomeData,
-        revenueRange: `10a당 약 ${per10a}만 원 (3,000평 재배 시 연 약 ${per3000.toLocaleString("ko-KR")}만 원)`,
-        source: `통계청 농축산물생산비조사 ${cropIncome.year}년산 (소득 = 총수입 − 경영비)`,
-      };
-    }
-  }
+  const incomeData = await resolveCropIncome(id, data.detail.income);
 
   // 작물 특화 사업(relatedCrops 가 짧은 것)을 앞에, 같은 급이면 접수 중인 것을 앞에.
   // 작물 범용 5건(relatedCrops = 55종 전부, 9/26)이 특화 사업을 3칸 밖으로 밀지 않게.
@@ -375,8 +339,7 @@ export default async function CropDetailPage({
   ];
 
   return (
-    <div className={s.page}>
-      <BreadcrumbJsonLd items={breadcrumbTrail} />
+    <DetailPage className={s.page} trail={breadcrumbTrail}>
       <JsonLd<Article>
         data={{
           "@context": "https://schema.org",
@@ -460,17 +423,13 @@ export default async function CropDetailPage({
             </div>
             <div className={s.statItem}>
               <p className={s.statLabel}>예상 수익</p>
-              <p className={`${s.statValue} ${s.statValueRevenue}`}><RevenueText text={parseRevenueRange(detail.income.revenueRange).main} /></p>
+              <p className={`${s.statValue} ${s.statValueRevenue}`}><RevenueText text={parseRevenueRange(incomeData.revenueRange).main} /></p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ── 브레드크럼 + 출처 — 히어로 아래·탭 위 공통 위치 (2026-10-02 회장) ── */}
-      <div className={s.topBar}>
-        <Breadcrumb items={breadcrumbTrail} />
-        {sourceBadge && <DataSource source={sourceBadge} variant="badge" />}
-      </div>
+      {sourceBadge && <div className={s.sourceBar}><DataSource source={sourceBadge} variant="badge" /></div>}
 
       <div className={s.referenceWrap}>
         <ReferenceNotice text="소득·재배지역은 섹션마다 적은 공공 통계를, 재배 환경·난이도·팁은 공개 재배 자료를 정리한 참고 내용이에요. 실제 재배 조건은 지역·품종에 따라 달라요." />
@@ -685,14 +644,14 @@ export default async function CropDetailPage({
               <div className={s.sideProfileRow}>
                 <dt>예상 수익</dt>
                 <dd className={s.sideProfileHighlight}>
-                  <RevenueText text={parseRevenueRange(detail.income.revenueRange).main} />
+                  <RevenueText text={parseRevenueRange(incomeData.revenueRange).main} />
                 </dd>
               </div>
-              {parseRevenueRange(detail.income.revenueRange).note && (
+              {parseRevenueRange(incomeData.revenueRange).note && (
                 <div className={s.sideProfileRow}>
                   <dt />
                   <dd className={s.sideProfileNote}>
-                    {parseRevenueRange(detail.income.revenueRange).note}
+                    {parseRevenueRange(incomeData.revenueRange).note}
                   </dd>
                 </div>
               )}
@@ -729,7 +688,6 @@ export default async function CropDetailPage({
           {/* 추천 지원사업 — 탭 카드보다 위: 탭 카드가 sticky 라 뒤에 오는 형제는 그 밑으로 파고든다 (9/17) */}
           <RelatedProgramsSection relatedPrograms={relatedPrograms} moreHref={programsHref} />
 
-
         </aside>
       </div>
 
@@ -750,7 +708,7 @@ export default async function CropDetailPage({
           지역 비교
         </Link>
       </div>
-    </div>
+    </DetailPage>
   );
 }
 

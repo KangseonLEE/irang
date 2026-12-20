@@ -12,7 +12,7 @@
 /* ── 상단 스트립 ── */
 .strip {
   position: relative;
-  margin: 0 -16px;
+  margin: 0 -16px -14px;
   padding: 24px 16px 22px;
   overflow: hidden;
   background: linear-gradient(155deg, #1f5a4d 0%, #123b33 55%, #0d2e27 100%);
@@ -587,16 +587,6 @@
   transform: translateY(-50%);
 }
 
-/* ── 브레드크럼 + 섹션 탭 — 스트립 바로 아래 한 덩어리(페이지 gap 을 줄여 붙인다) ── */
-.navBlock {
-  display: flex;
-  flex-direction: column;
-  /* 브레드크럼 ↔ 탭 간격 (10/2 회장 "더 띄워줘" 4 → 16) */
-  gap: 16px;
-  min-width: 0;
-  margin-top: -14px;
-}
-
 @media (hover: hover) {
   .programCard:hover,
   .interviewCard:hover,
@@ -699,7 +689,7 @@
   }
 
   .strip {
-    margin: 0 calc(-50vw + 50%);
+    margin: 0 calc(-50vw + 50%) -24px;
     padding: 40px calc(50vw - 50%) 36px;
   }
 
@@ -739,10 +729,6 @@
 
   .barRow {
     grid-template-columns: minmax(0, 12em) minmax(0, 1fr) 3em;
-  }
-
-  .navBlock {
-    margin-top: -24px;
   }
 
   .trendGrid {

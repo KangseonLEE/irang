@@ -39,8 +39,7 @@ import { educationCardFields } from "../../education-card";
 import { GuData } from "./gu-data";
 import { SigunguStatsSkeleton } from "../sigungu-stats-skeleton";
 import { DataSource } from "@/components/ui/data-source";
-import { BreadcrumbJsonLd } from "@/components/seo/breadcrumb-jsonld";
-import { Breadcrumb } from "@/components/ui/breadcrumb";
+import { DetailPage } from "@/components/layout/detail-page";
 import s from "../page.module.css";
 
 interface PageProps {
@@ -127,13 +126,15 @@ export default async function GuDetailPage({ params }: PageProps) {
   const regionEvents = listings.events.slice(0, 3);
 
   return (
-    <div className={s.page}>
-      <BreadcrumbJsonLd items={[
+    <DetailPage
+      className={s.page}
+      trail={[
         { name: "지역 탐색", href: "/regions" },
         { name: province.shortName, href: `/regions/${province.id}` },
         { name: sigungu.name, href: `/regions/${province.id}/${sigungu.id}` },
         { name: gu.name, href: `/regions/${province.id}/${sigungu.id}/${gu.id}` },
-      ]} />
+      ]}
+    >
       {/* -- Hero -- */}
       <header className={s.hero}>
         <span className={s.heroOverline}>
@@ -152,18 +153,6 @@ export default async function GuDetailPage({ params }: PageProps) {
           </div>
         )}
       </header>
-
-      {/* -- 브레드크럼 — 히어로 아래 공통 위치 (2026-10-02 회장) -- */}
-      <div className={s.topBar}>
-        <Breadcrumb
-          items={[
-            { name: "지역 탐색", href: "/regions" },
-            { name: province.shortName, href: `/regions/${province.id}` },
-            { name: sigungu.name, href: `/regions/${province.id}/${sigungu.id}` },
-            { name: gu.name },
-          ]}
-        />
-      </div>
 
       {/* -- API 데이터 섹션: 통계 + 기후 -- */}
       <Suspense fallback={<SigunguStatsSkeleton />}>
@@ -387,6 +376,6 @@ export default async function GuDetailPage({ params }: PageProps) {
       <footer className={s.sourceNotice}>
         <DataSource source="기상청 ASOS · SGIS 통계지리정보 · 건강보험심사평가원 · 교육부 NEIS" />
       </footer>
-    </div>
+    </DetailPage>
   );
 }

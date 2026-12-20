@@ -9,8 +9,7 @@ import { KakaoShareButton } from "@/components/ui/kakao-share-button";
 import { ProgramOverview } from "./program-overview";
 import { programAlternatives } from "@/lib/programs/alternatives";
 import { ExternalLinkBlock, safeHttpUrl } from "@/components/ui/external-link-block";
-import { BreadcrumbJsonLd } from "@/components/seo/breadcrumb-jsonld";
-import { Breadcrumb } from "@/components/ui/breadcrumb";
+import { DetailPage } from "@/components/layout/detail-page";
 import { JsonLd } from "@/components/seo/json-ld";
 import type { GovernmentService } from "schema-dts";
 import {
@@ -177,11 +176,13 @@ export default async function ProgramDetailPage({
   const sourceLabel = sourceButtonLabel(program.sourceUrl);
 
   return (
-    <div className={s.page}>
-      <BreadcrumbJsonLd items={[
+    <DetailPage
+      className={s.page}
+      trail={[
         { name: "지원사업 검색", href: "/programs" },
         { name: program.title, href: `/programs/${id}` },
-      ]} />
+      ]}
+    >
       <JsonLd<GovernmentService>
         data={{
           "@context": "https://schema.org",
@@ -273,32 +274,23 @@ export default async function ProgramDetailPage({
         <p className={s.pageSummary}><SentenceText text={summary} glossary /></p>
       ))}
 
-      {/* 브레드크럼 — 히어로(제목 블록) 아래 공통 위치 (2026-10-02 회장). 의견 바로가기는 같은 줄 끝 (9/17) */}
-      <div className={s.topBar}>
-        <Breadcrumb
-          items={[
-            { name: "지원사업 검색", href: "/programs" },
-            { name: program.title },
-          ]}
-        />
-        <div className={s.tools}>
-          <div className={s.titleActions}>
-            <KakaoShareButton
-              title={`${program.title} | 이랑`}
-              description={shareText.slice(0, 100)}
-              contentType="program"
-            />
-            <ShareButton
-              title={`${program.title} | 이랑`}
-              text={`${program.title}: ${shareText.slice(0, 80)}`}
-              contentType="program"
-              variant="ghost"
-              size="sm"
-              showLabel={false}
-            />
-          </div>
-          <CommunityJumpLink from="program_detail" />
+      <div className={s.tools}>
+        <div className={s.titleActions}>
+          <KakaoShareButton
+            title={`${program.title} | 이랑`}
+            description={shareText.slice(0, 100)}
+            contentType="program"
+          />
+          <ShareButton
+            title={`${program.title} | 이랑`}
+            text={`${program.title}: ${shareText.slice(0, 80)}`}
+            contentType="program"
+            variant="ghost"
+            size="sm"
+            showLabel={false}
+          />
         </div>
+        <CommunityJumpLink from="program_detail" />
       </div>
 
       <ReferenceNotice text={closed
@@ -544,7 +536,7 @@ export default async function ProgramDetailPage({
           <PersonaCta from="program_detail" copy="내가 받을 수 있는 지원은 뭘까요?" />
         </div>
       </div>
-    </div>
+    </DetailPage>
   );
 }
 

@@ -19,8 +19,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { AnchorTabNav } from "@/components/ui/anchor-tab-nav";
-import { Breadcrumb } from "@/components/ui/breadcrumb";
-import { BreadcrumbJsonLd } from "@/components/seo/breadcrumb-jsonld";
+import { DetailPage } from "@/components/layout/detail-page";
 import { DifficultyBadge } from "@/components/ui/difficulty-badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { EventPhotoCard } from "@/components/events/event-photo-card";
@@ -235,14 +234,13 @@ export default async function LaneHubPage({ params }: { params: Promise<{ lane: 
   ];
 
   return (
-    <div className={s.page}>
-      <BreadcrumbJsonLd
-        items={[
-          { name: "정착 유형", href: "/start" },
-          { name: lane.label, href: `/start/${id}` },
-        ]}
-      />
-
+    <DetailPage
+      className={s.page}
+      trail={[
+        { name: "정착 유형", href: "/start" },
+        { name: lane.label, href: `/start/${id}` },
+      ]}
+    >
       {/* ── 상단 스트립 — 홈과 같은 유형별 풍경 + 제목 + 소개글 + 타일 ── */}
       <header className={s.strip}>
         <span className={s.stripArt} aria-hidden="true">
@@ -279,11 +277,7 @@ export default async function LaneHubPage({ params }: { params: Promise<{ lane: 
         </div>
       </header>
 
-      {/* 브레드크럼 → 섹션 탭 (10/2 회장: 상세 공통 — 히어로 아래, 탭 위) */}
-      <div className={s.navBlock}>
-        <Breadcrumb items={[{ name: "정착 유형", href: "/start" }, { name: lane.label }]} />
-        <AnchorTabNav sections={SECTIONS} />
-      </div>
+      <AnchorTabNav sections={SECTIONS} />
 
       {/* ── 현황 — 대표 작물 비용 + 왜 이 길을 택할까 ── */}
       <ScrollReveal trackId={`start_hub_status`} variant="fade" stagger>
@@ -496,7 +490,7 @@ export default async function LaneHubPage({ params }: { params: Promise<{ lane: 
           </div>
         </section>
       </ScrollReveal>
-    </div>
+    </DetailPage>
   );
 }
 

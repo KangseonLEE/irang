@@ -1,8 +1,9 @@
+import { DetailPageSkeleton } from "@/components/layout/detail-page";
 import s from "./loading.module.css";
 
 export default function EducationDetailLoading() {
   return (
-    <div className={s.container}>
+    <DetailPageSkeleton className={s.container}>
       {/* Title + Badges */}
       <div className={s.titleSection}>
         <div className={s.badgeRow}>
@@ -11,9 +12,6 @@ export default function EducationDetailLoading() {
         </div>
         <div className={s.skeletonTitle} />
       </div>
-
-      {/* 브레드크럼 — 히어로 아래 (2026-10-02) */}
-      <div className={s.breadcrumb} />
 
       <div className={s.contentGrid}>
         {/* Main content */}
@@ -45,6 +43,6 @@ export default function EducationDetailLoading() {
           </div>
         </div>
       </div>
-    </div>
+    </DetailPageSkeleton>
   );
 }

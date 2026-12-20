@@ -1,13 +1,35 @@
-/* 상세 페이지 공통 브레드크럼 (2026-10-02) */
+/* 상단 경로는 탑바와 같은 폭으로 정렬하고, 본문과 함께 스크롤한다. */
 .breadcrumb {
+  display: flex;
+  align-items: center;
   min-width: 0;
+  min-height: 48px;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding-inline: 16px;
+}
+
+@media (min-width: 768px) {
+  .breadcrumb {
+    min-height: 56px;
+    padding-inline: 24px;
+  }
+}
+
+.placeholder {
+  width: min(12rem, 70%);
+  height: 0.875rem;
+  border-radius: 4px;
+  background: var(--muted);
 }
 
 .list {
   display: flex;
+  flex: 1;
+  min-width: 0;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px 4px;
+  gap: 0 4px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -21,6 +43,13 @@
   align-items: center;
   gap: 4px;
   min-width: 0;
+  min-height: 44px;
+}
+
+/* 긴 공고명만 줄이고, 상위 경로는 모두 누를 수 있게 둔다. */
+.item:last-child {
+  flex: 1 1 0;
+  min-width: min(5em, 100%);
 }
 
 .sep {
@@ -73,7 +102,7 @@
 
 .current {
   overflow: hidden;
-  max-width: 24em;
+  min-width: 0;
   color: var(--foreground, #111827);
   font-weight: 600;
   white-space: nowrap;

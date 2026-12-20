@@ -28,8 +28,7 @@ import st from "@/components/ui/sidebar-tabs.module.css";
 import { RegionProfileCard } from "@/components/region/region-profile-card";
 import { AnchorTabNav } from "@/components/ui/anchor-tab-nav";
 import { convertToPyeongLabel, withJosa } from "@/lib/format";
-import { BreadcrumbJsonLd } from "@/components/seo/breadcrumb-jsonld";
-import { Breadcrumb } from "@/components/ui/breadcrumb";
+import { DetailPage } from "@/components/layout/detail-page";
 import { CommunityNotes } from "@/components/community/community-notes";
 import { CommunityJumpLink } from "@/components/community/community-jump-link";
 import { InterviewContextSection } from "@/components/interview/interview-context-section";
@@ -227,11 +226,13 @@ export default async function RegionDetailPage({ params }: PageProps) {
   }
 
   return (
-    <div className={s.page}>
-      <BreadcrumbJsonLd items={[
+    <DetailPage
+      className={s.page}
+      trail={[
         { name: "지역 탐색", href: "/regions" },
         { name: province.name, href: `/regions/${id}` },
-      ]} />
+      ]}
+    >
       {/* ── Place schema (시도 광역행정구역) ── */}
       <JsonLd<Place>
         data={{
@@ -383,14 +384,7 @@ export default async function RegionDetailPage({ params }: PageProps) {
         </header>
       </section>
 
-      {/* 브레드크럼 — 히어로 아래·탭 위 공통 위치 (2026-10-02 회장). 의견 바로가기는 같은 줄 끝 (9/17) */}
-      <div className={s.topBar}>
-        <Breadcrumb
-          items={[
-            { name: "지역 탐색", href: "/regions" },
-            { name: province.name },
-          ]}
-        />
+      <div className={s.communityBar}>
         <CommunityJumpLink from="region_detail" />
       </div>
 
@@ -640,9 +634,8 @@ export default async function RegionDetailPage({ params }: PageProps) {
             ]}
           />
 
-
         </aside>
       </div>
-    </div>
+    </DetailPage>
   );
 }

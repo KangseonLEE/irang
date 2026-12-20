@@ -14,6 +14,7 @@ import { describe, expect, it } from "vitest";
 import { LIST_PAGE_NORMALIZE_OPTIONS, normalizeSearchParams } from "@/lib/search-params/normalize";
 import { CROP_CATEGORY_NAMES } from "@/lib/data/crop-categories";
 import AboutPage from "@/app/about/page";
+import { DetailPage, DetailPageSkeleton } from "@/components/layout/detail-page";
 
 const SRC = join(process.cwd(), "src");
 
@@ -67,12 +68,43 @@ describe("브레드크럼 — 화면과 JSON-LD 가 같은 경로", () => {
   });
 
   it.each([
-    ["src/app/crops/[id]/page.tsx"],
-    ["src/app/events/[id]/page.tsx"],
-  ])("%s — Breadcrumb 와 BreadcrumbJsonLd 가 같은 breadcrumbTrail 을 쓴다", (file) => {
-    const text = readFileSync(join(process.cwd(), file), "utf8");
-    expect(text).toMatch(/<BreadcrumbJsonLd items=\{breadcrumbTrail\} \/>/);
-    expect(text).toMatch(/<Breadcrumb(?: className=\{[^}]+\})? items=\{breadcrumbTrail\} \/>/);
+    "crops/[id]", "education/[id]", "events/[id]", "interviews/[id]", "programs/[id]",
+    "regions/[id]", "regions/[id]/[sigungu]", "regions/[id]/[sigungu]/[gu]", "start/[lane]",
+  ])("%s 상세는 공통 경로를 한 번만 그린다", (route) => {
+    const text = readFileSync(join(SRC, "app", route, "page.tsx"), "utf8");
+    expect(text).toMatch(/<DetailPage\s+className=\{s.page\}\s+trail=/);
+    expect(text).not.toMatch(/<Breadcrumb(?:JsonLd)?\s/);
+  });
+
+  it("탑바 다음 첫 요소가 경로이며 화면과 JSON-LD의 이름과 주소가 일치한다", () => {
+    const trail = [
+      { name: "작물 목록", href: "/crops" },
+      { name: "과수", href: "/crops?category=%EA%B3%BC%EC%88%98" },
+      { name: "사과", href: "/crops/apple" },
+    ];
+    const html = renderToStaticMarkup(
+      <main><DetailPage className="page" trail={trail}><h1>사과</h1></DetailPage></main>,
+    );
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const nav = doc.querySelector('main > nav[aria-label="현재 위치"]:first-child');
+    expect(nav).not.toBeNull();
+    expect(doc.querySelectorAll("nav")).toHaveLength(1);
+    expect(nav?.querySelector('[aria-current="page"]')?.textContent).toBe("사과");
+    const all = [{ name: "이랑", href: "/" }, ...trail];
+    expect(Array.from(nav!.querySelectorAll("a"), a => a.getAttribute("href"))).toEqual(all.slice(0, -1).map(t => t.href));
+    const schema = JSON.parse(doc.querySelector('script[type="application/ld+json"]')!.textContent!);
+    expect(schema.itemListElement).toEqual(all.map(({ name, href }, i) => ({
+      "@type": "ListItem", name, item: "https://irangfarm.com" + href, position: i + 1,
+    })));
+    expect(Array.from(nav!.querySelectorAll("li"), li => li.textContent)).toEqual(all.map(t => t.name));
+  });
+
+  it("로딩 중에도 본문 위에 경로 자리를 남긴다", () => {
+    const html = renderToStaticMarkup(
+      <main><DetailPageSkeleton className="page">본문</DetailPageSkeleton></main>,
+    );
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    expect(doc.querySelector('main > [aria-hidden="true"]:first-child + .page')?.textContent).toBe("본문");
   });
 
   it("체험 상세 경로 이름은 목록·메뉴와 같은 '체험·행사'", () => {

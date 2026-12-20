@@ -5,8 +5,7 @@ import { ShareButton } from "@/components/ui/share-button";
 import { KakaoShareButton } from "@/components/ui/kakao-share-button";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { ExternalLinkBlock, safeHttpUrl } from "@/components/ui/external-link-block";
-import { BreadcrumbJsonLd } from "@/components/seo/breadcrumb-jsonld";
-import { Breadcrumb } from "@/components/ui/breadcrumb";
+import { DetailPage } from "@/components/layout/detail-page";
 import { JsonLd } from "@/components/seo/json-ld";
 import type { Course } from "schema-dts";
 import { formatDate } from "@/lib/format";
@@ -135,11 +134,13 @@ export default async function EducationDetailPage({
   const shareText = summary ?? `${course.region} ${type ? `${type} ` : ""}교육`;
 
   return (
-    <div className={s.page}>
-      <BreadcrumbJsonLd items={[
+    <DetailPage
+      className={s.page}
+      trail={[
         { name: "정착 교육", href: "/education" },
         { name: course.title, href: `/education/${id}` },
-      ]} />
+      ]}
+    >
       <JsonLd<Course>
         data={{
           "@context": "https://schema.org",
@@ -182,15 +183,6 @@ export default async function EducationDetailPage({
           </div>
         </div>
       </div>
-
-      {/* 브레드크럼 — 히어로(사진·제목) 아래 공통 위치 (2026-10-02 회장) */}
-      <Breadcrumb
-        className={s.breadcrumbBar}
-        items={[
-          { name: "정착 교육", href: "/education" },
-          { name: course.title },
-        ]}
-      />
 
       <div className={s.contentGrid}>
         {/* Main content */}
@@ -342,7 +334,7 @@ export default async function EducationDetailPage({
           )}
         </div>
       </div>
-    </div>
+    </DetailPage>
   );
 }
 
