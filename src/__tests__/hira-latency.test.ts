@@ -119,8 +119,11 @@ describe("심평원 지연·재시도", () => {
     const res = await pending;
     expect(res.status).toBe(502);
     expect(res.headers.get("cache-control")).toBe("no-store");
-    expect(fetcher).toHaveBeenCalledTimes(4);
-    expect(new Set(fetcher.mock.calls.map(([, opts]) => opts.signal)).size).toBe(1);
+    expect(fetcher.mock.calls[0][0]).toContain("/proxy/hira-counts");
+    // 1.5초 안에 묶음을 못 받아도 구 3곳과 목록 1쪽이 최초 한도를 공유한다.
+    const pages = fetcher.mock.calls.slice(1);
+    expect(pages).toHaveLength(4);
+    expect(new Set(pages.map(([, opts]) => opts.signal)).size).toBe(1);
   });
 });
 
