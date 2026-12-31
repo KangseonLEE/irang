@@ -9,14 +9,15 @@
  *   구 신설 뒤 시 단위 코드로 남은 기관(화성 312500)은 법정 읍·면·동으로 그 구 목록 끝에 붙인다 — 상세 카드 수와 같게 (10/7)
  *
  * - Rate Limiting: IP 기반 분당 30건
- * 반환: { items: MedicalItem[], totalCount: number }
+ * 반환: { items, totalCount, verified, stale, layout? }. 다음 쪽은 첫 쪽의 layout을 유지한다.
  */
 
 import { revalidateTag } from "next/cache";
 import { after, NextRequest, NextResponse } from "next/server";
 import { isDataGoKrProxied } from "@/lib/api/_datagokr";
 import {
-  changedHiraSnapshotTag, provinceGuCodes, HIRA_LIST_PAGE_SIZE as PAGE_SIZE, fetchGuResidualItems, fetchHiraPage, hiraDeadline, hiraListUnits,
+  changedHiraSnapshotTag, provinceGuCodes, HIRA_LIST_PAGE_SIZE as PAGE_SIZE,
+  fetchGuResidualItems, fetchHiraPage, hiraDeadline, hiraListSnapshot, hiraListUnits,
   type HiraListItem, type HiraUnit,
 } from "@/lib/api/hira";
 import { GUS } from "@/lib/data/gus";
@@ -83,27 +84,29 @@ function getTypePriority(type: string): number {
  * 10/7: 광주(전남광주 통합 코드 아래 5구)·전남(통합 코드 − 광주)·구가 있는 시(수원 = 4구)는
  * 코드 하나로 조회하면 다른 지역이 섞이거나 한 구만 나왔다.
  */
-async function listAcrossUnits(units: HiraUnit[], page: number, signal: AbortSignal) {
+async function listAcrossUnits(units: HiraUnit[], page: number, signal: AbortSignal, snapshot: number[] | null) {
   if (units.length === 1) {
     const b = await fetchHiraPage(units[0], page, PAGE_SIZE, signal);
-    return { totalCount: b.totalCount, raw: b.items };
+    return { totalCount: b.totalCount, raw: b.items, stale: b.stale, matched: snapshot?.[0] === b.totalCount };
   }
-  // 전남은 22개 시·군이다. 저장분이 없을 때도 원천으로 22건을 한꺼번에 보내지 않는다.
-  const counts: number[] = [];
-  for (let i = 0; i < units.length; i += 4) {
-    const batch = await Promise.all(units.slice(i, i + 4).map((u) => fetchHiraPage(u, 1, 1, signal)));
-    counts.push(...batch.map((b) => b.totalCount));
+  // 평소에는 Worker의 일괄 집계 한 번으로 끝낸다. 직접 조회·이전 Worker에서만 개별 건수를 받는다.
+  const counts = snapshot ?? [];
+  if (!snapshot) {
+    for (let i = 0; i < units.length; i += 4) {
+      const batch = await Promise.all(units.slice(i, i + 4).map((u) => fetchHiraPage(u, 1, 1, signal)));
+      counts.push(...batch.map((b) => b.totalCount));
+    }
   }
   const totalCount = counts.reduce((a, b) => a + b, 0);
   const start = (page - 1) * PAGE_SIZE;
   const end = start + PAGE_SIZE;
-  const slices: Promise<HiraListItem[]>[] = [];
+  const slices: Promise<{ items: HiraListItem[]; stale: boolean; matched: boolean }>[] = [];
   let offset = 0;
   for (let i = 0; i < units.length; i++) {
     const unitStart = offset;
     const unitEnd = offset + counts[i];
     offset = unitEnd;
-    if (unitEnd <= start || unitStart >= end) continue;
+    if (counts[i] === 0 || unitEnd <= start || unitStart >= end) continue;
     const from = Math.max(start, unitStart) - unitStart;
     const to = Math.min(end, unitEnd) - unitStart;
     const firstPage = Math.floor(from / PAGE_SIZE) + 1;
@@ -112,11 +115,44 @@ async function listAcrossUnits(units: HiraUnit[], page: number, signal: AbortSig
     // 페이지 경계에 두 지역이 걸려도 이전 지역의 응답까지 기다리지 않는다.
     slices.push(Promise.all(
       Array.from({ length: lastPage - firstPage + 1 }, (_, k) => fetchHiraPage(units[i], firstPage + k, PAGE_SIZE, signal))
-    ).then((pages) => pages.flatMap((p) => p.items).slice(from - base, to - base)));
+    ).then((pages) => ({
+      items: pages.flatMap((p) => p.items).slice(from - base, to - base),
+      stale: pages.some((p) => p.stale),
+      matched: pages.every((p) => p.totalCount === counts[i]),
+    })));
   }
-  const raw = (await Promise.all(slices)).flat();
+  const parts = await Promise.all(slices);
+  const raw = parts.flatMap((part) => part.items);
   if (raw.length !== Math.max(0, Math.min(totalCount - start, PAGE_SIZE))) throw new Error("Incomplete medical list");
-  return { totalCount, raw };
+  return {
+    totalCount, raw, stale: parts.some((part) => part.stale),
+    matched: snapshot !== null && parts.every((part) => part.matched),
+  };
+}
+
+async function loadList(
+  sidoCd: string, sgguCd: string | null, single: boolean, page: number, layout: string | null, signal: AbortSignal,
+) {
+  const opts = { single, provinceGuCodes: sgguCd ? undefined : provinceGuCodes(sidoCd) };
+  const legacy = hiraListUnits(sidoCd, sgguCd, opts);
+  // 광주·전남은 통합 코드라 도 단위 응답으로 대체하면 다른 지역이 섞인다.
+  const canSplit = !sgguCd && !legacy[0].sgguCd && !!opts.provinceGuCodes?.length;
+  const districts = canSplit ? hiraListUnits(sidoCd, sgguCd, { ...opts, byDistrict: true }) : legacy;
+  const pinned = page > 1 && canSplit ? layout : null;
+  const snapshot = pinned === "province" ? null : await hiraListSnapshot(districts, signal);
+  // 시·도 단일 목록과 지역별 목록은 순서가 다르다. '더 보기' 도중 전환하지 않는다.
+  if (pinned === "districts" && !snapshot) throw new Error("Medical district snapshot unavailable");
+  if (snapshot && canSplit) {
+    try {
+      const data = await listAcrossUnits(districts, page, signal, snapshot);
+      return { ...data, units: districts, layout: "districts" };
+    } catch (err) {
+      // 구버전의 건수만 남고 실제 행은 빠진 경우에도 첫 쪽은 도 전체 저장분으로 복구할 수 있다.
+      if (page !== 1 || signal.aborted) throw err;
+    }
+  }
+  const data = await listAcrossUnits(legacy, page, signal, canSplit ? null : snapshot);
+  return { ...data, units: legacy, layout: canSplit ? "province" : undefined };
 }
 
 /** 허용된 시도코드 (6자리 숫자) */
@@ -160,19 +196,14 @@ export async function GET(request: NextRequest) {
   }
 
   const isGu = searchParams.get("unit") === "gu";
-  const units = hiraListUnits(sidoCd, sgguCd, {
-    single: isGu,
-    provinceGuCodes: sgguCd ? undefined : provinceGuCodes(sidoCd),
-  });
-
   try {
     const pageNum = parseInt(page, 10);
     const signal = hiraDeadline("list");
     // 시 아래 구: 시 단위 코드로 남은 기관 중 이 구에 놓인 것을 목록 끝에 (fetchGuMedicalFacilities 와 같은 판정)
     const province = PROVINCES.find((p) => p.hiraSidoCd === sidoCd);
     const gu = isGu && sgguCd && province ? GUS.find((g) => g.sidoId === province.id && g.hiraSgguCd === sgguCd) : undefined;
-    const [{ totalCount: baseTotal, raw: baseItems }, extra] = await Promise.all([
-      listAcrossUnits(units, pageNum, signal),
+    const [{ totalCount: baseTotal, raw: baseItems, matched, stale, units, layout }, extra] = await Promise.all([
+      loadList(sidoCd, sgguCd, isGu, pageNum, searchParams.get("layout"), signal),
       gu ? fetchGuResidualItems(sidoCd, gu, signal) : [],
     ]);
     if (!extra) throw new Error("residual list failed");
@@ -196,7 +227,7 @@ export async function GET(request: NextRequest) {
       }))
       .sort((a, b) => getTypePriority(a.type) - getTypePriority(b.type));
 
-    // 첫 목록으로 KV가 갱신돼도 기존 카드가 하루 동안 남을 수 있다. 목록 응답 뒤 해당 묶음만 만료한다.
+    // 첫 목록으로 KV가 갱신돼도 기존 카드가 남을 수 있다. 목록 응답 뒤 해당 묶음만 만료한다.
     // 화성 잔여 기관(extra)은 별도 코드이므로 여기서는 조회 단위의 합계끼리만 대조한다.
     if (pageNum === 1 && isDataGoKrProxied()) {
       after(async () => {
@@ -208,11 +239,13 @@ export async function GET(request: NextRequest) {
         }
       });
     }
+    // 전체 집계와 실제 목록이 일치할 때만 이미 표시된 카드 값을 갱신할 수 있다.
+    const verified = matched && !stale && extra.length === 0;
     return NextResponse.json(
-      { items, totalCount },
+      { items, totalCount, verified, stale, layout },
       {
         headers: {
-          "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=3600",
+          "Cache-Control": verified ? "public, s-maxage=300, stale-while-revalidate=60" : "no-store",
         },
       }
     );

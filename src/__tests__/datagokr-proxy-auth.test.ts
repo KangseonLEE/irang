@@ -20,6 +20,10 @@ const CI = "c".repeat(64);
 const kv = { get: async () => null, put: async () => {} };
 /** 원천 정상 본문(resultCode 00) — n 으로 값 구분 */
 const ok = (n: number) => `{"response":{"header":{"resultCode":"00"},"body":{"totalCount":${n}}}}`;
+function firstPage(n: number) {
+  const item = Array.from({ length: Math.min(30, n) }, (_, i) => ({ yadmNm: `의원 ${i}` }));
+  return JSON.stringify({ response: { header: { resultCode: "00" }, body: { totalCount: n, items: { item } } } });
+}
 const env = (extra: Record<string, unknown> = {}) => ({
   DATA_GO_KR_API_KEY: "k",
   PROXY_SECRET: APP,
@@ -162,11 +166,14 @@ describe("data.go.kr 프록시 Worker — KV 쓰기 실패·한도", () => {
   it("예열은 40개 중 한 번에 최대 4개씩만 원천을 조회한다", async () => {
     let active = 0;
     let peak = 0;
-    const upstream = vi.fn(async () => {
+    const upstream = vi.fn(async (url: string) => {
+      const params = new URL(url).searchParams;
+      expect(params.get("numOfRows")).toBe("30");
+      expect(params.get("pageNo")).toBe("1");
       peak = Math.max(peak, ++active);
       await Promise.resolve();
       active--;
-      return new Response(ok(100));
+      return new Response(firstPage(100));
     });
     vi.stubGlobal("fetch", upstream);
     const result = await call("/warm?offset=0", APP);
@@ -190,12 +197,12 @@ describe("data.go.kr 프록시 Worker — KV 쓰기 실패·한도", () => {
       if (index < 5 && called.length <= batch.length) return Response.json({ response: { header: { resultCode: 99 } } });
       if (index === 5) return new Response("busy", { status: 429 });
       if (index === 6) return Response.json({ response: { header: { resultCode: "30" } } });
-      return new Response(ok(code === "370012" ? 58 : 100));
+      return new Response(firstPage(code === "370012" ? 58 : 100));
     });
     const res = await call(`/warm?offset=${offset}`, APP, env({ DATAGOKR_CACHE: { ...kv, put, getWithMetadata } }));
     expect(called.slice(batch.length)).toEqual(codes.slice(1, 5).reverse());
     expect(getWithMetadata).toHaveBeenCalledTimes(1);
-    expect(put).toHaveBeenCalledWith(expect.stringContaining("sgguCd=370012"), ok(58), expect.anything());
+    expect(put).toHaveBeenCalledWith(expect.stringMatching(/numOfRows=30.*sgguCd=370012/), firstPage(58), expect.anything());
     expect(await res.json()).toMatchObject({ done: batch.length - 3, failed: 3 });
   });
 

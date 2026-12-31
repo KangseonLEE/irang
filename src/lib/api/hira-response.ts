@@ -34,6 +34,8 @@ export function parseHiraPage(json: HiraResponse, sgguCd: string | null | undefi
   const items = Array.isArray(raw) ? raw : raw ? [raw] : [];
   // 1건 요청은 건수 전용. 마지막 쪽은 남은 개수만큼, 범위를 벗어난 쪽은 빈 배열이어야 한다.
   const expected = Math.max(0, Math.min(rows, totalCount - (pageNo - 1) * rows));
-  if (rows > 1 && (items.length !== expected || items.some((it) => !it || typeof it !== "object"))) return null;
+  if (rows > 1 && (items.length !== expected || items.some((it) =>
+    typeof it?.yadmNm !== "string" || !it.yadmNm.trim()
+  ))) return null;
   return { totalCount, items };
 }

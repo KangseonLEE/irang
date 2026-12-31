@@ -90,6 +90,9 @@ export function PaginatedListModal<
   const [error, setError] = useState(false);
   const [page, setPage] = useState(1);
   const [listTotal, setListTotal] = useState<number | null>(null);
+  const [hasStalePage, setHasStalePage] = useState(false);
+  const layoutRef = useRef("");
+  const hadInitialTotal = useRef(initialTotal !== null);
   const totalCount = listTotal ?? initialTotal;
   const hasMore = listTotal !== null && items.length < listTotal;
   /** "다시 시도" 횟수 — 같은 page 를 다시 요청하는 트리거 (10/16 QA1 🟡-2) */
@@ -119,7 +122,8 @@ export function PaginatedListModal<
     async function fetchList() {
       setLoading(true);
       try {
-        const url = `${endpoint}?${paramString}&page=${page}`;
+        const layout = page > 1 ? layoutRef.current : "";
+        const url = `${endpoint}?${paramString}&page=${page}${layout}`;
         const res = await fetch(url);
         if (!res.ok) throw new Error("Failed");
         const json = await res.json();
@@ -132,7 +136,12 @@ export function PaginatedListModal<
           }
           setItems((prev) => page === 1 ? json.items : [...prev, ...json.items]);
           setListTotal(count);
-          onTotalCount?.(count);
+          setHasStalePage((prev) => (page > 1 && prev) || json.stale === true);
+          if (page === 1) {
+            layoutRef.current = json.layout === "districts" || json.layout === "province"
+              ? `&layout=${json.layout}` : "";
+            if (!hadInitialTotal.current || json.verified === true) onTotalCount?.(count);
+          }
         }
       } catch {
         if (!cancelled) setError(true);
@@ -234,6 +243,12 @@ export function PaginatedListModal<
         <p className={s.summary}>
           {provinceShortName} 지역에 등록된 {itemLabel} 총{" "}
           <strong>{totalCount.toLocaleString("ko-KR")}개</strong>
+          {hasStalePage && (
+            <>
+              <br />
+              새 자료를 확인하는 동안 마지막으로 확인한 목록을 보여드려요.
+            </>
+          )}
           {listTotal !== null && initialTotal !== null && listTotal !== initialTotal && (
             <>
               <br />

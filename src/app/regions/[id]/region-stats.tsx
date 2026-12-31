@@ -61,9 +61,9 @@ export function RegionStats({
 }: RegionStatsProps) {
   const [activeModal, setActiveModal] = useState<ModalType>(null);
 
-  // 비교와 같은 집계를 유지한다. 집계가 없을 때만 목록으로 보완한다.
+  // 카드가 비었거나 목록이 최신 지역별 집계와 일치할 때만 새 값을 받는다.
   const [listMedicalCount, setListMedicalCount] = useState<number | null>(null);
-  const medicalCount = medical?.totalCount ?? listMedicalCount;
+  const medicalCount = listMedicalCount ?? medical?.totalCount ?? null;
   const closeModal = () => setActiveModal(null);
 
   // 서울 대비 면적 비교

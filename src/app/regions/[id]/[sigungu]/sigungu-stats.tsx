@@ -166,7 +166,7 @@ export function SigunguStats({
 }: SigunguStatsProps) {
   const [activeModal, setActiveModal] = useState<ModalType>(null);
   const [listMedicalCount, setListMedicalCount] = useState<number | null>(null);
-  const medicalCount = (isMedicalFallback ? null : medical?.totalCount) ?? listMedicalCount;
+  const medicalCount = listMedicalCount ?? (isMedicalFallback ? null : medical?.totalCount) ?? null;
   const closeModal = () => setActiveModal(null);
 
   const seoulCompare = seoulAreaCompare(area);

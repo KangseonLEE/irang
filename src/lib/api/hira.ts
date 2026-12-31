@@ -16,7 +16,7 @@ export type { HiraListItem } from "./hira-response";
 // 8/30: data.go.kr가 AWS 대역을 400(code 10)으로 위장 차단 → 프록시 스위치(_datagokr.ts)
 const HIRA_PATH = "B551182/hospInfoServicev2/getHospBasisList";
 
-// 카드용 숫자는 Worker가 매일 예열한다. KV에 없을 때도 화면은 원천의 장시간 대기를 따라가지 않는다.
+// Worker가 매일 첫 목록과 그 건수를 함께 예열한다. KV에 없을 때도 화면은 원천의 장시간 대기를 따라가지 않는다.
 // 예열이 없는 직접 조회와 상세 목록은 정상 응답도 10초 이상 걸려 12초를 허용한다. 재시도·페이지마다 갱신하지 않는다.
 export function hiraDeadline(mode: "card" | "list" = "card"): AbortSignal {
   return AbortSignal.timeout(IS_BUILD_PHASE || (mode === "card" && isDataGoKrProxied()) ? FETCH_TIMEOUT : 12_000);
@@ -26,7 +26,10 @@ export { HIRA_LIST_PAGE_SIZE };
 export type HiraUnit = { sidoCd: string; sgguCd?: string };
 
 /** 카드와 목록 공통. 실패를 빈 목록·부분 합계로 바꾸지 않는다. */
-export async function fetchHiraPage(unit: HiraUnit, pageNo: number, numOfRows: number, signal: AbortSignal) {
+export async function fetchHiraPage(
+  unit: HiraUnit, pageNo: number, numOfRows: number, signal: AbortSignal,
+  usage: "card" | "list" = numOfRows === 1 ? "card" : "list",
+) {
   const params: Record<string, string> = {
     sidoCd: unit.sidoCd, pageNo: String(pageNo), numOfRows: String(numOfRows), _type: "json",
   };
@@ -40,9 +43,9 @@ export async function fetchHiraPage(unit: HiraUnit, pageNo: number, numOfRows: n
     let retryable = true;
     try {
       const res = await fetch(req.url, {
-        // 카드(1건)·잔여 코드(100건)는 기존 ISR을 유지하고, 목록(30건)과 재시도는 데이터 캐시를 건너뛴다.
-        ...(numOfRows !== HIRA_LIST_PAGE_SIZE && attempt === 0
-          ? { next: { revalidate: 86400 } }
+        // 카드·잔여 코드만 ISR을 쓴다. 목록의 실제 행과 재시도는 Worker에서 받는다.
+        ...(usage === "card" && attempt === 0
+          ? { next: { revalidate: 3600, tags: [hiraSnapshotTag(unit.sidoCd)] } }
           : { cache: "no-store" as const }),
         signal,
         headers: req.headers,
@@ -59,7 +62,7 @@ export async function fetchHiraPage(unit: HiraUnit, pageNo: number, numOfRows: n
       }
       const page = parseHiraPage(json, unit.sgguCd, pageNo, numOfRows);
       if (!page) throw new Error("Invalid HIRA count or incomplete page");
-      return page;
+      return { ...page, stale: res.headers.get("x-irang-proxy") === "kv-stale" };
     } catch (error) {
       // 이미 오래 기다린 호출을 바로 반복하면 심평원 연결 풀이 더 밀린다. 빠른 일시 오류만 한 번 재시도.
       if (attempt || !retryable || signal.aborted || Date.now() - started >= 2_000 ||
@@ -158,7 +161,7 @@ async function readHiraSnapshot(sidoCd: string, signal: AbortSignal, bypassCache
     headers: req.headers,
     ...(bypassCache
       ? { cache: "no-store" as const }
-      : { next: { revalidate: 86400, tags: [hiraSnapshotTag(sidoCd)] } }),
+      : { next: { revalidate: 3600, tags: [hiraSnapshotTag(sidoCd)] } }),
     signal: AbortSignal.any([signal, AbortSignal.timeout(1500)]),
   });
   if (!res.ok) return null;
@@ -177,6 +180,21 @@ async function readHiraSnapshot(sidoCd: string, signal: AbortSignal, bypassCache
     total += n;
   }
   return isHiraCount(total) ? { counts, total } : null;
+}
+
+/** 목록도 카드와 같은 하위 지역별 집계로 쪽 경계를 정한다. 누락된 코드를 0으로 보지 않는다. */
+export async function hiraListSnapshot(units: HiraUnit[], signal: AbortSignal): Promise<number[] | null> {
+  const sidoCd = units[0]?.sidoCd;
+  if (!sidoCd || !isDataGoKrProxied() || units.some((unit) => unit.sidoCd !== sidoCd)) return null;
+  const snapshot = await readHiraSnapshot(sidoCd, signal, true).catch(() => null);
+  if (!snapshot) return null;
+  const counts: number[] = [];
+  for (const { sgguCd } of units) {
+    const n = sgguCd ? snapshot.counts.get(sgguCd) : snapshot.total;
+    if (n === undefined) return null;
+    counts.push(n);
+  }
+  return counts;
 }
 
 /** 목록이 카드와 다를 때만 Worker의 최신 집계를 확인한다. 목록 한 건으로 시·도 합을 보정하지 않는다. */
@@ -371,9 +389,10 @@ function residualHiraCodesOfGu(gu: GuDistrict): string[] {
 async function fetchHiraItems(sidoCd: string, sgguCd: string, signal: AbortSignal): Promise<HiraListItem[] | null> {
   const out: HiraListItem[] = [];
   const unit = { sidoCd: toHiraSidoCd(sidoCd), sgguCd };
-  for (let page = 1; page <= 10; page += 1) {
+  // 화성 잔여 코드도 매일 준비한 첫 목록을 그대로 쓴다. 기존 조회 상한은 약 1천 건이다.
+  for (let page = 1; page <= Math.ceil(1000 / HIRA_LIST_PAGE_SIZE); page += 1) {
     try {
-      const { totalCount, items } = await fetchHiraPage(unit, page, 100, signal);
+      const { totalCount, items } = await fetchHiraPage(unit, page, HIRA_LIST_PAGE_SIZE, signal, "card");
       out.push(...items);
       if (out.length >= totalCount) return out.length === totalCount ? out : null;
     } catch (error) {
@@ -436,12 +455,13 @@ export async function fetchGuMedicalFacilities(
 /**
  * 의료기관 목록(/api/medical-list)을 이어 붙일 심평원 조회 단위.
  * - 시 아래 구(single) → 구 코드 하나 / 구가 있는 시 → 그 시의 구 전부 / 그 밖 시·군·구 → 코드 하나
- * - 시·도: 광주 = 광주 5구, 전남 = provinceGuCodes(전남 시·군 코드 — 호출자가 데이터에서 넘김), 그 밖 = 시·도 전체
+ * - 시·도: 카드와 같은 시·군·구 코드 목록을 넘기면 그 순서대로 이어 붙인다. 광주는 항상 5구만 쓴다.
+ *   하위 코드가 없는 직접 조회는 시·도 전체를 쓴다. 전남은 통합 코드에서 광주를 빼기 위해 하위 코드가 필요하다.
  */
 export function hiraListUnits(
   sidoCd: string,
   sgguCd: string | null,
-  opts: { single?: boolean; provinceGuCodes?: readonly string[] } = {}
+  opts: { single?: boolean; provinceGuCodes?: readonly string[]; byDistrict?: boolean } = {}
 ): { sidoCd: string; sgguCd?: string }[] {
   const hiraSido = toHiraSidoCd(sidoCd);
   if (sgguCd) {
@@ -450,7 +470,7 @@ export function hiraListUnits(
   }
   const q = HIRA_SIDO_QUERY[sidoCd];
   if (q?.onlyGu) return q.onlyGu.map((c) => ({ sidoCd: hiraSido, sgguCd: c }));
-  if (q?.exceptGu && opts.provinceGuCodes?.length) {
+  if ((opts.byDistrict || q?.exceptGu) && opts.provinceGuCodes?.length) {
     return opts.provinceGuCodes.map((c) => ({ sidoCd: hiraSido, sgguCd: c }));
   }
   return [{ sidoCd: hiraSido }];

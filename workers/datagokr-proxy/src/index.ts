@@ -8,7 +8,7 @@
  * 마지막 정상 값(12/14): 저장분은 신선 기간(PATH_TTL)이 지나도 보존 기간(KEEP_TTL)까지 남긴다. 신선 기간이 지난
  *        저장분은 바로 돌려주고(x-irang-proxy: kv-stale) 원천 갱신은 뒤에서 한다 — 원천 장애가 길어도 마지막 정상 값이
  *        보이고, 앱(12초 시간 초과)이 원천 지연을 기다리지 않는다. 대조(fresh)는 예전처럼 원천만 본다.
- * 예열:  GET /warm?offset=N (같은 시크릿) 또는 cron — hira-warm-list.json을 40건씩 순환해 KV를 채운다.
+ * 예열:  GET /warm?offset=N (같은 시크릿) 또는 cron — 40개 지역씩 첫 목록과 그 응답의 총계를 함께 채운다.
  *        HIRA는 콜드 7~13초라 사용자 요청 전에 채워 두는 것이 이 Worker의 두 번째 목적(8/30).
  * 집계:  GET /proxy/hira-counts?sidoCd=... — 예열된 시·군·구 건수만 묶는다. 원천 조회는 하지 않는다.
  *
@@ -193,7 +193,7 @@ async function fetchAndStore(
   return { status: ok ? res.status : res.ok ? 502 : res.status, body, ok, retryable };
 }
 
-function countParams(unit: { sidoCd: string; sgguCd?: string }, rows = 1) {
+function firstPageParams(unit: { sidoCd: string; sgguCd?: string }, rows: number) {
   const params = new URLSearchParams({ sidoCd: unit.sidoCd, pageNo: "1", numOfRows: String(rows), _type: "json" });
   if (unit.sgguCd) params.set("sgguCd", unit.sgguCd);
   return params;
@@ -209,7 +209,7 @@ async function hiraCounts(env: Env, sidoCd: string | null): Promise<Response> {
   // 원천의 건수 응답이 지연된 사이 첫 목록이 갱신될 수도 있다. 둘 중 최근 정상 값만 쓴다.
   // 경기 48개 × 2개 키까지 한 번에 읽는다. KV 일괄 조회 한도는 100개다.
   const pairs = units.map((unit) => [1, HIRA_LIST_PAGE_SIZE].map((rows) => ({
-    rows, key: cacheKeyFor(HIRA_PATH, countParams(unit, rows)),
+    rows, key: cacheKeyFor(HIRA_PATH, firstPageParams(unit, rows)),
   })));
   const keys = pairs.flat().map(({ key }) => key);
   const values = await env.DATAGOKR_CACHE.getWithMetadata?.(keys, "text").catch(() => null);
@@ -293,7 +293,9 @@ async function warmBatch(env: Env, offset: number): Promise<{ done: number; fail
   const retry: URLSearchParams[] = [];
   let done = 0;
   for (let i = 0; i < slice.length; i += WARM_CONCURRENCY) {
-    const chunk = slice.slice(i, i + WARM_CONCURRENCY).map((unit) => countParams(unit));
+    // 1행 건수 전용 응답으로는 목록을 열 때 다시 원천을 기다려야 한다. 같은 1회 호출로
+    // 실제 첫 페이지를 저장한다. hiraCounts도 이 페이지의 totalCount를 읽는다.
+    const chunk = slice.slice(i, i + WARM_CONCURRENCY).map((unit) => firstPageParams(unit, HIRA_LIST_PAGE_SIZE));
     const results = await Promise.allSettled(
       chunk.map((params) => fetchAndStore(env, HIRA_PATH, params)),
     );
